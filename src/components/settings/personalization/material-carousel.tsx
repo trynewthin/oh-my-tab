@@ -1,4 +1,4 @@
-import { CaretLeft, CaretRight } from "@phosphor-icons/react"
+import { CaretDown, CaretUp } from "@phosphor-icons/react"
 import useEmblaCarousel from "embla-carousel-react"
 import {
   useEffect,
@@ -8,18 +8,20 @@ import {
   type Ref,
 } from "react"
 import { useTranslation } from "react-i18next"
-import LiquidGlassSurface from "@/components/effects/liquid-glass-surface"
 import MaterialSurface, {
-  type FairIsleAppearance,
-  type MaterialStyle,
+  type FairIslePreview,
 } from "@/components/effects/material-surface"
 import { Button } from "@/components/ui/button"
-import type { LiquidGlassSettings } from "@/lib/liquid-glass"
-import { materialOptions, materialStyles } from "@/lib/material"
-import "./material-carousel.css"
+import {
+  materialRegistry,
+  materialStyles,
+  type MaterialStyle,
+  type MaterialConfigs,
+} from "@/lib/material/registry"
+import "./glass-preview-backdrop.css"
 
 const arrowClassName =
-  "absolute top-1/2 z-10 grid size-8 -translate-y-1/2 cursor-pointer place-items-center rounded-(--ui-radius-button) bg-transparent text-foreground transition-colors hover:text-primary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+  "absolute left-1/2 z-10 grid h-6 w-10 -translate-x-1/2 cursor-pointer place-items-center rounded-(--ui-radius-button) text-foreground/80 transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
 const wheelStepInterval = 120
 
 export type MaterialCarouselHandle = {
@@ -30,15 +32,15 @@ export default function MaterialCarousel({
   ref,
   color,
   fairIsle,
-  liquidGlass,
+  materials,
   value,
   onChange,
   configurationId,
 }: {
   ref?: Ref<MaterialCarouselHandle>
   color: string
-  fairIsle: FairIsleAppearance
-  liquidGlass: LiquidGlassSettings
+  fairIsle: FairIslePreview
+  materials: MaterialConfigs
   value: MaterialStyle
   onChange: (value: MaterialStyle) => void
   configurationId: string
@@ -47,6 +49,7 @@ export default function MaterialCarousel({
   const catalogRef = useRef<HTMLDivElement>(null)
   const [startIndex] = useState(() => materialStyles.indexOf(value))
   const [viewportRef, carousel] = useEmblaCarousel({
+    axis: "y",
     align: "start",
     loop: true,
     startIndex,
@@ -75,10 +78,9 @@ export default function MaterialCarousel({
         event.metaKey
       )
         return
-      const { deltaX, deltaY } = event
-      const delta = Math.abs(deltaX) > Math.abs(deltaY) ? deltaX : deltaY
-      if (!delta) return
-      const forward = delta > 0
+      if (!event.deltaY || Math.abs(event.deltaX) > Math.abs(event.deltaY))
+        return
+      const forward = event.deltaY > 0
       if (forward ? !carousel.canScrollNext() : !carousel.canScrollPrev())
         return
 
@@ -99,33 +101,30 @@ export default function MaterialCarousel({
       ref={catalogRef}
       role="group"
       aria-label={t("settings.material.catalog")}
-      className="relative isolate w-full"
+      className="relative isolate h-full min-w-0 [--settings-control-image:none]"
     >
       <button
         type="button"
-        className={`${arrowClassName} left-0`}
+        className={`${arrowClassName} top-0`}
         aria-label={t("settings.material.previous")}
         onClick={() => carousel?.scrollPrev()}
       >
-        <CaretLeft aria-hidden="true" weight="bold" className="size-4" />
+        <CaretUp aria-hidden="true" weight="bold" className="size-4" />
       </button>
       <div
         ref={viewportRef}
         data-material-carousel-viewport
-        className="overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_2rem,black_calc(100%_-_2rem),transparent)]"
+        className="h-full overflow-hidden [mask-image:linear-gradient(to_bottom,transparent,black_1.5rem,black_calc(100%_-_1.5rem),transparent)]"
       >
-        <div className="-ml-2 flex touch-pan-y select-none">
+        <div className="-mt-2 flex h-full touch-pan-x touch-pinch-zoom flex-col select-none">
           {materialStyles.map((style) => (
-            <div
-              key={style}
-              className="min-w-0 flex-[0_0_44%] pl-2 sm:flex-[0_0_max(7.5rem,21%)]"
-            >
+            <div key={style} className="min-w-0 shrink-0 pt-2">
               <Button
                 type="button"
                 variant="outline"
                 aria-pressed={style === value}
                 aria-controls={configurationId}
-                className="relative isolate flex h-16 w-full cursor-pointer items-end justify-start overflow-hidden border-ui-border-panel bg-muted p-0 text-left focus-visible:ring-inset aria-pressed:border-primary aria-pressed:ring-1 aria-pressed:ring-primary aria-pressed:ring-inset sm:h-20 dark:bg-muted"
+                className="relative isolate flex h-[clamp(3rem,10svh,4.5rem)] w-full cursor-pointer items-end justify-start overflow-hidden border-ui-border-panel bg-muted bg-none p-0 text-left focus-visible:ring-inset aria-pressed:border-primary aria-pressed:ring-1 aria-pressed:ring-primary aria-pressed:ring-inset dark:bg-muted"
                 onClick={() => onChange(style)}
               >
                 {style !== "none" && (
@@ -135,27 +134,31 @@ export default function MaterialCarousel({
                   >
                     {style === "liquid-glass" ? (
                       <>
-                        <div className="material-carousel-glass-backdrop absolute inset-0" />
-                        <div className="absolute inset-x-[16%] top-1.5 bottom-[1.875rem] rounded-(--ui-radius-control) sm:top-2 sm:bottom-9">
-                          <LiquidGlassSurface settings={liquidGlass} />
+                        <div className="glass-preview-backdrop absolute inset-0" />
+                        <div className="absolute inset-x-[16%] top-1.5 bottom-7 rounded-(--ui-radius-control)">
+                          <MaterialSurface
+                            material={materials[style]}
+                            color={color}
+                            textureId="settings-material-thumbnail-liquid-glass"
+                          />
                         </div>
                       </>
                     ) : (
                       <MaterialSurface
                         color={color}
                         textureId={`settings-material-thumbnail-${style}`}
-                        effectStyle={style}
+                        material={materials[style]}
                         coverage={100}
-                        staticFrame={style === "star-trails"}
+                        thumbnail
                         fairIsle={fairIsle}
                         transparent
                       />
                     )}
                   </div>
                 )}
-                <span className="relative flex h-6 w-full items-center bg-background/78 px-3 text-xs font-medium text-foreground backdrop-blur-md sm:h-7">
+                <span className="relative flex h-6 w-full items-center bg-background/78 px-2 text-xs font-medium text-foreground backdrop-blur-md">
                   <span className="truncate">
-                    {t(materialOptions[style].labelKey)}
+                    {t(materialRegistry[style].labelKey)}
                   </span>
                 </span>
               </Button>
@@ -165,11 +168,11 @@ export default function MaterialCarousel({
       </div>
       <button
         type="button"
-        className={`${arrowClassName} right-0`}
+        className={`${arrowClassName} bottom-0`}
         aria-label={t("settings.material.next")}
         onClick={() => carousel?.scrollNext()}
       >
-        <CaretRight aria-hidden="true" weight="bold" className="size-4" />
+        <CaretDown aria-hidden="true" weight="bold" className="size-4" />
       </button>
     </div>
   )

@@ -3,7 +3,7 @@ import {
   createStarTrails,
   type StarTrail,
   type StarTrailFrame,
-} from "@/lib/star-trails"
+} from "@/lib/material/star-trails"
 
 type Surface = {
   width: number

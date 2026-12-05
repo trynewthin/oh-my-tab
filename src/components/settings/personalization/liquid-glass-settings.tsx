@@ -10,7 +10,7 @@ import {
   liquidGlassOptics,
   liquidGlassRanges,
   type LiquidGlassSettings,
-} from "@/lib/liquid-glass"
+} from "@/lib/material/liquid-glass"
 import AppearanceTabs from "./appearance-tabs"
 import SettingItem from "../shared/setting-item"
 import SettingRange from "../shared/setting-range"
@@ -20,20 +20,25 @@ export default function LiquidGlassSettingsFields({
   color,
   value,
   onChange,
+  onReset,
+  resetDisabled,
   renderSection,
-  compact = false,
+  editableFields,
 }: {
   color: string
   value: LiquidGlassSettings
   onChange: (patch: Partial<LiquidGlassSettings>) => void
+  onReset?: () => void
+  resetDisabled?: boolean
   renderSection: (actions: ReactNode, fields: ReactNode) => ReactNode
-  compact?: boolean
+  editableFields: readonly (keyof LiquidGlassSettings)[]
 }) {
   const { t } = useTranslation()
   const id = useId()
   const optics = liquidGlassOptics(value)
 
   const range = (key: keyof typeof liquidGlassRanges, current: number) => {
+    if (!editableFields.includes(key)) return null
     const label = t(`settings.material.liquidGlass.${key}`)
     return (
       <SettingItem label={label} htmlFor={`${id}-${key}`}>
@@ -57,7 +62,11 @@ export default function LiquidGlassSettingsFields({
       size="sm"
       className="shrink-0 max-md:w-8 max-md:px-0"
       title={resetLabel}
-      onClick={() => onChange(defaultLiquidGlass)}
+      disabled={resetDisabled}
+      onClick={() => {
+        if (onReset) onReset()
+        else onChange(defaultLiquidGlass)
+      }}
     >
       <ArrowClockwise aria-hidden="true" />
       <span className="max-md:sr-only">{resetLabel}</span>
@@ -87,7 +96,7 @@ export default function LiquidGlassSettingsFields({
           onChange={(tint) => onChange({ tint })}
         />
       </SettingItem>
-      {!compact && (
+      {editableFields.includes("refraction") && (
         <fieldset className="min-w-0 space-y-3 border-t border-ui-border-panel pt-3">
           <legend className="pr-2 text-sm font-medium">
             {t("settings.material.liquidGlass.optics")}
@@ -116,7 +125,7 @@ export default function LiquidGlassSettingsFields({
           />
         </SettingItem>
         {range("sheenIntensity", optics.sheenIntensity)}
-        {!compact && (
+        {editableFields.includes("pointerHighlight") && (
           <>
             <SettingItem
               label={t("settings.material.liquidGlass.pointerHighlight")}

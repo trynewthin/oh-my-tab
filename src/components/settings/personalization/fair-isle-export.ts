@@ -3,8 +3,8 @@ import {
   fairIsleTileGeometry,
   FAIR_ISLE_ROW_RATIO,
   type FairIsleTexture,
-} from "@/lib/fair-isle"
-import type { FairIsleSettings } from "@/lib/fair-isle-settings"
+} from "@/lib/material/fair-isle"
+import type { FairIsleSettings } from "@/lib/material/fair-isle-settings"
 
 type PreviewFrame = {
   width: number

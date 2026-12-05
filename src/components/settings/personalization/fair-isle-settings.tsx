@@ -32,12 +32,13 @@ import {
   MIN_FAIR_ISLE_STITCH_SIZE,
   MIN_FAIR_ISLE_YARNS,
   type FairIsleSettings,
-} from "@/lib/fair-isle-settings"
+} from "@/lib/material/fair-isle-settings"
 import {
   createFairIsleSeed,
+  createFairIsleTexture,
   randomFairIslePalette,
   type FairIsleTexture,
-} from "@/lib/fair-isle"
+} from "@/lib/material/fair-isle"
 import AppearanceTabs from "./appearance-tabs"
 import SettingItem from "../shared/setting-item"
 import SettingRange from "../shared/setting-range"
@@ -90,6 +91,8 @@ function FairIsleSelect<T extends string>({
 export default function FairIsleSettingsFields({
   value,
   onChange,
+  onReset,
+  resetDisabled,
   texture,
   color,
   preview,
@@ -99,11 +102,13 @@ export default function FairIsleSettingsFields({
 }: {
   value: FairIsleSettings
   onChange: (patch: Partial<FairIsleSettings>) => void
-  texture: FairIsleTexture
+  onReset?: () => void
+  resetDisabled?: boolean
+  texture?: FairIsleTexture
   color: string
-  preview: PreviewOptions
-  setPreview: (next: PreviewOptions) => void
-  getPreviewFrame: () => Parameters<typeof exportFairIsle>[4]
+  preview?: PreviewOptions
+  setPreview?: (next: PreviewOptions) => void
+  getPreviewFrame?: () => Parameters<typeof exportFairIsle>[4]
   renderSection: (actions: ReactNode, fields: ReactNode) => ReactNode
 }) {
   const { t } = useTranslation()
@@ -147,11 +152,12 @@ export default function FairIsleSettingsFields({
   }
 
   const save = async () => {
+    if (!getPreviewFrame) return
     setExportStatus("busy")
     try {
       await exportFairIsle(
         value,
-        texture,
+        texture ?? createFairIsleTexture(value),
         format,
         Number(exportSize),
         getPreviewFrame()
@@ -181,10 +187,12 @@ export default function FairIsleSettingsFields({
         size="sm"
         className="max-md:w-8 max-md:px-0"
         title={translate("reset")}
+        disabled={resetDisabled}
         onClick={() => {
           setSeedDraft(null)
-          setPreview({ guides: false, fit: false })
-          onChange(defaultFairIsleSettings)
+          setPreview?.({ guides: false, fit: false })
+          if (onReset) onReset()
+          else onChange(defaultFairIsleSettings)
         }}
       >
         <ArrowClockwise aria-hidden="true" />
@@ -335,7 +343,7 @@ export default function FairIsleSettingsFields({
           step={1}
           value={value.stitchSize}
           onChange={(stitchSize) => {
-            if (preview.fit) setPreview({ ...preview, fit: false })
+            if (preview?.fit) setPreview?.({ ...preview, fit: false })
             onChange({ stitchSize })
           }}
           accentColor={color}
@@ -402,64 +410,73 @@ export default function FairIsleSettingsFields({
         getOptionLabel={(mode) => translate(`modes.${mode}`)}
         onChange={(mode) => onChange({ mode })}
       />
-      <SettingItem label={translate("fit")} htmlFor={`${id}-fit`}>
-        <Switch
-          id={`${id}-fit`}
-          checked={preview.fit}
-          className="justify-self-end"
-          onCheckedChange={(fit) => setPreview({ ...preview, fit })}
-        />
-      </SettingItem>
-      <SettingItem label={translate("guides")} htmlFor={`${id}-guides`}>
-        <Switch
-          id={`${id}-guides`}
-          checked={preview.guides && !preview.fit}
-          disabled={preview.fit}
-          className="justify-self-end"
-          onCheckedChange={(guides) => setPreview({ ...preview, guides })}
-        />
-      </SettingItem>
-      <div className="space-y-2 border-t border-border pt-3">
-        <SettingItem label={translate("exportFormat")} htmlFor={`${id}-format`}>
-          <FairIsleSelect
-            id={`${id}-format`}
-            value={format}
-            options={["preview", "tile", "svg"]}
-            label={(option) => translate(`formats.${option}`)}
-            onChange={setFormat}
-          />
-        </SettingItem>
-        {format !== "svg" && (
-          <SettingItem
-            label={translate("exportSize")}
-            htmlFor={`${id}-export-size`}
-          >
-            <FairIsleSelect
-              id={`${id}-export-size`}
-              value={exportSize}
-              options={["1024", "2048", "4096"]}
-              label={(option) => `${option} px`}
-              onChange={setExportSize}
+      {preview && setPreview && (
+        <>
+          <SettingItem label={translate("fit")} htmlFor={`${id}-fit`}>
+            <Switch
+              id={`${id}-fit`}
+              checked={preview.fit}
+              className="justify-self-end"
+              onCheckedChange={(fit) => setPreview({ ...preview, fit })}
             />
           </SettingItem>
-        )}
-        <div className="flex items-center justify-end gap-2">
-          {exportStatus === "error" && (
-            <p role="alert" className="text-xs text-destructive">
-              {translate("exportError")}
-            </p>
-          )}
-          <Button
-            type="button"
-            variant="outline"
-            disabled={exportStatus === "busy"}
-            onClick={() => void save()}
+          <SettingItem label={translate("guides")} htmlFor={`${id}-guides`}>
+            <Switch
+              id={`${id}-guides`}
+              checked={preview.guides && !preview.fit}
+              disabled={preview.fit}
+              className="justify-self-end"
+              onCheckedChange={(guides) => setPreview({ ...preview, guides })}
+            />
+          </SettingItem>
+        </>
+      )}
+      {getPreviewFrame && (
+        <div className="space-y-2 border-t border-border pt-3">
+          <SettingItem
+            label={translate("exportFormat")}
+            htmlFor={`${id}-format`}
           >
-            <DownloadSimple aria-hidden="true" />
-            {translate(exportStatus === "busy" ? "exporting" : "export")}
-          </Button>
+            <FairIsleSelect
+              id={`${id}-format`}
+              value={format}
+              options={["preview", "tile", "svg"]}
+              label={(option) => translate(`formats.${option}`)}
+              onChange={setFormat}
+            />
+          </SettingItem>
+          {format !== "svg" && (
+            <SettingItem
+              label={translate("exportSize")}
+              htmlFor={`${id}-export-size`}
+            >
+              <FairIsleSelect
+                id={`${id}-export-size`}
+                value={exportSize}
+                options={["1024", "2048", "4096"]}
+                label={(option) => `${option} px`}
+                onChange={setExportSize}
+              />
+            </SettingItem>
+          )}
+          <div className="flex items-center justify-end gap-2">
+            {exportStatus === "error" && (
+              <p role="alert" className="text-xs text-destructive">
+                {translate("exportError")}
+              </p>
+            )}
+            <Button
+              type="button"
+              variant="outline"
+              disabled={exportStatus === "busy"}
+              onClick={() => void save()}
+            >
+              <DownloadSimple aria-hidden="true" />
+              {translate(exportStatus === "busy" ? "exporting" : "export")}
+            </Button>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   )
 }

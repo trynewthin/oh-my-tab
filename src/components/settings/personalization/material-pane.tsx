@@ -1,48 +1,55 @@
 import { useId, useMemo, useRef, useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import { Switch } from "@/components/ui/switch"
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
 import MaterialCarousel, {
   type MaterialCarouselHandle,
 } from "@/components/settings/personalization/material-carousel"
 import MaterialPlacementPreview from "@/components/settings/personalization/material-placement-preview"
-import FairIsleSettingsFields from "@/components/settings/personalization/fair-isle-settings"
-import LiquidGlassSettingsFields from "@/components/settings/personalization/liquid-glass-settings"
+import { useMaterialDefaults } from "@/components/effects/use-material-defaults"
+import { resolveMaterials } from "@/lib/material/config"
 import {
-  materialOptions,
   materialPlacements,
-  type MaterialAssignments,
+  materialRegistry,
+  type MaterialConfig,
   type MaterialPlacement,
-} from "@/lib/material"
+  type MaterialStyle,
+} from "@/lib/material/registry"
+import {
+  applyPreviewChoice,
+  materialPreviewPresets,
+  previewChoice,
+  type MaterialPreviewScene,
+} from "@/lib/material/preview"
+import MaterialParameterFields from "./material-parameter-fields"
 import { cn } from "@/lib/utils"
 import { useMaterialPreview } from "./material-preview-context"
 import SettingItem from "../shared/setting-item"
 import SettingSection from "../shared/setting-section"
 import { settingsControlSurface } from "../shared/control-styles"
-import SettingRange from "../shared/setting-range"
-import { createFairIsleTexture } from "@/lib/fair-isle"
-import { MAX_STAR_TRAIL_SPEED, MIN_STAR_TRAIL_SPEED } from "@/lib/star-trails"
-
-const defaultAssignments: MaterialAssignments = {
-  background: "none",
-  card: "none",
-  control: "none",
-}
+import { createFairIsleTexture } from "@/lib/material/fair-isle"
 
 export default function MaterialPane() {
   const { t } = useTranslation()
   const id = useId()
   const materialPreview = useMaterialPreview()
   const selected = materialPreview.value
-  const selectedOption = materialOptions[selected]
-  const [assignments, setAssignments] = useState(defaultAssignments)
+  const selectedOption = materialRegistry[selected]
+  const [customizationExpanded, setCustomizationExpanded] = useState(false)
+  const [customPreview, setCustomPreview] = useState<{
+    preset: MaterialStyle
+    scene: MaterialPreviewScene
+  } | null>(null)
+  const previewPreset = customPreview?.preset ?? selected
+  const presetScene = materialPreviewPresets[previewPreset]
+  const scene = customPreview?.scene ?? presetScene
   const [catalogExpanded, setCatalogExpanded] = useState(true)
   const catalogId = `${id}-catalog`
-  const fairIsleSettings = useHomeSettingsStore((state) => state.fairIsle)
-  const setFairIsleSettings = useHomeSettingsStore((state) => state.setFairIsle)
-  const liquidGlass = useHomeSettingsStore((state) => state.liquidGlass)
-  const setLiquidGlass = useHomeSettingsStore((state) => state.setLiquidGlass)
+  const defaults = useMaterialDefaults()
+  const fairIsleSettings = defaults.fairIsle
+  const setMaterialPreference = useHomeSettingsStore(
+    (state) => state.setMaterialPreference
+  )
   const backgroundPreview = useRef<HTMLDivElement>(null)
   const cardPreview = useRef<HTMLDivElement>(null)
   const configurationRef = useRef<HTMLDivElement>(null)
@@ -53,40 +60,62 @@ export default function MaterialPane() {
     fit: false,
   })
   const [offset, setOffset] = useState({ x: 0, y: 0 })
-  const { seed, motifs, colors, bands, symmetry, mode, stitchSize } =
-    fairIsleSettings
+  const { seed, motifs, colors, bands, symmetry, mode } = fairIsleSettings
   const fairIsleTexture = useMemo(
     () =>
       createFairIsleTexture({ seed, motifs, colors, bands, symmetry, mode }),
     [seed, motifs, colors, bands, symmetry, mode]
   )
-  const fairIsle = { texture: fairIsleTexture, stitchSize }
+  const fairIsle = { texture: fairIsleTexture }
   const [lastPlacement, setLastPlacement] = useState<MaterialPlacement | null>(
     null
   )
   const activePlacement =
-    lastPlacement && assignments[lastPlacement] === selected
+    lastPlacement && previewChoice(scene, lastPlacement) === selected
       ? lastPlacement
       : (materialPlacements.find(
-          (placement) => assignments[placement] === selected
+          (placement) => previewChoice(scene, placement) === selected
         ) ?? null)
-  const amplitude = useHomeSettingsStore((state) => state.burningAmplitude)
-  const setAmplitude = useHomeSettingsStore(
-    (state) => state.setBurningAmplitude
-  )
   const entrance = useHomeSettingsStore((state) => state.transitionsEnabled)
   const setEntrance = useHomeSettingsStore(
     (state) => state.setTransitionsEnabled
   )
   const color = useHomeSettingsStore((state) => state.color)
-  const starTrails = selected === "star-trails"
-  const controlId = starTrails ? "star-trail-speed" : "burning-amplitude"
-  const controlValue = starTrails ? materialPreview.starTrailSpeed : amplitude
-  const intensityKey = starTrails
-    ? "settings.material.runningSpeed"
-    : selected === "burning"
-      ? "settings.material.burningAmplitude"
-      : "settings.material.breathingAmplitude"
+  const target = {
+    scope: "preview",
+    placement: activePlacement ?? "background",
+  } as const
+  const materials = resolveMaterials(target, defaults, {
+    "star-trails": materialPreview.starTrails,
+  })
+
+  const changeMaterialParameters = (config: MaterialConfig) => {
+    if (config.id === "none") return
+    if (config.id === "star-trails") {
+      materialPreview.setStarTrails(config.params)
+      return
+    }
+    if (
+      config.id === "fair-isle" &&
+      (config.params.seed !== fairIsleSettings.seed ||
+        config.params.motifs !== fairIsleSettings.motifs ||
+        config.params.bands !== fairIsleSettings.bands ||
+        config.params.symmetry !== fairIsleSettings.symmetry)
+    )
+      setOffset({ x: 0, y: 0 })
+    setMaterialPreference(config)
+  }
+
+  const clearPreviewAdjustments = () => {
+    setLastPlacement(null)
+    setPreviewOptions({ guides: false, fit: false })
+    setOffset({ x: 0, y: 0 })
+  }
+
+  const editMaterial = (style: MaterialStyle) => {
+    materialPreview.setValue(style)
+    configurationRef.current?.scrollTo({ top: 0 })
+  }
 
   const renderSection = (actions?: ReactNode, fields?: ReactNode) => (
     <SettingSection
@@ -103,53 +132,77 @@ export default function MaterialPane() {
       <MaterialPlacementPreview
         color={color}
         fairIsle={{ ...fairIsle, ...previewOptions, offset }}
-        liquidGlass={liquidGlass}
+        materials={materials}
         backgroundRef={backgroundPreview}
         cardRef={cardPreview}
         onPan={(x, y) =>
           setOffset((previous) => ({ x: previous.x + x, y: previous.y + y }))
         }
-        catalogId={catalogId}
-        catalogExpanded={catalogExpanded}
-        onToggleCatalog={() => setCatalogExpanded((expanded) => !expanded)}
-        assignments={assignments}
-        onAssign={(placement, style) => {
-          setAssignments((current) => ({ ...current, [placement]: style }))
-        }}
-        onEdit={(placement) => {
-          const style = assignments[placement]
-          setLastPlacement(placement)
-          materialPreview.setValue(style)
-          configurationRef.current?.scrollTo({ top: 0 })
-          carouselRef.current?.scrollToStyle(style)
-        }}
-        onReset={() => {
-          setAssignments(defaultAssignments)
-          setLastPlacement(null)
-          setPreviewOptions({ guides: false, fit: false })
-          setOffset({ x: 0, y: 0 })
-        }}
-      />
-      <div
-        id={catalogId}
-        hidden={!catalogExpanded}
-        className="min-w-0 shrink-0"
-      >
-        {catalogExpanded && (
+        catalog={
           <MaterialCarousel
             ref={carouselRef}
             value={selected}
-            onChange={materialPreview.setValue}
-            color={color}
-            liquidGlass={liquidGlass}
-            fairIsle={{
-              ...fairIsle,
-              stitchSize: Math.min(fairIsle.stitchSize, 4),
+            onChange={(style) => {
+              if (style !== previewPreset) {
+                setCustomPreview(
+                  customizationExpanded
+                    ? {
+                        preset: style,
+                        scene: materialPreviewPresets[style],
+                      }
+                    : null
+                )
+                clearPreviewAdjustments()
+              }
+              editMaterial(style)
             }}
+            color={color}
+            materials={materials}
+            fairIsle={fairIsle}
             configurationId={`${id}-configuration`}
           />
-        )}
-      </div>
+        }
+        catalogId={catalogId}
+        catalogExpanded={catalogExpanded}
+        onToggleCatalog={() => setCatalogExpanded((expanded) => !expanded)}
+        customizationExpanded={customizationExpanded}
+        onToggleCustomization={() => {
+          if (!customizationExpanded && !customPreview) {
+            setCustomPreview({
+              preset: previewPreset,
+              scene: presetScene,
+            })
+          }
+          setCustomizationExpanded(!customizationExpanded)
+        }}
+        scene={scene}
+        onAssign={(placement, style) => {
+          setCustomPreview(
+            (current) =>
+              current && {
+                ...current,
+                scene: applyPreviewChoice(current.scene, placement, style),
+              }
+          )
+        }}
+        onEdit={(placement) => {
+          const assignment = previewChoice(scene, placement)
+          const style =
+            assignment === "glass-backdrop" ? "liquid-glass" : assignment
+          setLastPlacement(placement)
+          editMaterial(style)
+          carouselRef.current?.scrollToStyle(style)
+        }}
+        onReset={() => {
+          setCustomPreview({
+            preset: previewPreset,
+            scene: presetScene,
+          })
+          clearPreviewAdjustments()
+          editMaterial(previewPreset)
+          carouselRef.current?.scrollToStyle(previewPreset)
+        }}
+      />
       <div
         ref={configurationRef}
         role="region"
@@ -165,28 +218,20 @@ export default function MaterialPane() {
             "[mask-image:linear-gradient(to_bottom,transparent,black_0.75rem)]"
         )}
       >
-        {selected === "fair-isle" ? (
-          <FairIsleSettingsFields
-            color={color}
-            renderSection={renderSection}
-            value={fairIsleSettings}
-            texture={fairIsleTexture}
-            onChange={(patch) => {
-              if (
-                patch.seed !== undefined ||
-                patch.motifs !== undefined ||
-                patch.bands !== undefined ||
-                patch.symmetry !== undefined
-              )
-                setOffset({ x: 0, y: 0 })
-              setFairIsleSettings(patch)
-            }}
-            preview={previewOptions}
-            setPreview={(next) => {
+        <MaterialParameterFields
+          material={materials[selected]}
+          target={target}
+          color={color}
+          renderSection={renderSection}
+          onChange={changeMaterialParameters}
+          fairIsle={{
+            texture: fairIsleTexture,
+            preview: previewOptions,
+            setPreview: (next) => {
               if (next.fit !== previewOptions.fit) setOffset({ x: 0, y: 0 })
               setPreviewOptions(next)
-            }}
-            getPreviewFrame={() => {
+            },
+            getPreviewFrame: () => {
               const useCard = activePlacement === "card"
               const frame = useCard
                 ? cardPreview.current
@@ -196,84 +241,22 @@ export default function MaterialPane() {
                 height: frame?.clientHeight || 360,
                 offset: useCard
                   ? { x: 0, y: 0 }
-                  : {
-                      x: offset.x,
-                      y: offset.y - (frame?.scrollTop ?? 0),
-                    },
+                  : { x: offset.x, y: offset.y - (frame?.scrollTop ?? 0) },
                 fit: previewOptions.fit,
               }
-            }}
-          />
-        ) : selected === "liquid-glass" ? (
-          <LiquidGlassSettingsFields
-            color={color}
-            renderSection={renderSection}
-            value={liquidGlass}
-            onChange={setLiquidGlass}
-          />
-        ) : (
-          renderSection(
-            undefined,
-            <>
-              {starTrails && (
-                <SettingItem
-                  label={t("settings.material.runningMode")}
-                  labelId="star-trail-mode-label"
-                >
-                  <ToggleGroup
-                    aria-labelledby="star-trail-mode-label"
-                    className={settingsControlSurface}
-                    value={[materialPreview.starTrailMode]}
-                    onValueChange={(values) => {
-                      const value = values[0]
-                      if (value === "dynamic" || value === "static")
-                        materialPreview.setStarTrailMode(value)
-                    }}
-                  >
-                    <ToggleGroupItem value="dynamic">
-                      {t("settings.material.dynamic")}
-                    </ToggleGroupItem>
-                    <ToggleGroupItem value="static">
-                      {t("settings.material.static")}
-                    </ToggleGroupItem>
-                  </ToggleGroup>
-                </SettingItem>
-              )}
-              {(selected === "burning" ||
-                selected === "particles" ||
-                starTrails) && (
-                <>
-                  <SettingItem label={t(intensityKey)} htmlFor={controlId}>
-                    <SettingRange
-                      id={controlId}
-                      label={t(intensityKey)}
-                      min={starTrails ? MIN_STAR_TRAIL_SPEED : 0}
-                      max={starTrails ? MAX_STAR_TRAIL_SPEED : 2}
-                      step={0.1}
-                      value={controlValue}
-                      onChange={(value) => {
-                        if (starTrails) materialPreview.setStarTrailSpeed(value)
-                        else setAmplitude(value)
-                      }}
-                      accentColor={color}
-                      editable={false}
-                      formatValue={(value) => `${Math.round(value * 100)}%`}
-                    />
-                  </SettingItem>
-                  <SettingItem label={t("settings.material.transition")}>
-                    <Switch
-                      aria-label={t("settings.material.transition")}
-                      checked={entrance}
-                      className={`justify-self-end ${settingsControlSurface} focus-visible:border-ring`}
-                      style={{ backgroundColor: entrance ? color : undefined }}
-                      onCheckedChange={setEntrance}
-                    />
-                  </SettingItem>
-                </>
-              )}
-            </>
-          )
-        )}
+            },
+          }}
+        >
+          <SettingItem label={t("settings.material.transition")}>
+            <Switch
+              aria-label={t("settings.material.transition")}
+              checked={entrance}
+              className={`justify-self-end ${settingsControlSurface} focus-visible:border-ring`}
+              style={{ backgroundColor: entrance ? color : undefined }}
+              onCheckedChange={setEntrance}
+            />
+          </SettingItem>
+        </MaterialParameterFields>
       </div>
     </div>
   )

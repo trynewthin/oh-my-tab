@@ -8,8 +8,11 @@ import {
 import { isBackgroundPaletteId } from "@/lib/background-palette-model"
 import { sanitizeFolderBorder, validFolderBorder } from "@/lib/folder-border"
 import { folderShadowOptions } from "@/lib/tile-appearance"
-import { fairIsleSettingsSchema } from "@/lib/fair-isle-settings"
-import { liquidGlassSchema } from "@/lib/liquid-glass"
+import {
+  homeMaterialSchema,
+  materialAmplitudeSchema,
+  materialRegistry,
+} from "@/lib/material/registry"
 import {
   defaultPopupAppearance,
   popupAppearanceSchema,
@@ -43,7 +46,6 @@ import {
 } from "@/lib/tab-appearance"
 
 const color = z.string().regex(/^#[0-9a-f]{6}$/i)
-const texture = z.enum(["none", "burning", "particles"])
 const coverage = z
   .number()
   .min(MIN_TAB_EFFECT_COVERAGE)
@@ -78,7 +80,7 @@ const homeFields = z.object({
     .custom<Parameters<typeof sanitizeFolderBorder>[0]>(validFolderBorder)
     .optional(),
   folderShadow: z.enum(folderShadowOptions).optional(),
-  tabTexture: texture,
+  tabTexture: homeMaterialSchema,
   tabEffectCoverage: coverage,
   newTabsDynamicEffect: z.boolean(),
   topComponent: z.enum(["none", "dot-matrix"]),
@@ -89,14 +91,14 @@ const homeFields = z.object({
   text: z.string().max(80),
   pet: z.custom<ReturnType<typeof sanitizeHomeSettings>["pet"]>(isMatrixPet),
   color,
-  burningAmplitude: z.number().min(0).max(2),
-  fairIsle: fairIsleSettingsSchema.optional(),
-  liquidGlass: liquidGlassSchema.optional(),
+  burningAmplitude: materialAmplitudeSchema,
+  fairIsle: materialRegistry["fair-isle"].schema.optional(),
+  liquidGlass: materialRegistry["liquid-glass"].schema.optional(),
   popupAppearance: popupAppearanceSchema.optional(),
   transitionsEnabled: z.boolean(),
   tabAppearance: z.custom<TabAppearance>(validTabAppearance).optional(),
   squareTabAppearance: z.custom<TabAppearance>(validTabAppearance).optional(),
-  squareTabTexture: texture.optional(),
+  squareTabTexture: homeMaterialSchema.optional(),
   squareTabEffectCoverage: coverage.optional(),
 })
 

@@ -138,17 +138,22 @@ test("Settings applies materials and lets the window background show through the
   const settings = page.getByRole("dialog", { name: "设置", exact: true })
   await settings.getByRole("button", { name: "设置样式", exact: true }).click()
   const materials = settings.getByRole("region", { name: "材质", exact: true })
-  const select = (name: string) =>
-    materials.getByRole("combobox", { name, exact: true })
+  const surfaceTab = (name: string) =>
+    materials.getByRole("tab", { name: new RegExp(`^${name}`) })
+  const followGlobal = settings.getByRole("button", {
+    name: "跟随全局",
+    exact: true,
+  })
   const options = [
     ["背景", "像素火焰"],
     ["侧边面板", "折光玻璃"],
     ["控件", "浮游点阵"],
   ] as const
-  for (const [field, option] of options) {
-    await select(field).click()
-    await page.getByRole("option", { name: option, exact: true }).click()
-    await expect(select(field)).toHaveText(option)
+  for (const [surface, option] of options) {
+    await surfaceTab(surface).click()
+    const swatch = materials.getByRole("radio", { name: option, exact: true })
+    await swatch.click()
+    await expect(swatch).toBeChecked()
   }
   await expect(
     settings.locator(
@@ -171,105 +176,97 @@ test("Settings applies materials and lets the window background show through the
   await expect(
     glassPreview.locator('[data-effect-style="liquid-glass"]')
   ).not.toHaveCSS("backdrop-filter", "none")
-  await expect(select("控件")).not.toHaveCSS("background-image", "none")
-  await select("侧边面板").click()
-  await page.getByRole("option", { name: "无", exact: true }).click()
+  await expect(followGlobal).not.toHaveCSS("background-image", "none")
+
+  await surfaceTab("侧边面板").click()
+  await materials.getByRole("radio", { name: "无", exact: true }).click()
   await expect(glassPanel).toHaveCount(0)
   await expect(sidebar).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)")
-  await select("控件").click()
-  await page.getByRole("option", { name: "无", exact: true }).click()
-  await expect(select("控件")).toHaveCSS("background-image", "none")
+
+  await surfaceTab("控件").click()
+  await materials.getByRole("radio", { name: "无", exact: true }).click()
+  await expect(followGlobal).toHaveCSS("background-image", "none")
 })
 
-test("Settings opens a live editor for an assigned material and saves its settings", async ({
+test("Settings adjusts assigned material parameters inline and resets them", async ({
   page,
 }) => {
   await page.goto("/")
   await page.getByRole("button", { name: "打开设置", exact: true }).click()
   const settings = page.getByRole("dialog", { name: "设置", exact: true })
   await settings.getByRole("button", { name: "设置样式", exact: true }).click()
-  for (const placement of ["背景", "侧边面板", "控件"]) {
-    await expect(
-      settings.getByRole("button", {
-        name: `配置${placement}材质`,
-        exact: true,
-      })
-    ).toBeDisabled()
-  }
-  const control = settings.getByRole("combobox", { name: "控件", exact: true })
-  const edit = settings.getByRole("button", {
-    name: "配置控件材质",
+  const materials = settings.getByRole("region", { name: "材质", exact: true })
+  const surfaceTab = (name: string) =>
+    materials.getByRole("tab", { name: new RegExp(`^${name}`) })
+  const followGlobal = settings.getByRole("button", {
+    name: "跟随全局",
     exact: true,
   })
-  const dialog = page.getByRole("dialog", {
-    name: "控件 · 像素火焰",
+  const strength = materials.getByRole("slider", {
+    name: "纹理强度",
     exact: true,
   })
-  const strength = dialog.getByRole("slider", { name: "纹理强度", exact: true })
-  const sample = dialog.locator("[data-material-control-preview]")
 
-  await control.click()
-  await page.getByRole("option", { name: "像素火焰", exact: true }).click()
-  await expect(edit).toBeEnabled()
-  await expect(control).not.toHaveCSS("background-image", "none")
-  await edit.click()
-  await expect(sample).not.toHaveCSS("background-image", "none")
-  await strength.press("Home")
-  await expect(sample).toHaveCSS("background-image", "none")
-  await dialog.getByRole("button", { name: "取消", exact: true }).click()
-  await expect(control).not.toHaveCSS("background-image", "none")
-
-  await edit.click()
+  await surfaceTab("控件").click()
+  await expect(strength).toHaveCount(0)
+  await materials.getByRole("radio", { name: "像素火焰", exact: true }).click()
   await expect(strength).toHaveValue("1")
+  await expect(followGlobal).not.toHaveCSS("background-image", "none")
+
   await strength.press("Home")
-  await dialog.getByRole("button", { name: "保存", exact: true }).click()
-  await expect(control).toHaveCSS("background-image", "none")
-  await control.click()
-  await page.getByRole("option", { name: "无", exact: true }).click()
-  await expect(edit).toBeDisabled()
+  await expect(strength).toHaveValue("0")
+  await expect(followGlobal).toHaveCSS("background-image", "none")
+
+  await materials
+    .getByRole("button", { name: "恢复默认参数", exact: true })
+    .click()
+  await expect(strength).toHaveValue("1")
+  await expect(followGlobal).not.toHaveCSS("background-image", "none")
+
+  await materials.getByRole("radio", { name: "无", exact: true }).click()
+  await expect(strength).toHaveCount(0)
 })
 
-test("Settings previews the background mask before saving it", async ({
+test("Settings adjusts the background mask inline and resets materials", async ({
   page,
 }) => {
   await page.goto("/")
   await page.getByRole("button", { name: "打开设置", exact: true }).click()
   const settings = page.getByRole("dialog", { name: "设置", exact: true })
   await settings.getByRole("button", { name: "设置样式", exact: true }).click()
-  const edit = settings.getByRole("button", { name: "背景蒙版", exact: true })
-  const background = settings.getByRole("combobox", {
-    name: "背景",
-    exact: true,
-  })
+  const materials = settings.getByRole("region", { name: "材质", exact: true })
   const windowMask = page.locator(
     '[data-app-window="settings"] > div > [data-settings-material-surface="background"] [data-settings-background-mask]'
   )
-  const dialog = page.getByRole("dialog", { name: "背景蒙版", exact: true })
-  const strength = dialog.getByRole("slider", { name: "蒙版强度" })
-  const blur = dialog.getByRole("slider", { name: "蒙版模糊" })
+  const strength = materials.getByRole("slider", { name: "蒙版强度" })
+  const blur = materials.getByRole("slider", { name: "蒙版模糊" })
+  const reset = materials.getByRole("button", { name: "重置", exact: true })
 
-  await expect(edit).toBeDisabled()
-  await background.click()
-  await page.getByRole("option", { name: "费尔岛针织", exact: true }).click()
+  await expect(reset).toBeDisabled()
+  await expect(strength).toHaveCount(0)
+  await materials
+    .getByRole("radio", { name: "费尔岛针织", exact: true })
+    .click()
+  await expect(reset).toBeEnabled()
   await expect(windowMask).toHaveAttribute("style", /60%, transparent/)
-  await edit.click()
-  await strength.press("Home")
-  await blur.press("End")
-  const draftMask = dialog.locator("[data-settings-background-mask]")
-  await expect(draftMask).toHaveAttribute("style", / 0%, transparent/)
-  await expect(draftMask).toHaveCSS("backdrop-filter", "blur(32px)")
-  await expect(windowMask).toHaveAttribute("style", /60%, transparent/)
-  await dialog.getByRole("button", { name: "取消", exact: true }).click()
-
-  await edit.click()
   await expect(strength).toHaveValue("60")
   await expect(blur).toHaveValue("0")
+
+  await strength.press("Home")
   await blur.press("End")
-  await dialog.getByRole("button", { name: "保存", exact: true }).click()
+  await expect(windowMask).toHaveAttribute("style", / 0%, transparent/)
   await expect(windowMask).toHaveCSS("backdrop-filter", "blur(32px)")
-  await background.click()
-  await page.getByRole("option", { name: "无", exact: true }).click()
-  await expect(edit).toBeDisabled()
+
+  await materials
+    .getByRole("button", { name: "恢复默认蒙版", exact: true })
+    .click()
+  await expect(strength).toHaveValue("60")
+  await expect(blur).toHaveValue("0")
+
+  await reset.click()
+  await page.getByRole("button", { name: "确认重置", exact: true }).click()
+  await expect(reset).toBeDisabled()
+  await expect(strength).toHaveCount(0)
   await expect(windowMask).toHaveCount(0)
 })
 

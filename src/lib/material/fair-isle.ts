@@ -2,7 +2,7 @@ import {
   defaultFairIsleSettings,
   type FairIsleMotif,
   type FairIsleSettings,
-} from "@/lib/fair-isle-settings"
+} from "@/lib/material/fair-isle-settings"
 
 const columns = 96
 export const FAIR_ISLE_ROW_RATIO = 0.82

@@ -6,22 +6,26 @@ import MaterialSurface from "@/components/effects/material-surface"
 import { LiquidGlassRefraction } from "@/components/effects/liquid-glass-refraction"
 import MaterialCarousel from "@/components/settings/personalization/material-carousel"
 import MaterialPlacementPreview from "@/components/settings/personalization/material-placement-preview"
-import { MaterialPreviewContext } from "@/components/settings/personalization/material-preview-context"
-import { materialOptions, type MaterialAssignments } from "@/lib/material"
+import { resolveMaterials } from "@/lib/material/config"
+import { materialRegistry } from "@/lib/material/registry"
+import {
+  materialPreviewPresets,
+  type MaterialPreviewScene,
+} from "@/lib/material/preview"
 import {
   applyWorkspaceCommand,
   workspaceCommandSchema,
 } from "@/lib/data/commands"
 import { defaultConfig, homeSchema } from "@/lib/data/config"
-import { createFairIsleTexture } from "@/lib/fair-isle"
+import { createFairIsleTexture } from "@/lib/material/fair-isle"
 import { sanitizeHomeSettings } from "@/lib/home-settings"
 import {
   defaultLiquidGlass,
   liquidGlassOptics,
   liquidGlassSchema,
   type LiquidGlassSettings,
-} from "@/lib/liquid-glass"
-import { createGlassDisplacementMap } from "@/lib/liquid-glass-refraction"
+} from "@/lib/material/liquid-glass"
+import { createGlassDisplacementMap } from "@/lib/material/liquid-glass-refraction"
 
 vi.mock("react-i18next", async (importOriginal) => ({
   ...(await importOriginal<typeof import("react-i18next")>()),
@@ -50,7 +54,7 @@ const customizedGlass: LiquidGlassSettings = {
 }
 
 test("default glass follows the theme on surfaces and controls", () => {
-  expect(materialOptions["liquid-glass"].placements).toEqual([
+  expect(materialRegistry["liquid-glass"].placements.preview).toEqual([
     "card",
     "control",
   ])
@@ -74,8 +78,7 @@ test("default glass follows the theme on surfaces and controls", () => {
     createElement(MaterialSurface, {
       color: "#3478f6",
       textureId: "glass-preview",
-      effectStyle: "liquid-glass",
-      liquidGlass: frostedGlass,
+      material: { id: "liquid-glass", params: frostedGlass },
       liquidGlassSample: true,
     })
   )
@@ -87,10 +90,16 @@ test("default glass follows the theme on surfaces and controls", () => {
   expect(surface).not.toContain("<svg")
   expect(surface).not.toContain("feDisplacementMap")
   expect(
-    controlMaterialImage("liquid-glass", "#3478f6", defaultLiquidGlass)
+    controlMaterialImage(
+      { id: "liquid-glass", params: defaultLiquidGlass },
+      "#3478f6"
+    )
   ).toContain("var(--card)")
   expect(
-    controlMaterialImage("liquid-glass", "#3478f6", customizedGlass)
+    controlMaterialImage(
+      { id: "liquid-glass", params: customizedGlass },
+      "#3478f6"
+    )
   ).toContain("#6a83b8")
 })
 
@@ -106,8 +115,7 @@ test("custom optics override the finish defaults on the live surface", () => {
     createElement(MaterialSurface, {
       color: "#3478f6",
       textureId: "glass-preview",
-      effectStyle: "liquid-glass",
-      liquidGlass: customizedGlass,
+      material: { id: "liquid-glass", params: customizedGlass },
       liquidGlassPointerTarget: { current: null },
     })
   )
@@ -123,74 +131,86 @@ test("custom optics override the finish defaults on the live surface", () => {
 
 test("glass previews keep the assigned background and leave an unassigned card opaque", () => {
   const texture = createFairIsleTexture()
-  const preview = (assignments: MaterialAssignments) =>
+  const materials = resolveMaterials(
+    { scope: "preview", placement: "background" },
+    undefined,
+    { "liquid-glass": customizedGlass }
+  )
+  const preview = (scene: MaterialPreviewScene, customizationExpanded = true) =>
     renderToStaticMarkup(
-      createElement(
-        MaterialPreviewContext.Provider,
-        {
-          value: {
-            value: "liquid-glass",
-            setValue: () => {},
-            starTrailSpeed: 1,
-            setStarTrailSpeed: () => {},
-            starTrailMode: "static",
-            setStarTrailMode: () => {},
-          },
-        },
-        createElement(MaterialPlacementPreview, {
-          assignments,
-          color: "#3478f6",
-          fairIsle: { texture, stitchSize: 4 },
-          liquidGlass: customizedGlass,
-          backgroundRef: { current: null },
-          cardRef: { current: null },
-          catalogId: "test-material-catalog",
-          catalogExpanded: false,
-          onToggleCatalog: () => {},
-          onAssign: () => {},
-          onEdit: () => {},
-          onPan: () => {},
-          onReset: () => {},
-        })
-      )
+      createElement(MaterialPlacementPreview, {
+        scene,
+        color: "#3478f6",
+        fairIsle: { texture },
+        materials,
+        backgroundRef: { current: null },
+        cardRef: { current: null },
+        catalog: null,
+        catalogId: "test-material-catalog",
+        catalogExpanded: false,
+        onToggleCatalog: () => {},
+        customizationExpanded,
+        onToggleCustomization: () => {},
+        onAssign: () => {},
+        onEdit: () => {},
+        onPan: () => {},
+        onReset: () => {},
+      })
     )
 
   const control = preview({
-    background: "fair-isle",
+    background: { kind: "material", material: "fair-isle" },
     card: "none",
     control: "liquid-glass",
   })
+  const toolbar = (markup: string) =>
+    markup.split("data-material-preview-controls")[1]
   expect(control).toContain('data-effect-style="fair-isle"')
   expect(control).toContain('data-effect-style="liquid-glass"')
+  expect(
+    toolbar(control).match(/data-effect-style="liquid-glass"/g)
+  ).toHaveLength(6)
+  expect(toolbar(control)).not.toContain('data-effect-style="fair-isle"')
   expect(control).toContain("border-ui-border-panel bg-card")
   expect(control).not.toContain("bg-card/25")
-  expect(control).not.toContain("data-liquid-glass-scene")
-  expect(control).not.toContain("material-carousel-glass-backdrop")
+  expect(control).not.toContain("glass-preview-backdrop")
 
   const card = preview({
-    background: "fair-isle",
+    background: { kind: "material", material: "fair-isle" },
     card: "liquid-glass",
     control: "none",
   })
   expect(card).toContain('data-effect-style="fair-isle"')
   expect(card).toContain('data-effect-style="liquid-glass"')
-  expect(card).not.toContain("data-liquid-glass-scene")
-  expect(card).not.toContain("material-carousel-glass-backdrop")
+  expect(toolbar(card)).not.toContain("data-effect-style=")
+  expect(card).not.toContain("glass-preview-backdrop")
+
+  const preset = preview(materialPreviewPresets["liquid-glass"], false)
+  expect(preset).toContain("glass-preview-backdrop")
+  expect(preset).not.toContain('data-effect-style="fair-isle"')
+  expect(toolbar(preset)).not.toContain("data-material-placement")
+  expect(
+    toolbar(preset).match(/data-effect-style="liquid-glass"/g)
+  ).toHaveLength(2)
 })
 
 test("the carousel puts a dedicated backdrop behind the live glass thumbnail", () => {
   const carousel = renderToStaticMarkup(
     createElement(MaterialCarousel, {
       color: "#3478f6",
-      fairIsle: { texture: createFairIsleTexture(), stitchSize: 4 },
-      liquidGlass: customizedGlass,
+      fairIsle: { texture: createFairIsleTexture() },
+      materials: resolveMaterials(
+        { scope: "preview", placement: "background" },
+        undefined,
+        { "liquid-glass": customizedGlass }
+      ),
       value: "liquid-glass",
       onChange: () => {},
       configurationId: "material-configuration",
     })
   )
   expect(carousel).toMatch(
-    /material-carousel-glass-backdrop[^>]*><\/div><div[^>]*><div[^>]*data-effect-style="liquid-glass"/
+    /glass-preview-backdrop[^>]*><\/div><div[^>]*><div[^>]*data-effect-style="liquid-glass"/
   )
   expect(carousel).not.toContain('data-sample="true"')
 })

@@ -1,7 +1,19 @@
 import { createElement, type ReactNode } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { beforeEach, expect, test, vi } from "vitest"
+import SettingsMaterialOptions from "@/components/settings/personalization/settings-material-options"
+import { SettingsMaterialParametersFields } from "@/components/settings/personalization/settings-material-parameters"
+import MaterialPlacementPreview from "@/components/settings/personalization/material-placement-preview"
 import SettingsApplication from "@/components/settings/settings-application"
+import { resolveMaterials } from "@/lib/material/config"
+import { materialPreviewPresets } from "@/lib/material/preview"
+import { materialRegistry, type MaterialConfig } from "@/lib/material/registry"
+import {
+  hasSettingsMaterialOverrides,
+  hasSettingsPanelOverrides,
+  patchSettingsMaterialParameters,
+  resetSettingsMaterialsPatch,
+} from "@/lib/ui-appearance"
 import { useSystemOverlayStore } from "@/stores/system-overlay-store"
 import { useThemeStore } from "@/stores/theme-store"
 
@@ -63,16 +75,19 @@ vi.mock("@/stores/theme-store", async (importOriginal) => {
 vi.mock("@/components/effects/material-surface", () => ({
   default: ({
     textureId,
-    amplitude,
+    material,
     animated,
   }: {
     textureId: string
-    amplitude?: number
+    material: MaterialConfig
     animated?: boolean
   }) =>
     createElement("div", {
       "data-texture": textureId,
-      "data-amplitude": amplitude,
+      "data-amplitude":
+        material.id === "burning" || material.id === "particles"
+          ? material.params.amplitude
+          : undefined,
       "data-animated": animated,
     }),
 }))
@@ -100,13 +115,17 @@ beforeEach(() => {
 
 const props = { onClose: () => {} }
 
-test("renders the preview without applying a default material", () => {
+test("renders the material preset with customization collapsed", () => {
   useSystemOverlayStore.getState().openSettings()
   const html = renderToStaticMarkup(createElement(SettingsApplication, props))
 
   expect(html).toContain('<div data-shell-background="true"></div>')
   expect(html).toContain("data-material-preview-stage")
-  expect(html).not.toContain('data-texture="settings-material-preview-')
+  expect(html).toContain('data-texture="settings-material-preview-background"')
+  expect(html).not.toContain('data-texture="settings-material-preview-card"')
+  expect(html).not.toContain('data-texture="settings-material-preview-control"')
+  expect(html).toContain('aria-label="settings.material.customizePreview"')
+  expect(html).not.toContain("data-material-placement=")
 })
 
 test("does not mount a material when another settings page is open", () => {
@@ -201,4 +220,191 @@ test("applies independent parameters for the same material on different surfaces
     'data-texture="settings-sidebar" data-amplitude="0" data-animated="false"'
   )
   expect(html).not.toContain("--settings-control-image")
+})
+
+test("ui-appearance material helpers detect overrides and clean parameter patches", () => {
+  expect(hasSettingsPanelOverrides(undefined)).toBe(false)
+  expect(
+    hasSettingsPanelOverrides({
+      panelOpacity: 65,
+      panelBlur: 0,
+      panelTitleBackground: false,
+    })
+  ).toBe(false)
+  expect(hasSettingsPanelOverrides({ panelOpacity: 40 })).toBe(true)
+  expect(hasSettingsPanelOverrides({ panelBlur: 8 })).toBe(true)
+  expect(hasSettingsPanelOverrides({ panelTitleBackground: true })).toBe(true)
+
+  expect(hasSettingsMaterialOverrides(undefined)).toBe(false)
+  expect(
+    hasSettingsMaterialOverrides({
+      radius: "large",
+      backgroundMaterial: "none",
+      sidebarMaterial: "none",
+      controlMaterial: "none",
+    })
+  ).toBe(false)
+  expect(
+    hasSettingsMaterialOverrides({ sidebarMaterial: "settings-panel" })
+  ).toBe(true)
+  expect(
+    hasSettingsMaterialOverrides({
+      materialParameters: { control: { burning: 0.5 } },
+    })
+  ).toBe(true)
+
+  const added = patchSettingsMaterialParameters(undefined, "control", {
+    burning: 0.8,
+  })
+  expect(added).toEqual({ control: { burning: 0.8 } })
+  const updated = patchSettingsMaterialParameters(added, "background", {
+    particles: 1.4,
+  })
+  expect(updated).toEqual({
+    control: { burning: 0.8 },
+    background: { particles: 1.4 },
+  })
+  const removedControl = patchSettingsMaterialParameters(updated, "control", {
+    burning: undefined,
+  })
+  expect(removedControl).toEqual({ background: { particles: 1.4 } })
+  expect(
+    patchSettingsMaterialParameters(removedControl, "background", {
+      particles: undefined,
+    })
+  ).toBeUndefined()
+
+  useThemeStore.setState({
+    settingsAppearance: {
+      radius: "large",
+      backgroundMaterial: "burning",
+      backgroundMask: { strength: 20, blur: 4 },
+      panelOpacity: 50,
+    },
+  })
+  useThemeStore.getState().setSettingsAppearance(resetSettingsMaterialsPatch)
+  expect(useThemeStore.getState().settingsAppearance).toMatchObject({
+    radius: "large",
+  })
+  expect(
+    hasSettingsMaterialOverrides(useThemeStore.getState().settingsAppearance)
+  ).toBe(false)
+})
+
+test("SettingsMaterialOptions renders 4 surface tabs, material swatches, and inline controls when active", () => {
+  const emptyHtml = renderToStaticMarkup(createElement(SettingsMaterialOptions))
+  expect(emptyHtml).toContain("settings.material.surfaceLayers")
+  expect(emptyHtml).toContain("settings.material.background")
+  expect(emptyHtml).toContain("settings.material.sidebar")
+  expect(emptyHtml).toContain("settings.material.settingsPanel")
+  expect(emptyHtml).toContain("settings.material.control")
+  expect(emptyHtml).toContain('role="radiogroup"')
+  expect(emptyHtml).toContain('aria-checked="true"')
+  expect(emptyHtml).toContain("disabled")
+  expect(emptyHtml).not.toContain("settings.material.maskStrength")
+
+  useThemeStore.setState({
+    settingsAppearance: {
+      backgroundMaterial: "fair-isle",
+    },
+  })
+  const activeHtml = renderToStaticMarkup(
+    createElement(SettingsMaterialOptions)
+  )
+  expect(activeHtml).toContain("settings.material.maskStrength")
+  expect(activeHtml).toContain("settings.material.maskBlur")
+  expect(activeHtml).toContain("settings.material.fairIsle.pattern")
+  expect(
+    activeHtml.match(
+      /<button[^>]*title="settings\.material\.fairIsle\.reset"[^>]*>/
+    )?.[0]
+  ).toContain('disabled=""')
+})
+
+test("SettingsMaterialParametersFields gates Fair Isle and Liquid Glass reset on slot overrides", () => {
+  const inheritedGlass = renderToStaticMarkup(
+    createElement(SettingsMaterialParametersFields, {
+      slot: "sidebar",
+      material: "liquid-glass",
+      appearance: { sidebarMaterial: "liquid-glass" },
+      onPatch: () => {},
+      onReset: () => {},
+    })
+  )
+  expect(
+    inheritedGlass.match(
+      /<button[^>]*title="settings\.material\.liquidGlass\.reset"[^>]*>/
+    )?.[0]
+  ).toContain('disabled=""')
+
+  const overriddenGlass = renderToStaticMarkup(
+    createElement(SettingsMaterialParametersFields, {
+      slot: "sidebar",
+      material: "liquid-glass",
+      appearance: {
+        sidebarMaterial: "liquid-glass",
+        materialParameters: {
+          sidebar: {
+            "liquid-glass": {
+              ...materialRegistry["liquid-glass"].defaults,
+              clarity: 60,
+            },
+          },
+        },
+      },
+      onPatch: () => {},
+      onReset: () => {},
+    })
+  )
+  expect(
+    overriddenGlass.match(
+      /<button[^>]*title="settings\.material\.liquidGlass\.reset"[^>]*>/
+    )?.[0]
+  ).not.toContain('disabled=""')
+})
+
+test("MaterialPlacementPreview keeps control glass outside dt and MaterialCarousel blocks control image inheritance", () => {
+  const previewHtml = renderToStaticMarkup(
+    createElement(MaterialPlacementPreview, {
+      scene: materialPreviewPresets["liquid-glass"],
+      materials: resolveMaterials({
+        scope: "preview",
+        placement: "background",
+      }),
+      color: "#3b82f6",
+      fairIsle: {
+        texture: {
+          backgroundImage: "",
+          svg: "",
+          rows: 1,
+          columns: 1,
+          featureRow: 0,
+        },
+      },
+      backgroundRef: { current: null },
+      cardRef: { current: null },
+      onPan: () => {},
+      catalog: null,
+      catalogId: "catalog",
+      catalogExpanded: true,
+      onToggleCatalog: () => {},
+      customizationExpanded: true,
+      onToggleCustomization: () => {},
+      onAssign: () => {},
+      onEdit: () => {},
+      onReset: () => {},
+    })
+  )
+  expect(previewHtml).toContain(
+    '<div data-texture="settings-material-preview-toolbar"></div><dt class="relative shrink-0 text-muted-foreground">'
+  )
+  expect(previewHtml).not.toMatch(
+    /<dt[^>]*><div data-texture="settings-material-preview-toolbar">/
+  )
+
+  useSystemOverlayStore.getState().openSettings()
+  const paneHtml = renderToStaticMarkup(
+    createElement(SettingsApplication, props)
+  )
+  expect(paneHtml).toContain("[--settings-control-image:none]")
 })

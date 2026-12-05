@@ -8,13 +8,11 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 import { useTranslation } from "react-i18next"
-import type { EffectStyle } from "@/stores/home-settings-store"
-
-const options = [
-  { value: "burning", labelKey: "settings.effects.burning" },
-  { value: "particles", labelKey: "settings.effects.particles" },
-  { value: "none", labelKey: "settings.effects.none" },
-] as const
+import {
+  homeMaterialStyles,
+  materialRegistry,
+  type HomeMaterial,
+} from "@/lib/material/registry"
 
 export default function EffectStylePicker({
   value,
@@ -22,14 +20,13 @@ export default function EffectStylePicker({
   onChange,
   labelKey = "settings.effects.label",
 }: {
-  value: EffectStyle
+  value: HomeMaterial
   color: string
-  onChange: (value: EffectStyle) => void
+  onChange: (value: HomeMaterial) => void
   labelKey?: string
 }) {
   const { t } = useTranslation()
   const label = t(labelKey)
-  const current = options.find((option) => option.value === value) ?? options[0]
 
   return (
     <Popover>
@@ -42,7 +39,9 @@ export default function EffectStylePicker({
           />
         }
       >
-        <span className="truncate text-xs">{t(current.labelKey)}</span>
+        <span className="truncate text-xs">
+          {t(materialRegistry[value].labelKey)}
+        </span>
         <CaretDown className="size-4 shrink-0 text-muted-foreground" />
       </PopoverTrigger>
       <PopoverContent
@@ -51,25 +50,25 @@ export default function EffectStylePicker({
         className="w-(--anchor-width) gap-2 p-2"
       >
         <div role="radiogroup" aria-label={label} className="grid gap-2">
-          {options.map((option) => {
-            const selected = option.value === value
+          {homeMaterialStyles.map((style) => {
+            const selected = style === value
             return (
               <button
-                key={option.value}
+                key={style}
                 type="button"
                 role="radio"
                 aria-checked={selected}
                 className="relative isolate h-9 w-full overflow-hidden rounded-(--ui-radius-control) border border-border/60 text-left shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                onClick={() => onChange(option.value)}
+                onClick={() => onChange(style)}
               >
                 <EffectSurface
-                  effectStyle={option.value}
+                  effectStyle={style}
                   color={color}
-                  textureId={`effect-option-${option.value}`}
+                  textureId={`effect-option-${style}`}
                   coverage={100}
                 />
                 <span className="pointer-events-none absolute inset-0 z-10 flex items-center justify-between px-3 text-sm font-medium">
-                  {t(option.labelKey)}
+                  {t(materialRegistry[style].labelKey)}
                   {selected && <Check className="size-4" />}
                 </span>
               </button>

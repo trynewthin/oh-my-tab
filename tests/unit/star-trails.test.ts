@@ -5,7 +5,7 @@ import {
   createStarTrails,
   STAR_TRAIL_EXPOSURE_SECONDS,
   type StarTrailFrame,
-} from "@/lib/star-trails"
+} from "@/lib/material/star-trails"
 
 function exposure(frame: StarTrailFrame) {
   return frame.segments.reduce(

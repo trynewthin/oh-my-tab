@@ -1,5 +1,5 @@
 import { useEffect, useId, useState, type RefObject } from "react"
-import { createGlassDisplacementMap } from "@/lib/liquid-glass-refraction"
+import { createGlassDisplacementMap } from "@/lib/material/liquid-glass-refraction"
 
 export type DisplacementImage = {
   width: number

@@ -79,16 +79,25 @@ test("material cards configure independent preview surfaces and enforce placemen
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" })
-  await page.setViewportSize({ width: 900, height: 540 })
+  await page.setViewportSize({ width: 900, height: 410 })
   await page.getByRole("button", { name: "打开设置", exact: true }).click()
   const dialog = page.getByRole("dialog", { name: "设置", exact: true })
   await openStripTabSettings(dialog)
   await dialog.getByRole("button", { name: "材质", exact: true }).click()
   const preview = dialog.getByRole("group", { name: "材质预览" })
-  const backgroundMaterial = preview.locator(
+  const stage = preview.locator("[data-material-preview-stage]")
+  const controls = stage.locator("[data-material-preview-controls]")
+  const backgroundMaterial = controls.locator(
     '[data-material-placement="background"] dd'
   )
   const catalog = dialog.getByRole("group", { name: "材质列表" })
+  const materials = stage.locator(
+    ":scope > :not([data-material-preview-controls]) [data-effect-style]"
+  )
+  const customize = controls.getByRole("button", {
+    name: "自定义",
+    exact: true,
+  })
   const viewport = catalog.locator("[data-material-carousel-viewport]")
   const configuration = dialog.getByRole("region", { name: "材质配置" })
   const configurationScroll = () =>
@@ -102,12 +111,27 @@ test("material cards configure independent preview surfaces and enforce placemen
     const cardBox = await card.boundingBox()
     const viewportBox = await viewport.boundingBox()
     if (!cardBox || !viewportBox) return Infinity
-    return Math.abs(cardBox.x - viewportBox.x)
+    return Math.abs(cardBox.y - viewportBox.y)
   }
 
   await expect(
     catalog.getByRole("button", { name: "像素火焰" })
   ).toHaveAttribute("aria-pressed", "true")
+  await expect(customize).toHaveAttribute("aria-expanded", "false")
+  await expect(controls.getByRole("combobox")).toHaveCount(0)
+  await expect(stage.locator('[data-effect-style="burning"]')).toHaveCount(1)
+  const stageBox = await stage.boundingBox()
+  const catalogBox = await catalog.boundingBox()
+  const controlsBox = await controls.boundingBox()
+  expect(
+    Math.abs(
+      controlsBox!.y + controlsBox!.height - (stageBox!.y + stageBox!.height)
+    )
+  ).toBeLessThanOrEqual(2)
+  expect(catalogBox!.x).toBeGreaterThanOrEqual(stageBox!.x + stageBox!.width)
+  expect(catalogBox!.y).toBeCloseTo(stageBox!.y, 0)
+  expect(catalogBox!.height).toBeCloseTo(stageBox!.height, 0)
+
   await previous.click()
   await expect.poll(() => leadingOffset(none)).toBeLessThan(2)
 
@@ -119,9 +143,12 @@ test("material cards configure independent preview surfaces and enforce placemen
   expect(await configurationScroll()).toBe(scrollTopBeforeWheel)
   await particlesCard.click()
   await expect(particlesCard).toHaveAttribute("aria-pressed", "true")
+  await expect(stage.locator('[data-effect-style="particles"]')).toHaveCount(1)
+  await customize.click()
+  await expect(controls.getByRole("combobox")).toHaveCount(3)
 
   const chooseMaterial = (placement: string) =>
-    preview
+    controls
       .getByRole("combobox", { name: `选择${placement}材质`, exact: true })
       .click()
   const materialOption = (name: string) =>
@@ -129,17 +156,20 @@ test("material cards configure independent preview surfaces and enforce placemen
 
   await chooseMaterial("背景")
   await expect(materialOption("折光玻璃")).toHaveCount(0)
-  await expect(materialOption("无")).toHaveAttribute("aria-selected", "true")
-  await materialOption("像素火焰").click()
-
-  await chooseMaterial("控件")
-  await expect(materialOption("星轨唱片")).toHaveCount(0)
-  await expect(materialOption("折光玻璃")).toBeVisible()
-  await materialOption("浮游点阵").click()
-
-  await chooseMaterial("卡片背景")
+  await expect(materialOption("玻璃预览背景")).toBeVisible()
+  await expect(materialOption("浮游点阵")).toHaveAttribute(
+    "aria-selected",
+    "true"
+  )
   await materialOption("星轨唱片").click()
-  const starTrailsName = preview.getByRole("button", {
+
+  for (const placement of ["控件", "卡片背景"]) {
+    await chooseMaterial(placement)
+    await expect(page.getByRole("option")).toHaveCount(2)
+    await expect(materialOption("无")).toHaveAttribute("aria-selected", "true")
+    await materialOption("折光玻璃").click()
+  }
+  const starTrailsName = backgroundMaterial.getByRole("button", {
     name: "星轨唱片",
     exact: true,
   })
@@ -154,16 +184,23 @@ test("material cards configure independent preview surfaces and enforce placemen
   await expect(
     starTrails.getByRole("slider", { name: "运行速度" })
   ).toBeVisible()
-  await expect(backgroundMaterial).toHaveText("像素火焰")
+  await expect(backgroundMaterial).toHaveText("星轨唱片")
   await expect(
     preview.locator('[data-material-placement="card"] dd')
-  ).toHaveText("星轨唱片")
+  ).toHaveText("折光玻璃")
   await expect(
     preview.locator('[data-material-placement="control"] dd')
-  ).toHaveText("浮游点阵")
+  ).toHaveText("折光玻璃")
+  await expect(stage.locator('[data-effect-style="star-trails"]')).toHaveCount(
+    1
+  )
+  const controlSurfaces = controls.locator(
+    '[data-material-placement], button[data-slot="button"]'
+  )
+  await expect(controlSurfaces).toHaveCount(6)
   await expect(
-    preview.locator('[data-material-placement="card"] [data-effect-style]')
-  ).toHaveAttribute("data-effect-style", "star-trails")
+    controls.locator('[data-effect-style="liquid-glass"]')
+  ).toHaveCount(6)
 
   const previewTop = () =>
     preview.evaluate((element) => element.getBoundingClientRect().top)
@@ -179,18 +216,15 @@ test("material cards configure independent preview surfaces and enforce placemen
   expect(await previewTop()).toBeCloseTo(fixedPreviewTop, 0)
   expect(await catalogTop()).toBeCloseTo(fixedCatalogTop, 0)
 
-  await preview.getByRole("button", { name: "收起材质列表" }).click()
+  await controls.getByRole("button", { name: "收起材质列表" }).click()
   await expect(catalog).toBeHidden()
-  const expandCatalog = preview.getByRole("button", { name: "展开材质列表" })
+  const expandCatalog = controls.getByRole("button", { name: "展开材质列表" })
   await expect(expandCatalog).toHaveAttribute("aria-expanded", "false")
   await expect(starTrails).toBeVisible()
   await expandCatalog.click()
   await expect(catalog).toBeVisible()
   await expect(starTrailsCard).toHaveAttribute("aria-pressed", "true")
 
-  const materials = preview.locator(
-    "[data-material-preview-stage] [data-effect-style]"
-  )
   await expect(materials).toHaveCount(3)
 
   const scrollable = preview.getByRole("region", { name: "可滚动的材质预览" })
@@ -206,6 +240,7 @@ test("material cards configure independent preview surfaces and enforce placemen
       })
     )
   const [backgroundTop, cardTop, controlTop] = await surfacePositions()
+  const controlsTop = (await controls.boundingBox())!.y
   await scrollable.press("ArrowDown")
   await expect
     .poll(() => scrollable.evaluate((node) => node.scrollTop))
@@ -215,15 +250,20 @@ test("material cards configure independent preview surfaces and enforce placemen
   expect(scrolledBackgroundTop).toBeLessThan(backgroundTop)
   expect(scrolledCardTop).toBeCloseTo(cardTop, 0)
   expect(scrolledControlTop).toBeCloseTo(controlTop, 0)
-  await preview.getByRole("button", { name: "重置材质预览" }).click()
-  await expect(backgroundMaterial).toHaveText("无")
+  expect((await controls.boundingBox())!.y).toBeCloseTo(controlsTop, 0)
+  await controls.getByRole("button", { name: "重置材质预览" }).click()
+  await expect(backgroundMaterial).toHaveText("浮游点阵")
   await expect(
     preview.locator('[data-material-placement="card"] dd')
   ).toHaveText("无")
   await expect(
     preview.locator('[data-material-placement="control"] dd')
   ).toHaveText("无")
-  await expect(materials).toHaveCount(0)
+  await expect(particlesCard).toHaveAttribute("aria-pressed", "true")
+  await controls.getByRole("button", { name: "收起自定义" }).click()
+  await expect(customize).toHaveAttribute("aria-expanded", "false")
+  await expect(controls.getByRole("combobox")).toHaveCount(0)
+  await expect(stage.locator('[data-effect-style="particles"]')).toHaveCount(1)
 })
 
 test("particle style switches across surfaces and persists", async ({

@@ -13,6 +13,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
+import { materialRegistry } from "@/lib/material/registry"
 import {
   defaultPopupAppearance,
   popupEffects,
@@ -29,8 +30,8 @@ const sizeFields = ["width", "padding"] as const
 const effectLabels = {
   inherit: "settings.popup.inheritEffect",
   none: "settings.background.solid",
-  burning: "settings.effects.burning",
-  particles: "settings.effects.particles",
+  burning: materialRegistry.burning.labelKey,
+  particles: materialRegistry.particles.labelKey,
 } as const
 
 export default function PopupSettings() {

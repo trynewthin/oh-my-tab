@@ -13,18 +13,20 @@ import AppSidebarLayout, {
 } from "@/components/application/app-sidebar-layout"
 import { controlMaterialImage } from "@/components/effects/control-material-image"
 import {
-  DEFAULT_STAR_TRAIL_SPEED,
-  MAX_STAR_TRAIL_SPEED,
-  MIN_STAR_TRAIL_SPEED,
-} from "@/lib/star-trails"
+  previewStarTrailDefaults,
+  resolveMaterials,
+} from "@/lib/material/config"
+import {
+  starTrailSpeedRange,
+  type MaterialStyle,
+  type StarTrailSettings,
+} from "@/lib/material/registry"
+import { useMaterialDefaults } from "@/components/effects/use-material-defaults"
 import { MaterialPreviewContext } from "./personalization/material-preview-context"
-import type {
-  MaterialPreviewStyle,
-  StarTrailMode,
-} from "./personalization/material-preview-context"
 import type { SettingsSection } from "@/lib/settings-sections"
 import {
   defaultSettingsPanelOpacity,
+  settingsMaterialTargets,
   settingsPanelMaterial,
 } from "@/lib/ui-appearance"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
@@ -81,36 +83,33 @@ export default function SettingsApplication({
   const appearance = useThemeStore((state) => state.settingsAppearance)
   const sidebarMaterial = appearance?.sidebarMaterial
   const controlParameters = appearance?.materialParameters?.control
-  const glass = useHomeSettingsStore(
-    (state) => controlParameters?.["liquid-glass"] ?? state.liquidGlass
-  )
-  const controlMaterial = appearance?.controlMaterial
-  const controlStrength =
-    controlMaterial === "burning" || controlMaterial === "particles"
-      ? controlParameters?.[controlMaterial]
-      : undefined
+  const defaults = useMaterialDefaults()
+  const controlMaterial = appearance?.controlMaterial ?? "none"
   const controlImage = useMemo(
     () =>
       controlMaterialImage(
-        controlMaterial,
-        accentColor,
-        glass,
-        controlStrength
+        resolveMaterials(
+          settingsMaterialTargets.control,
+          defaults,
+          controlParameters
+        )[controlMaterial],
+        accentColor
       ),
-    [controlMaterial, accentColor, glass, controlStrength]
+    [controlMaterial, accentColor, defaults, controlParameters]
   )
   const routes = availableSettingsNav()
   const section = resolveSettingsSection(requestedSection, routes)
   const View = settingsViews[section]
   const [materialPreview, setMaterialPreview] =
-    useState<MaterialPreviewStyle>(tabTexture)
-  const [starTrailSpeed, setStarTrailSpeed] = useState(DEFAULT_STAR_TRAIL_SPEED)
-  const [starTrailMode, setStarTrailMode] = useState<StarTrailMode>("dynamic")
+    useState<MaterialStyle>(tabTexture)
+  const [starTrails, setStarTrails] = useState<StarTrailSettings>(
+    previewStarTrailDefaults
+  )
 
   return (
     <AppSidebarLayout
       applicationId="settings"
-      size="large"
+      size="extra-large"
       appearance={appearance}
       windowStyle={
         {
@@ -202,17 +201,17 @@ export default function SettingsApplication({
           value={{
             value: materialPreview,
             setValue: setMaterialPreview,
-            starTrailSpeed,
-            starTrailMode,
-            setStarTrailMode,
-            setStarTrailSpeed: (value) => {
-              if (Number.isFinite(value))
-                setStarTrailSpeed(
-                  Math.min(
-                    MAX_STAR_TRAIL_SPEED,
-                    Math.max(MIN_STAR_TRAIL_SPEED, value)
-                  )
-                )
+            starTrails,
+            setStarTrails: ({ speed, mode }) => {
+              if (Number.isFinite(speed)) {
+                setStarTrails({
+                  mode,
+                  speed: Math.min(
+                    starTrailSpeedRange.max,
+                    Math.max(starTrailSpeedRange.min, speed)
+                  ),
+                })
+              }
             },
           }}
         >

@@ -1,6 +1,11 @@
 import { z } from "zod"
+import { homeMaterialStyles } from "@/lib/material/registry"
 
-export const popupEffects = ["inherit", "none", "burning", "particles"] as const
+export const popupEffects = [
+  "inherit",
+  "none",
+  ...homeMaterialStyles.filter((style) => style !== "none"),
+] as const
 export const popupSizeLimits = {
   width: { min: 280, max: 560 },
   padding: { min: 12, max: 32 },

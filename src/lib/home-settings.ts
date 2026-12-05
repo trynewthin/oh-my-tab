@@ -4,11 +4,13 @@ import {
   popupAppearanceSchema,
   type PopupAppearance,
 } from "@/lib/popup-appearance"
+import type { LiquidGlassSettings } from "@/lib/material/liquid-glass"
 import {
-  defaultLiquidGlass,
-  liquidGlassSchema,
-  type LiquidGlassSettings,
-} from "@/lib/liquid-glass"
+  clampMaterialAmplitude,
+  homeMaterialSchema,
+  materialRegistry,
+  type HomeMaterial,
+} from "@/lib/material/registry"
 import {
   isBackgroundPaletteId,
   type BackgroundPaletteId,
@@ -46,11 +48,11 @@ import { folderShadowOptions, type FolderShadow } from "@/lib/tile-appearance"
 import {
   sanitizeFairIsleSettings,
   type FairIsleSettings,
-} from "@/lib/fair-isle-settings"
+} from "@/lib/material/fair-isle-settings"
 
 export type TopComponent = "none" | "dot-matrix"
 export type MatrixContent = "time" | "text" | "pet" | "breathing"
-export type EffectStyle = "none" | "burning" | "particles"
+export type EffectStyle = HomeMaterial
 export type FolderStyle = "classic" | "noise" | "none"
 export type TabTexture = EffectStyle
 export type BackgroundType = "solid" | "image"
@@ -128,10 +130,7 @@ export function sanitizeHomeSettings(persisted: unknown): HomeSettings {
       radius: tabAppearance.radius,
     },
     squareTabTexture:
-      saved?.squareTabTexture === "none" ||
-      saved?.squareTabTexture === "particles"
-        ? saved.squareTabTexture
-        : "burning",
+      homeMaterialSchema.safeParse(saved?.squareTabTexture).data ?? "burning",
     squareTabEffectCoverage:
       typeof saved?.squareTabEffectCoverage === "number" &&
       Number.isFinite(saved.squareTabEffectCoverage)
@@ -171,9 +170,7 @@ export function sanitizeHomeSettings(persisted: unknown): HomeSettings {
       folderShadowOptions.find((option) => option === saved?.folderShadow) ??
       "auto",
     tabTexture:
-      saved?.tabTexture === "none" || saved?.tabTexture === "particles"
-        ? saved.tabTexture
-        : "burning",
+      homeMaterialSchema.safeParse(saved?.tabTexture).data ?? "burning",
     tabEffectCoverage:
       typeof saved?.tabEffectCoverage === "number" &&
       Number.isFinite(saved.tabEffectCoverage)
@@ -188,14 +185,14 @@ export function sanitizeHomeSettings(persisted: unknown): HomeSettings {
     burningAmplitude:
       typeof saved?.burningAmplitude === "number" &&
       Number.isFinite(saved.burningAmplitude)
-        ? Math.min(2, Math.max(0, saved.burningAmplitude))
-        : 1,
+        ? clampMaterialAmplitude(saved.burningAmplitude)
+        : materialRegistry.burning.defaults.amplitude,
     fairIsle: sanitizeFairIsleSettings(saved?.fairIsle),
     popupAppearance: popupAppearanceSchema.safeParse(saved?.popupAppearance)
       .data ?? { ...defaultPopupAppearance },
     liquidGlass:
-      liquidGlassSchema.safeParse(saved?.liquidGlass).data ??
-      defaultLiquidGlass,
+      materialRegistry["liquid-glass"].schema.safeParse(saved?.liquidGlass)
+        .data ?? materialRegistry["liquid-glass"].defaults,
     transitionsEnabled: saved?.transitionsEnabled === true,
     topComponent: saved?.topComponent === "none" ? "none" : "dot-matrix",
     traditionalTopSpacing: isTraditionalTopSpacing(saved?.traditionalTopSpacing)

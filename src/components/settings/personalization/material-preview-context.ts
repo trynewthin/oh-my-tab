@@ -1,16 +1,11 @@
 import { createContext, useContext } from "react"
-import type { MaterialStyle } from "@/components/effects/material-surface"
-
-export type MaterialPreviewStyle = MaterialStyle
-export type StarTrailMode = "dynamic" | "static"
+import type { MaterialStyle, StarTrailSettings } from "@/lib/material/registry"
 
 export type MaterialPreviewContextValue = {
-  value: MaterialPreviewStyle
-  setValue: (value: MaterialPreviewStyle) => void
-  starTrailSpeed: number
-  setStarTrailSpeed: (value: number) => void
-  starTrailMode: StarTrailMode
-  setStarTrailMode: (value: StarTrailMode) => void
+  value: MaterialStyle
+  setValue: (value: MaterialStyle) => void
+  starTrails: StarTrailSettings
+  setStarTrails: (value: StarTrailSettings) => void
 }
 
 export const MaterialPreviewContext =

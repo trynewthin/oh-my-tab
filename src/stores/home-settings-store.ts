@@ -1,14 +1,14 @@
 import { project } from "@/lib/data/projection"
-import { liquidGlassSchema, type LiquidGlassSettings } from "@/lib/liquid-glass"
+import {
+  clampMaterialAmplitude,
+  materialRegistry,
+  type MaterialConfigs,
+} from "@/lib/material/registry"
 import {
   popupAppearanceSchema,
   type PopupAppearance,
 } from "@/lib/popup-appearance"
 import type { FolderShadow } from "@/lib/tile-appearance"
-import {
-  fairIsleSettingsSchema,
-  type FairIsleSettings,
-} from "@/lib/fair-isle-settings"
 import { type MatrixPet } from "@/lib/matrix-pets"
 export type { MatrixPet } from "@/lib/matrix-pets"
 import { create } from "zustand"
@@ -79,8 +79,10 @@ import {
   MAX_TAB_EFFECT_COVERAGE,
 } from "@/lib/home-settings"
 type HomeSettingsStore = HomeSettings & {
-  setFairIsle: (patch: Partial<FairIsleSettings>) => void
-  setLiquidGlass: (patch: Partial<LiquidGlassSettings>) => void
+  setMaterialPreference: (
+    config: MaterialConfigs[
+      "burning" | "particles" | "fair-isle" | "liquid-glass"]
+  ) => void
   setPopupAppearance: (patch: Partial<PopupAppearance>) => void
   addQuickSystemControl: (side: QuickBarSide, action: SystemActionId) => void
   addQuickSiteControl: (
@@ -119,7 +121,6 @@ type HomeSettingsStore = HomeSettings & {
   setText: (value: string) => void
   setPet: (value: MatrixPet) => void
   setColor: (value: string) => void
-  setBurningAmplitude: (value: number) => void
   setTransitionsEnabled: (value: boolean) => void
   setTabAppearance: (patch: Partial<TabAppearance>) => void
   setSquareTabAppearance: (patch: Partial<TabAppearance>) => void
@@ -285,16 +286,47 @@ export const useHomeSettingsStore = create<HomeSettingsStore>()(
       },
       setNewTabsDynamicEffect: (newTabsDynamicEffect) =>
         set({ newTabsDynamicEffect }),
-      setBurningAmplitude: (value) => {
-        if (Number.isFinite(value))
-          set({ burningAmplitude: Math.min(2, Math.max(0, value)) })
-      },
-      setLiquidGlass: (patch) => {
-        const parsed = liquidGlassSchema.safeParse({
-          ...get().liquidGlass,
-          ...patch,
-        })
-        if (parsed.success) set({ liquidGlass: parsed.data })
+      setMaterialPreference: (config) => {
+        switch (config.id) {
+          case "burning":
+          case "particles":
+            if (Number.isFinite(config.params.amplitude)) {
+              set({
+                burningAmplitude: clampMaterialAmplitude(
+                  config.params.amplitude
+                ),
+              })
+            }
+            break
+          case "liquid-glass": {
+            const parsed = materialRegistry[config.id].schema.safeParse(
+              config.params
+            )
+            if (parsed.success) set({ liquidGlass: parsed.data })
+            break
+          }
+          case "fair-isle": {
+            const parsed = materialRegistry[config.id].schema.safeParse(
+              config.params
+            )
+            if (parsed.success) {
+              set((state) => ({
+                fairIsle: {
+                  ...parsed.data,
+                  motifs:
+                    config.params.motifs === state.fairIsle.motifs
+                      ? state.fairIsle.motifs
+                      : parsed.data.motifs,
+                  colors:
+                    config.params.colors === state.fairIsle.colors
+                      ? state.fairIsle.colors
+                      : parsed.data.colors,
+                },
+              }))
+            }
+            break
+          }
+        }
       },
       setPopupAppearance: (patch) => {
         const parsed = popupAppearanceSchema.safeParse({
@@ -302,27 +334,6 @@ export const useHomeSettingsStore = create<HomeSettingsStore>()(
           ...patch,
         })
         if (parsed.success) set({ popupAppearance: parsed.data })
-      },
-      setFairIsle: (patch) => {
-        const current = get().fairIsle
-        const parsed = fairIsleSettingsSchema.safeParse({
-          ...current,
-          ...patch,
-        })
-        if (parsed.success)
-          set({
-            fairIsle: {
-              ...parsed.data,
-              motifs:
-                patch.motifs === undefined
-                  ? current.motifs
-                  : parsed.data.motifs,
-              colors:
-                patch.colors === undefined
-                  ? current.colors
-                  : parsed.data.colors,
-            },
-          })
       },
       setTransitionsEnabled: (transitionsEnabled) =>
         set({ transitionsEnabled }),

@@ -304,6 +304,18 @@ function ApplicationNavigationMenu<RouteId extends string>({
   )
 }
 
+const windowSizes = {
+  default: { width: "sm:max-w-3xl", height: "sm:h-[min(560px,80svh)]" },
+  large: {
+    width: "sm:max-w-[min(960px,calc(100vw-3rem))]",
+    height: "sm:h-[min(720px,85svh)]",
+  },
+  "extra-large": {
+    width: "sm:max-w-[min(1040px,calc(100vw-3rem))]",
+    height: "sm:h-[min(780px,85svh)]",
+  },
+}
+
 export default function AppSidebarLayout<RouteId extends string>({
   applicationId,
   onClose,
@@ -345,7 +357,7 @@ export default function AppSidebarLayout<RouteId extends string>({
   sidebarTranslucent?: boolean
   windowStyle?: CSSProperties
   appearance?: UiAppearanceOverrides
-  size?: "default" | "large"
+  size?: keyof typeof windowSizes
   sidebarStyle?: "floating" | "panel"
   sidebarFooter?: ApplicationNavigationItem<RouteId>
   contentFlushBottom?: boolean
@@ -381,14 +393,14 @@ export default function AppSidebarLayout<RouteId extends string>({
       background={background}
       style={windowStyle}
       appearance={appearance}
-      className={`h-svh w-screen max-w-none rounded-none ring-0 sm:h-auto sm:w-full sm:rounded-(--ui-radius-window) ${size === "large" ? "sm:max-w-[min(960px,calc(100vw-3rem))]" : "sm:max-w-3xl"}`}
+      className={`h-svh w-screen max-w-none rounded-none ring-0 sm:h-auto sm:w-full sm:rounded-(--ui-radius-window) ${windowSizes[size].width}`}
     >
       <ApplicationHeaderActionsContext.Provider value={mobileActionsNode}>
         <div
           role="application"
           aria-label={title}
           data-application={applicationId}
-          className={`relative flex h-full min-h-0 min-w-0 flex-col sm:flex-row ${size === "large" ? "sm:h-[min(720px,85svh)]" : "sm:h-[min(560px,80svh)]"}`}
+          className={`relative flex h-full min-h-0 min-w-0 flex-col sm:flex-row ${windowSizes[size].height}`}
         >
           <header className="relative z-30 flex shrink-0 items-center gap-3 px-4 pt-4 pb-2 sm:hidden">
             <ApplicationNavigationMenu

@@ -8,10 +8,8 @@ test("renders star trails over a transparent surface", () => {
     createElement(MaterialSurface, {
       color: "#3478f6",
       textureId: "star-trail-preview",
-      effectStyle: "star-trails",
-      speed: 1.4,
+      material: { id: "star-trails", params: { speed: 1.4, mode: "dynamic" } },
       transparent: true,
-      animated: true,
       visible: true,
     })
   )

@@ -1,11 +1,13 @@
-import { useMemo, useRef } from "react"
+import { useCallback, useRef } from "react"
 import MaterialSurface from "@/components/effects/material-surface"
-import { createFairIsleTexture } from "@/lib/fair-isle"
-import type { MaterialStyle } from "@/lib/material"
+import { useMaterialDefaults } from "@/components/effects/use-material-defaults"
+import { resolveMaterials } from "@/lib/material/config"
+import type { MaterialStyle } from "@/lib/material/registry"
 import {
   defaultSettingsPanelOpacity,
   resolveSettingsBackgroundMask,
   settingsPanelMaterial,
+  settingsMaterialTargets,
   type SettingsBackgroundMask,
   type SettingsMaterialParameters,
 } from "@/lib/ui-appearance"
@@ -16,7 +18,6 @@ export default function SettingsMaterialSurface({
   placement,
   backgroundMask,
   parameters,
-  fairIslePreview,
   panelOpacity = defaultSettingsPanelOpacity,
   panelBlur = 0,
 }: {
@@ -24,27 +25,15 @@ export default function SettingsMaterialSurface({
   placement: "background" | "sidebar"
   backgroundMask?: SettingsBackgroundMask
   parameters?: SettingsMaterialParameters
-  fairIslePreview?: { guides: boolean; fit: boolean }
   panelOpacity?: number
   panelBlur?: number
 }) {
   const color = useHomeSettingsStore((state) => state.color)
-  const fairIsle = useHomeSettingsStore(
-    (state) => parameters?.["fair-isle"] ?? state.fairIsle
-  )
-  const glass = useHomeSettingsStore(
-    (state) => parameters?.["liquid-glass"] ?? state.liquidGlass
-  )
+  const defaults = useMaterialDefaults()
   const pointerTarget = useRef<HTMLElement | null>(null)
-  const amplitude =
-    material === "burning" || material === "particles"
-      ? parameters?.[material]
-      : undefined
-  const starTrails = parameters?.["star-trails"]
-  const texture = useMemo(
-    () => (material === "fair-isle" ? createFairIsleTexture(fairIsle) : null),
-    [material, fairIsle]
-  )
+  const attachPointerTarget = useCallback((node: HTMLDivElement | null) => {
+    pointerTarget.current = node?.parentElement ?? null
+  }, [])
   const mask =
     placement === "background" && material !== settingsPanelMaterial
       ? resolveSettingsBackgroundMask(material, backgroundMask)
@@ -68,15 +57,18 @@ export default function SettingsMaterialSurface({
     )
   }
 
+  const config = resolveMaterials(
+    settingsMaterialTargets[placement],
+    defaults,
+    parameters
+  )[material]
+  const animated =
+    (material === "burning" || material === "particles") &&
+    Boolean(parameters?.[material])
+
   return (
     <div
-      ref={
-        material === "liquid-glass"
-          ? (node) => {
-              pointerTarget.current = node?.parentElement ?? null
-            }
-          : undefined
-      }
+      ref={material === "liquid-glass" ? attachPointerTarget : undefined}
       aria-hidden="true"
       data-settings-material-surface={placement}
       data-material={material}
@@ -85,22 +77,9 @@ export default function SettingsMaterialSurface({
       <MaterialSurface
         color={color}
         textureId={`settings-${placement}`}
-        effectStyle={material}
+        material={config}
         coverage={100}
-        amplitude={amplitude}
-        speed={starTrails?.speed}
-        animated={
-          material === "star-trails"
-            ? starTrails?.mode === "dynamic"
-            : !!amplitude
-        }
-        staticFrame={starTrails?.mode !== "dynamic"}
-        fairIsle={
-          texture
-            ? { texture, stitchSize: fairIsle.stitchSize, ...fairIslePreview }
-            : undefined
-        }
-        liquidGlass={glass}
+        animated={animated}
         liquidGlassPointerTarget={pointerTarget}
         transparent
       />

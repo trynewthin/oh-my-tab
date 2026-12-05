@@ -8,7 +8,7 @@ import {
 } from "@/lib/data/commands"
 import { defaultConfig, homeSchema } from "@/lib/data/config"
 import { sanitizeHomeSettings } from "@/lib/home-settings"
-import { createFairIsleTexture } from "@/lib/fair-isle"
+import { createFairIsleTexture } from "@/lib/material/fair-isle"
 import {
   defaultFairIsleSettings,
   fairIslePaletteIds,
@@ -16,7 +16,7 @@ import {
   fairIslePatternIds,
   fairIslePatterns,
   type FairIsleSettings,
-} from "@/lib/fair-isle-settings"
+} from "@/lib/material/fair-isle-settings"
 
 test("Fair Isle presets produce complete repeat tiles with at most two yarns in each row", () => {
   for (const pattern of fairIslePatternIds) {
@@ -64,8 +64,11 @@ test("the Fair Isle surface repeats the selected material at the requested stitc
     createElement(MaterialSurface, {
       color: "#3478f6",
       textureId: "fair-isle-preview",
-      effectStyle: "fair-isle",
-      fairIsle: { texture, stitchSize: 5 },
+      material: {
+        id: "fair-isle",
+        params: { ...defaultFairIsleSettings, stitchSize: 5 },
+      },
+      fairIsle: { texture },
     })
   )
   expect(html).toContain('data-effect-style="fair-isle"')

@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef } from "react"
-import { DEFAULT_STAR_TRAIL_SPEED } from "@/lib/star-trails"
+import { DEFAULT_STAR_TRAIL_SPEED } from "@/lib/material/star-trails"
 import { textureSeed } from "./burning-texture"
 import { subscribeBurningFrame } from "./burning-clock"
 import { createStarTrailsCanvas } from "./star-trails-canvas"

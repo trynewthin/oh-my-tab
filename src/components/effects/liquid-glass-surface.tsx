@@ -1,5 +1,8 @@
 import { useEffect, useRef, type CSSProperties, type RefObject } from "react"
-import { liquidGlassOptics, type LiquidGlassSettings } from "@/lib/liquid-glass"
+import {
+  liquidGlassOptics,
+  type LiquidGlassSettings,
+} from "@/lib/material/liquid-glass"
 import { LiquidGlassRefraction } from "./liquid-glass-refraction"
 import { useGlassDisplacement } from "./use-glass-displacement"
 import "./liquid-glass.css"

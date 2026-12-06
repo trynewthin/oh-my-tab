@@ -382,36 +382,153 @@ async function cleanHistory(
 const damaged = (snapshot: MarkedSnapshot) =>
   snapshot.state === "corrupt" || snapshot.state === "legacy"
 
-export function uniqueSnapshots(snapshots: MarkedSnapshot[]) {
-  const hashes = new Map<string, MarkedSnapshot>()
+function snapshotPriority(snapshot: MarkedSnapshot, verifiedId?: string) {
+  if (snapshot.id === verifiedId) return 4
+  return (damaged(snapshot) ? 0 : 2) + (snapshot.protected ? 1 : 0)
+}
+
+type SnapshotDamage = Pick<RemoteState, "corrupt" | "legacy">
+
+function markSnapshots(
+  snapshots: WebdavSnapshot[],
+  current: SnapshotDamage
+): MarkedSnapshot[] {
+  const corrupt = new Set(current.corrupt)
+  const legacy = new Set(current.legacy)
+  return snapshots.map((snapshot) => {
+    if (corrupt.has(snapshot.id)) return { ...snapshot, state: "corrupt" }
+    if (legacy.has(snapshot.id)) return { ...snapshot, state: "legacy" }
+    return snapshot
+  })
+}
+
+export function uniqueSnapshots(
+  snapshots: MarkedSnapshot[],
+  verifiedId?: string
+) {
+  const hashes = new Map<
+    string,
+    { first: MarkedSnapshot; winner: MarkedSnapshot }
+  >()
   for (const snapshot of snapshots) {
     if (snapshot.manual) continue
-    const previous = hashes.get(snapshot.hash)
-    // A healthy copy always outranks a damaged one: dedup must not keep a
-    // corrupt entry and garbage-collect its readable replacement.
-    if (
-      !previous ||
-      (damaged(previous) && !damaged(snapshot)) ||
-      (damaged(previous) === damaged(snapshot) &&
-        !previous.protected &&
-        snapshot.protected)
-    )
-      hashes.set(snapshot.hash, snapshot)
+    const group = hashes.get(snapshot.hash)
+    if (!group) hashes.set(snapshot.hash, { first: snapshot, winner: snapshot })
+    else if (
+      snapshotPriority(snapshot, verifiedId) >
+      snapshotPriority(group.winner, verifiedId)
+    ) {
+      group.winner = snapshot
+      // 保留内容最早的有效位置，损坏条目不提前历史版本。
+      if (damaged(group.first) && !damaged(snapshot)) group.first = snapshot
+    }
   }
-  const ordinaryIds = new Set([...hashes.values()].map(({ id }) => id))
-  return snapshots.filter(
-    (snapshot) => snapshot.manual || ordinaryIds.has(snapshot.id)
+  return snapshots.flatMap((snapshot) => {
+    if (snapshot.manual) return [snapshot]
+    const group = hashes.get(snapshot.hash)!
+    return group.first === snapshot ? [group.winner] : []
+  })
+}
+
+async function verifySnapshot(
+  backend: SyncBackend,
+  snapshot: WebdavSnapshot,
+  current: SnapshotDamage,
+  verified: Set<string>,
+  allowUnreadable = false
+) {
+  if (verified.has(snapshot.id)) return true
+  if (
+    current.corrupt.includes(snapshot.id) ||
+    current.legacy.includes(snapshot.id)
   )
+    return false
+  const read = await readIndexedSnapshot(backend, snapshot)
+  switch (read.status) {
+    case "ok":
+      verified.add(snapshot.id)
+      return true
+    case "corrupt":
+      current.corrupt.push(snapshot.id)
+      return false
+    case "legacy":
+      current.legacy.push(snapshot.id)
+      return false
+    case "unreadable":
+      if (!allowUnreadable)
+        throw new Error(i18n.t("settings.webdav.networkFailed"))
+      current.corrupt.push(snapshot.id)
+      return false
+  }
+}
+
+async function verifyDuplicateSurvivors(
+  backend: SyncBackend,
+  snapshots: WebdavSnapshot[],
+  current: SnapshotDamage,
+  verified: Set<string>,
+  allowUnreadable = false
+) {
+  const groups = new Map<string, MarkedSnapshot[]>()
+  for (const snapshot of markSnapshots(snapshots, current)) {
+    if (snapshot.manual) continue
+    const group = groups.get(snapshot.hash)
+    if (group) group.push(snapshot)
+    else groups.set(snapshot.hash, [snapshot])
+  }
+  for (const group of groups.values()) {
+    if (group.length < 2) continue
+    const candidates = [...group].sort(
+      (a, b) => snapshotPriority(b) - snapshotPriority(a)
+    )
+    for (const candidate of candidates) {
+      if (damaged(candidate)) break
+      if (
+        !(await verifySnapshot(
+          backend,
+          candidate,
+          current,
+          verified,
+          allowUnreadable
+        ))
+      )
+        continue
+
+      // 只从更早的可读副本继承位置。
+      for (const earlier of group) {
+        if (
+          earlier === candidate ||
+          (await verifySnapshot(
+            backend,
+            earlier,
+            current,
+            verified,
+            allowUnreadable
+          ))
+        )
+          break
+      }
+      break
+    }
+  }
 }
 
 function retainedIndex(
   index: RemoteIndex,
-  snapshots: WebdavSnapshot[],
+  snapshots: MarkedSnapshot[],
   snapshotLimit = index.snapshotLimit
 ): RemoteIndex {
-  let automaticCount = 0
-  const retained = uniqueSnapshots(snapshots).filter(
-    (snapshot) => snapshot.protected || ++automaticCount <= snapshotLimit
+  const unique = uniqueSnapshots(snapshots)
+  let healthySlots = snapshotLimit
+  // 保持索引顺序，损坏快照只占用健康快照用剩的名额。
+  let damagedSlots =
+    snapshotLimit -
+    unique.filter((snapshot) => !snapshot.protected && !damaged(snapshot))
+      .length
+  const retained = unique.filter(
+    (snapshot) =>
+      snapshot.protected ||
+      (damaged(snapshot) ? damagedSlots-- > 0 : healthySlots-- > 0)
   )
   const files = new Set(retained.map((snapshot) => snapshot.file))
   return {
@@ -439,15 +556,49 @@ function retainedIndex(
 async function settleHistory(
   backend: SyncBackend,
   index: RemoteIndex,
+  retained: RemoteIndex,
   etag: string | null
 ) {
-  const unique = retainedIndex(index, index.snapshots)
-  if (stableJson(unique) !== stableJson(index))
-    await putIndex(backend, unique, etag, true)
-  return {
-    index: unique,
-    cleanupComplete: await cleanHistory(backend, unique),
+  if (stableJson(retained) !== stableJson(index))
+    await putIndex(backend, retained, etag, true)
+  return cleanHistory(backend, retained)
+}
+
+async function coveredHistory(
+  backend: SyncBackend,
+  index: RemoteIndex,
+  current: RemoteState,
+  localHash: string,
+  verified: Set<string>
+): Promise<RemoteIndex | null> {
+  if (
+    current.hash !== localHash &&
+    !index.snapshots.some((snapshot) => snapshot.hash === localHash)
+  )
+    return null
+
+  await verifyDuplicateSurvivors(backend, index.snapshots, current, verified)
+  const snapshots = markSnapshots(index.snapshots, current)
+  const matchesLocal = (snapshot: WebdavSnapshot) =>
+    snapshot.hash === localHash ||
+    (snapshot.id === current.id && current.hash === localHash)
+  const hasCoverage = (index: RemoteIndex) =>
+    index.snapshots.some(
+      (snapshot) => matchesLocal(snapshot) && verified.has(snapshot.id)
+    )
+  const retained = retainedIndex(index, snapshots)
+  if (hasCoverage(retained)) return retained
+
+  for (const snapshot of uniqueSnapshots(snapshots)) {
+    if (matchesLocal(snapshot) && !damaged(snapshot))
+      await verifySnapshot(backend, snapshot, current, verified)
   }
+
+  const rechecked = retainedIndex(
+    index,
+    markSnapshots(index.snapshots, current)
+  )
+  return hasCoverage(rechecked) ? rechecked : null
 }
 
 export type SnapshotStatus = "ok" | "legacy" | "corrupt"
@@ -464,10 +615,21 @@ export type SyncHistory<S extends SyncSession = SyncSession> = {
   snapshots: MarkedSnapshot[]
 }
 
-export async function readSyncHistory<S extends SyncSession>(options: {
-  backend: SyncBackend
-  store: SyncStore<S>
-}): Promise<SyncHistory<S>> {
+type HistoryOptions<S extends SyncSession> = Pick<
+  SyncHistory<S>,
+  "backend" | "store"
+>
+
+export async function readSyncHistory<S extends SyncSession>(
+  options: HistoryOptions<S>
+): Promise<SyncHistory<S>> {
+  return (await readHistory(options)).history
+}
+
+async function readHistory<S extends SyncSession>(
+  options: HistoryOptions<S>,
+  mode: "view" | "edit" = "view"
+): Promise<{ history: SyncHistory<S>; markedSnapshots: MarkedSnapshot[] }> {
   const { backend, store } = options
   const current = await store.read()
   if (!current || typeof current.raw !== "string")
@@ -479,7 +641,7 @@ export async function readSyncHistory<S extends SyncSession>(options: {
     if (file?.etag?.startsWith("W/")) file = (await freshIndex(backend)) ?? file
   } catch (error) {
     if (!(error instanceof RemoteIndexError)) throw error
-    return {
+    const history: SyncHistory<S> = {
       backend,
       session,
       store,
@@ -489,6 +651,7 @@ export async function readSyncHistory<S extends SyncSession>(options: {
       etag: null,
       snapshots: [],
     }
+    return { history, markedSnapshots: [] }
   }
   let index: RemoteIndex | null = null
   let indexCorrupt = false
@@ -498,41 +661,53 @@ export async function readSyncHistory<S extends SyncSession>(options: {
     } catch {
       indexCorrupt = true
     }
-  const snapshots: MarkedSnapshot[] = []
-  if (index)
-    for (const snapshot of uniqueSnapshots(index.snapshots)) {
-      const read = await readIndexedSnapshot(backend, snapshot)
-      snapshots.push({
-        ...snapshot,
-        // Fresh reads always win over a state persisted by an older write.
-        state:
-          read.status === "ok"
-            ? undefined
-            : read.status === "unreadable"
-              ? "corrupt"
-              : read.status,
-      })
-    }
+  const entries = index?.snapshots ?? []
+  const damage: SnapshotDamage = { corrupt: [], legacy: [] }
+  const verified = new Set<string>()
+  const allowUnreadable = mode === "view"
+  // 先确认当前头部，避免将历史副本提前到头部之前的损坏位置。
+  for (const snapshot of entries) {
+    if (
+      await verifySnapshot(backend, snapshot, damage, verified, allowUnreadable)
+    )
+      break
+  }
+  await verifyDuplicateSurvivors(
+    backend,
+    entries,
+    damage,
+    verified,
+    allowUnreadable
+  )
+  for (const snapshot of uniqueSnapshots(markSnapshots(entries, damage))) {
+    if (!damaged(snapshot))
+      await verifySnapshot(backend, snapshot, damage, verified, allowUnreadable)
+  }
+  const markedSnapshots = markSnapshots(entries, damage)
   const persisted = await store.read()
   if (!persisted || persisted.raw !== raw)
     throw new Error(i18n.t("settings.webdav.connectionChanged"))
   return {
-    backend,
-    session,
-    store,
-    raw,
-    index,
-    indexCorrupt,
-    etag: file?.etag ?? null,
-    snapshots,
+    history: {
+      backend,
+      session,
+      store,
+      raw,
+      index,
+      indexCorrupt,
+      etag: file?.etag ?? null,
+      snapshots: uniqueSnapshots(markedSnapshots),
+    },
+    markedSnapshots,
   }
 }
 
-async function currentHistory<S extends SyncSession>(history: SyncHistory<S>) {
-  const current = await readSyncHistory({
-    backend: history.backend,
-    store: history.store,
-  })
+async function currentHistory<S extends SyncSession>(
+  history: SyncHistory<S>,
+  mode: "view" | "edit" = "view"
+) {
+  const result = await readHistory(history, mode)
+  const { history: current } = result
   if (current.raw !== history.raw)
     throw new Error(i18n.t("settings.webdav.connectionChanged"))
   if (
@@ -540,7 +715,7 @@ async function currentHistory<S extends SyncSession>(history: SyncHistory<S>) {
     stableJson(current.snapshots) !== stableJson(history.snapshots)
   )
     throw new Error(i18n.t("settings.webdav.conflict"))
-  return current
+  return result
 }
 
 export async function renameSnapshot<S extends SyncSession>(
@@ -552,7 +727,10 @@ export async function renameSnapshot<S extends SyncSession>(
   if (!validWebdavSnapshotName(name))
     throw new Error(i18n.t("settings.webdav.invalidSnapshotName"))
   return navigator.locks.request("omt-webdav", async () => {
-    const current = await currentHistory(history)
+    const { history: current, markedSnapshots } = await currentHistory(
+      history,
+      "edit"
+    )
     const target = current.snapshots.find(
       (snapshot) => snapshot.id === snapshotId
     )
@@ -560,26 +738,12 @@ export async function renameSnapshot<S extends SyncSession>(
     if (name === webdavSnapshotName(target))
       return { history: current, changed: false, cleanupComplete: true }
     if (!current.index) throw new Error(i18n.t("settings.webdav.conflict"))
-    // Use the deduplicated view so one content version cannot gain several
-    // protected copies.
-    const snapshots = current.snapshots.map((snapshot) =>
+    const snapshots = markedSnapshots.map((snapshot) =>
       snapshot.id === snapshotId
         ? { ...snapshot, name, protected: true }
         : snapshot
     )
-    const files = new Set(snapshots.map((snapshot) => snapshot.file))
-    const index = retainedIndex(
-      {
-        ...current.index,
-        garbage: [
-          ...current.index.garbage,
-          ...current.index.snapshots
-            .filter((snapshot) => !files.has(snapshot.file))
-            .map((snapshot) => snapshot.file),
-        ],
-      },
-      snapshots
-    )
+    const index = retainedIndex(current.index, snapshots)
     await putIndex(current.backend, index, current.etag, true)
     const cleanupComplete = await cleanHistory(current.backend, index)
     return {
@@ -598,7 +762,7 @@ export async function applySnapshot<S extends SyncSession>(
   snapshotId: string
 ) {
   return navigator.locks.request("omt-webdav", async () => {
-    const current = await currentHistory(history)
+    const { history: current } = await currentHistory(history)
     const target = current.snapshots.find(
       (snapshot) => snapshot.id === snapshotId
     )
@@ -636,7 +800,10 @@ export async function deleteSnapshot<S extends SyncSession>(
   snapshotId: string
 ) {
   return navigator.locks.request("omt-webdav", async () => {
-    const current = await currentHistory(history)
+    const { history: current, markedSnapshots } = await currentHistory(
+      history,
+      "edit"
+    )
     const target = current.snapshots.find(
       (snapshot) => snapshot.id === snapshotId
     )
@@ -646,8 +813,8 @@ export async function deleteSnapshot<S extends SyncSession>(
       const matchesTarget = (snapshot: WebdavSnapshot) =>
         snapshot.id === target.id ||
         (!target.manual && !snapshot.manual && snapshot.hash === target.hash)
-      const removed = current.index.snapshots.filter(matchesTarget)
-      const remaining = current.index.snapshots.filter(
+      const removed = markedSnapshots.filter(matchesTarget)
+      const remaining = markedSnapshots.filter(
         (snapshot) => !matchesTarget(snapshot)
       )
       const index = retainedIndex(
@@ -721,14 +888,9 @@ export function syncPlanSnapshots<S extends SyncSession>(
   plan: SyncPlan<S>
 ): MarkedSnapshot[] {
   if (!plan.remote.index) return []
-  const corrupt = new Set(plan.remote.corrupt)
-  const legacy = new Set(plan.remote.legacy)
-  return uniqueSnapshots(plan.remote.index.snapshots).map((snapshot) =>
-    corrupt.has(snapshot.id)
-      ? { ...snapshot, state: "corrupt" as const }
-      : legacy.has(snapshot.id)
-        ? { ...snapshot, state: "legacy" as const }
-        : snapshot
+  return uniqueSnapshots(
+    markSnapshots(plan.remote.index.snapshots, plan.remote),
+    plan.remote.id
   )
 }
 
@@ -751,6 +913,7 @@ export async function executeSync<S extends SyncSession>(
     )
       throw new Error(i18n.t("settings.webdav.conflict"))
     await assertCurrent(plan)
+    const verified = new Set(current.id ? [current.id] : [])
     let remoteId = current.id!
     let localHash = plan.localHash
     let cleanupComplete = true
@@ -758,33 +921,33 @@ export async function executeSync<S extends SyncSession>(
       direction === "upload" &&
       !options.forceSnapshot &&
       !current.indexCorrupt &&
-      (current.hash === plan.localHash ||
-        current.index?.snapshots.some(
-          // Only a snapshot this client verified it can read counts as
-          // coverage; a damaged copy must not suppress a fresh upload.
-          (snapshot) =>
-            snapshot.hash === plan.localHash &&
-            !current.corrupt.includes(snapshot.id) &&
-            !current.legacy.includes(snapshot.id)
-        ))
+      current.index
     ) {
-      const settled = current.index
-        ? await settleHistory(backend, current.index, current.indexEtag)
-        : null
-      const cleanupComplete = settled?.cleanupComplete ?? true
-      return {
-        session: plan.session,
-        restored: false,
-        cleanupComplete,
-        duplicate: true,
+      const retained = await coveredHistory(
+        backend,
+        current.index,
+        current,
+        localHash,
+        verified
+      )
+      await assertCurrent(plan)
+      if (retained) {
+        return {
+          session: plan.session,
+          restored: false,
+          cleanupComplete: await settleHistory(
+            backend,
+            current.index,
+            retained,
+            current.indexEtag
+          ),
+          duplicate: true,
+        }
       }
     }
     if (direction === "upload") {
       const id = crypto.randomUUID()
       const file = `oh-my-tab-snapshot-${id}.zip`
-      await backend.put(file, plan.localBlob, {
-        ifNoneMatch: true,
-      })
       const change = current.backup
         ? compareBackupContent(
             {
@@ -812,18 +975,9 @@ export async function executeSync<S extends SyncSession>(
         hash: plan.localHash,
         change,
       }
-      // Carry the read marks into dedup so a damaged snapshot cannot win
-      // the hash slot over this verified upload and get it garbage-collected.
-      const all = [
-        snapshot,
-        ...(current.index?.snapshots ?? []).map((entry) =>
-          current.corrupt.includes(entry.id)
-            ? { ...entry, state: "corrupt" as const }
-            : current.legacy.includes(entry.id)
-              ? { ...entry, state: "legacy" as const }
-              : entry
-        ),
-      ]
+      const all = [snapshot, ...(current.index?.snapshots ?? [])]
+      verified.add(id)
+      await verifyDuplicateSurvivors(backend, all, current, verified)
       const index = retainedIndex(
         current.index ?? {
           version: 4,
@@ -831,9 +985,11 @@ export async function executeSync<S extends SyncSession>(
           snapshots: [],
           garbage: [],
         },
-        all,
+        markSnapshots(all, current),
         plan.session.snapshotLimit
       )
+      await assertCurrent(plan)
+      await backend.put(file, plan.localBlob, { ifNoneMatch: true })
       // The index is the commit point: a failed conditional PUT publishes
       // nothing and keeps committed snapshots. A corrupt index file still
       // exists remotely, so overwrite it conditionally by its ETag.
@@ -880,6 +1036,8 @@ export async function executeSync<S extends SyncSession>(
       localHash = current.hash!
       if (selected && selected.id !== current.id) {
         const contents = await readIndexedSnapshot(backend, selected)
+        if (contents.status === "unreadable")
+          throw new Error(i18n.t("settings.webdav.networkFailed"))
         if (contents.status !== "ok")
           throw new Error(
             contents.status === "legacy"
@@ -888,12 +1046,20 @@ export async function executeSync<S extends SyncSession>(
           )
         backup = contents.backup
         localHash = contents.hash
-        const index = retainedIndex(current.index!, [
-          selected,
+        current.corrupt = current.corrupt.filter((id) => id !== selected.id)
+        current.legacy = current.legacy.filter((id) => id !== selected.id)
+        const snapshots = [
+          { ...selected, state: undefined },
           ...current.index!.snapshots.filter(
             (snapshot) => snapshot.id !== selected.id
           ),
-        ])
+        ]
+        verified.add(selected.id)
+        await verifyDuplicateSurvivors(backend, snapshots, current, verified)
+        const index = retainedIndex(
+          current.index!,
+          markSnapshots(snapshots, current)
+        )
         await assertCurrent(plan)
         await putIndex(backend, index, current.indexEtag, true)
         cleanupComplete = await cleanHistory(backend, index)
@@ -903,17 +1069,28 @@ export async function executeSync<S extends SyncSession>(
       if (current.index && (!selected || selected.id === current.id))
         cleanupComplete = await cleanHistory(backend, current.index)
     } else if (current.index) {
-      const settled = await settleHistory(
+      await verifyDuplicateSurvivors(
+        backend,
+        current.index.snapshots,
+        current,
+        verified
+      )
+      const retained = retainedIndex(
+        current.index,
+        markSnapshots(current.index.snapshots, current)
+      )
+      await assertCurrent(plan)
+      cleanupComplete = await settleHistory(
         backend,
         current.index,
+        retained,
         current.indexEtag
       )
-      cleanupComplete = settled.cleanupComplete
       // The baseline mirrors what the next remoteState will pick as remote
       // head: the first snapshot that was verified readable — settled head
       // when it is readable, the fallback otherwise.
       remoteId =
-        settled.index.snapshots.find(
+        retained.snapshots.find(
           (snapshot) =>
             !current.corrupt.includes(snapshot.id) &&
             !current.legacy.includes(snapshot.id)

@@ -1,15 +1,20 @@
-import { beforeEach, describe, expect, it } from "vitest"
+import { assert, beforeEach, describe, expect, it } from "vitest"
 import { clearAllData, flushStorage, storageRevision } from "@/lib/storage"
 import { importConfig, type Config } from "@/application/config-transfer"
 import { snapshot } from "../helpers/config-projection"
 import { createBackup, readBackup } from "@/application/backup"
 import { rehydrateData } from "@/application/hydrate"
+import { encodeBackup } from "@/lib/backup-codec"
 import { contentHash } from "@/lib/webdav-sync"
+import { i18n } from "@/i18n"
 import {
   prepareSync,
   executeSync,
+  deleteSnapshot,
   readSyncHistory,
+  renameSnapshot,
   resetRemoteIndex,
+  syncPlanSnapshots,
   type SyncSession,
   type SyncStore,
 } from "@/application/sync/engine"
@@ -95,10 +100,10 @@ async function makeSnapshot(manual = false) {
   return snapshotEntry
 }
 
-async function writeIndex(snapshots: WebdavSnapshot[]) {
+async function writeIndex(snapshots: WebdavSnapshot[], snapshotLimit = 5) {
   const index: RemoteIndex = {
     version: 4,
-    snapshotLimit: 5,
+    snapshotLimit,
     snapshots,
     garbage: [],
   }
@@ -108,6 +113,10 @@ async function writeIndex(snapshots: WebdavSnapshot[]) {
     new Blob([JSON.stringify(index)], { type: "application/json" }),
     existing ? { ifMatch: existing.etag } : { ifNoneMatch: true }
   )
+}
+
+async function readIndex() {
+  return parseRemoteIndex(await files.get("oh-my-tab-sync.json")!.blob.text())
 }
 
 beforeEach(async () => {
@@ -245,6 +254,8 @@ describe("resilience regressions", () => {
 
   it("drops the damaged duplicate, keeps the healthy copy and never persists state", async () => {
     const good = await makeSnapshot()
+    const missingManual = await makeSnapshot(true)
+    files.delete(missingManual.file)
     // Same content hash as `good`, but its file was never uploaded: a
     // damage-aware dedup must keep `good`, not the dead index entry.
     const dupId = crypto.randomUUID()
@@ -253,16 +264,17 @@ describe("resilience regressions", () => {
       id: dupId,
       file: `oh-my-tab-snapshot-${dupId}.zip`,
     }
-    await writeIndex([deadDuplicate, good])
+    await writeIndex([missingManual, deadDuplicate, good])
     // Local changes force a real upload, so dedup runs over the index.
     await seed("CHANGED")
     const plan = await prepareSync({ backend, store })
-    expect(plan.remote.corrupt).toContain(deadDuplicate.id)
+    expect(plan.remote.corrupt).toEqual([missingManual.id, deadDuplicate.id])
     await executeSync(plan, "upload", { forceSnapshot: true })
     const indexText = await files.get("oh-my-tab-sync.json")!.blob.text()
     const index = parseRemoteIndex(indexText)
     expect(index.snapshots.some((s) => s.id === deadDuplicate.id)).toBe(false)
     expect(index.snapshots.some((s) => s.id === good.id)).toBe(true)
+    expect(index.snapshots).toContainEqual(missingManual)
     // `state` is a read-time annotation; persisting it would flag a repaired
     // file as corrupt forever.
     expect(indexText).not.toContain('"state"')
@@ -273,6 +285,471 @@ describe("resilience regressions", () => {
       resetRemoteIndex({ backend, store, expectedRaw: "different-raw" })
     ).rejects.toThrow()
   })
+})
+
+describe("sync with damaged duplicates", () => {
+  async function leadingDuplicate() {
+    const deadDuplicate = await makeSnapshot()
+    const good = await makeSnapshot()
+    files.delete(deadDuplicate.file)
+    return { deadDuplicate, good }
+  }
+
+  it.each(["rename", "delete"] as const)(
+    "preserves the readable duplicate and its ZIP during history %s",
+    async (edit) => {
+      const { deadDuplicate, good } = await leadingDuplicate()
+      await seed("OTHER")
+      const other = await makeSnapshot()
+      await writeIndex([good, { ...deadDuplicate, protected: true }, other])
+      const history = await readSyncHistory({ backend, store })
+      expect(history.snapshots).toEqual([good, other])
+
+      const result =
+        edit === "rename"
+          ? await renameSnapshot(history, other.id, "Keep")
+          : await deleteSnapshot(history, other.id)
+
+      expect(result.cleanupComplete).toBe(true)
+      expect((await readIndex()).snapshots).toEqual(
+        edit === "rename"
+          ? [good, { ...other, name: "Keep", protected: true }]
+          : [good]
+      )
+      expect(files.has(good.file)).toBe(true)
+      expect(files.has(other.file)).toBe(edit === "rename")
+    }
+  )
+
+  it.each(["rename", "delete"] as const)(
+    "aborts history %s before writing if a protected duplicate cannot be read",
+    async (edit) => {
+      const good = await makeSnapshot()
+      const protectedCopy = { ...(await makeSnapshot()), protected: true }
+      await seed("OTHER")
+      const other = await makeSnapshot()
+      await writeIndex([good, protectedCopy, other])
+      const failing: SyncBackend = {
+        ...backend,
+        get: async (path, maxBytes) => {
+          if (path === protectedCopy.file) throw new Error("500 boom")
+          return backend.get(path, maxBytes)
+        },
+      }
+      const history = await readSyncHistory({ backend: failing, store })
+      expect(history.snapshots).toEqual([good, other])
+      const before = new Map(files)
+      const beforeRevision = revision
+
+      await expect(
+        edit === "rename"
+          ? renameSnapshot(history, other.id, "Keep")
+          : deleteSnapshot(history, other.id)
+      ).rejects.toThrow(i18n.t("settings.webdav.networkFailed"))
+
+      expect(files).toEqual(before)
+      expect(revision).toBe(beforeRevision)
+    }
+  )
+
+  it("offers the verified head for download when a later protected duplicate is missing", async () => {
+    const { deadDuplicate, good } = await leadingDuplicate()
+    await writeIndex([good, { ...deadDuplicate, protected: true }])
+    await seed("LOCAL EDIT")
+    const plan = await prepareSync({ backend, store })
+    const snapshots = syncPlanSnapshots(plan)
+    expect(snapshots).toEqual([good])
+
+    const result = await executeSync(plan, "download", {
+      snapshotId: snapshots[0].id,
+    })
+
+    expect(result.restored).toBe(true)
+    expect(result.session.baseline?.remoteId).toBe(good.id)
+    expect((await readBackup(await createBackup())).config.home.text).toBe(
+      "INITIAL"
+    )
+  })
+
+  it.each(["equal", "upload"] as const)(
+    "preserves the readable copy during %s settlement",
+    async (direction) => {
+      const { deadDuplicate, good } = await leadingDuplicate()
+      await writeIndex([deadDuplicate, good])
+      const plan = await prepareSync({ backend, store })
+      expect(plan.direction).toBe("equal")
+      expect(plan.localHash).toBe(good.hash)
+      expect(plan.remote.corrupt).toEqual([deadDuplicate.id])
+
+      const result = await executeSync(plan, direction)
+
+      expect(result.duplicate).toBe(direction === "upload" ? true : undefined)
+      expect((await readIndex()).snapshots).toEqual([good])
+      expect(files.has(good.file)).toBe(true)
+      const indexText = await files.get("oh-my-tab-sync.json")!.blob.text()
+      expect(indexText).not.toContain('"state"')
+    }
+  )
+
+  it("shows the readable copy in the plan and preserves it when promoting an older snapshot", async () => {
+    const { deadDuplicate, good } = await leadingDuplicate()
+    await seed("OLDER")
+    const older = await makeSnapshot()
+    await writeIndex([deadDuplicate, good, older])
+    await seed("LOCAL EDIT")
+    const plan = await prepareSync({ backend, store })
+    expect(syncPlanSnapshots(plan)).toEqual([good, older])
+
+    const result = await executeSync(plan, "download", { snapshotId: older.id })
+
+    expect(result.restored).toBe(true)
+    expect((await readIndex()).snapshots).toEqual([older, good])
+    expect(files.has(good.file)).toBe(true)
+    const restored = await readBackup(await createBackup())
+    expect(restored.config.home.text).toBe("OLDER")
+  })
+
+  it("verifies the protected duplicate if it would replace the readable head", async () => {
+    const { deadDuplicate, good } = await leadingDuplicate()
+    await writeIndex([good, { ...deadDuplicate, protected: true }])
+    const plan = await prepareSync({ backend, store })
+    expect(plan.remote.id).toBe(good.id)
+    expect(plan.remote.corrupt).toEqual([])
+
+    const result = await executeSync(plan, "upload")
+
+    expect(result.duplicate).toBe(true)
+    expect((await readIndex()).snapshots).toEqual([good])
+    expect(files.has(good.file)).toBe(true)
+  })
+
+  it("keeps the readable head during equal settlement when a later protected copy is missing", async () => {
+    const { deadDuplicate, good } = await leadingDuplicate()
+    await writeIndex([good, { ...deadDuplicate, protected: true }])
+    const plan = await prepareSync({ backend, store })
+    assert(plan.direction === "equal")
+    expect(plan.remote.corrupt).toEqual([])
+
+    await executeSync(plan, plan.direction)
+
+    expect((await readIndex()).snapshots).toEqual([good])
+    expect(files.has(good.file)).toBe(true)
+  })
+
+  it("keeps the protected winner at the head during equal settlement", async () => {
+    const good = await makeSnapshot()
+    const protectedCopy = {
+      ...(await makeSnapshot()),
+      name: "Keep this version",
+      protected: true,
+    }
+    await seed("OLDER")
+    const older = await makeSnapshot()
+    await writeIndex([good, older, protectedCopy])
+    await seed("INITIAL")
+    const plan = await prepareSync({ backend, store })
+    assert(plan.direction === "equal")
+
+    const result = await executeSync(plan, plan.direction)
+
+    expect((await readIndex()).snapshots).toEqual([protectedCopy, older])
+    expect(result.session.baseline?.remoteId).toBe(protectedCopy.id)
+    expect(files.has(protectedCopy.file)).toBe(true)
+    expect(files.has(good.file)).toBe(false)
+  })
+
+  it("does not promote a historical copy into the slot of a damaged entry", async () => {
+    const { deadDuplicate, good } = await leadingDuplicate()
+    await seed("REMOTE HEAD")
+    const head = await makeSnapshot()
+    await writeIndex([deadDuplicate, head, good])
+    const plan = await prepareSync({ backend, store })
+    assert(plan.direction === "equal")
+
+    await executeSync(plan, plan.direction)
+
+    expect((await readIndex()).snapshots).toEqual([head, good])
+  })
+
+  it("preserves the readable head during a history edit when a protected winner follows it", async () => {
+    const { deadDuplicate, good } = await leadingDuplicate()
+    const protectedCopy = { ...good, protected: true }
+    await seed("REMOTE HEAD")
+    const head = await makeSnapshot()
+    await writeIndex([deadDuplicate, head, protectedCopy])
+    const history = await readSyncHistory({ backend, store })
+    expect(history.snapshots).toEqual([head, protectedCopy])
+
+    await renameSnapshot(history, head.id, "Keep head")
+
+    expect((await readIndex()).snapshots).toEqual([
+      { ...head, name: "Keep head", protected: true },
+      protectedCopy,
+    ])
+  })
+
+  it("keeps the next readable snapshot at the head after deleting the head", async () => {
+    const { deadDuplicate, good } = await leadingDuplicate()
+    const protectedCopy = { ...good, protected: true }
+    await seed("NEXT HEAD")
+    const nextHead = await makeSnapshot()
+    await seed("REMOTE HEAD")
+    const head = await makeSnapshot()
+    await writeIndex([head, deadDuplicate, nextHead, protectedCopy])
+    const history = await readSyncHistory({ backend, store })
+
+    await deleteSnapshot(history, head.id)
+
+    expect((await readIndex()).snapshots).toEqual([nextHead, protectedCopy])
+    expect((await prepareSync({ backend, store })).remote.id).toBe(nextHead.id)
+    expect(files.has(nextHead.file)).toBe(true)
+    expect(files.has(protectedCopy.file)).toBe(true)
+    expect(files.has(head.file)).toBe(false)
+  })
+
+  it("keeps the readable head when promoting an older snapshot past a missing protected copy", async () => {
+    const { deadDuplicate, good } = await leadingDuplicate()
+    await seed("OLDER")
+    const older = await makeSnapshot()
+    await writeIndex([good, { ...deadDuplicate, protected: true }, older])
+    const plan = await prepareSync({ backend, store })
+    expect(plan.remote.corrupt).toEqual([])
+
+    const result = await executeSync(plan, "download", { snapshotId: older.id })
+
+    expect(result.restored).toBe(true)
+    expect((await readIndex()).snapshots).toEqual([older, good])
+    expect(files.has(good.file)).toBe(true)
+  })
+
+  it.each(["fresh", "duplicate"] as const)(
+    "keeps a readable historical copy of a different hash during %s upload",
+    async (upload) => {
+      const { deadDuplicate, good } = await leadingDuplicate()
+      await seed("REMOTE HEAD")
+      const head = await makeSnapshot()
+      await writeIndex([head, good, { ...deadDuplicate, protected: true }])
+      if (upload === "fresh") await seed("LOCAL EDIT")
+      const plan = await prepareSync({ backend, store })
+      expect(plan.localHash).not.toBe(good.hash)
+      expect(plan.remote.corrupt).toEqual([])
+
+      const result = await executeSync(plan, "upload")
+
+      const { snapshots } = await readIndex()
+      if (upload === "fresh") {
+        expect(result.duplicate).toBeUndefined()
+        expect(snapshots[0].hash).toBe(plan.localHash)
+        expect(files.has(snapshots[0].file)).toBe(true)
+        expect(snapshots.slice(1)).toEqual([head, good])
+      } else {
+        expect(result.duplicate).toBe(true)
+        expect(snapshots).toEqual([head, good])
+      }
+      expect(files.has(good.file)).toBe(true)
+    }
+  )
+
+  it.each(["fresh", "duplicate"] as const)(
+    "leaves the remote untouched during %s upload if a historical survivor cannot be read",
+    async (upload) => {
+      const good = await makeSnapshot()
+      const protectedCopy = { ...(await makeSnapshot()), protected: true }
+      await seed("REMOTE HEAD")
+      const head = await makeSnapshot()
+      await writeIndex([head, good, protectedCopy])
+      if (upload === "fresh") await seed("LOCAL EDIT")
+      const before = new Map(files)
+      const beforeRevision = revision
+      const failing: SyncBackend = {
+        ...backend,
+        get: async (path, maxBytes) => {
+          if (path === protectedCopy.file) throw new Error("500 boom")
+          return backend.get(path, maxBytes)
+        },
+      }
+      const plan = await prepareSync({ backend: failing, store })
+
+      await expect(executeSync(plan, "upload")).rejects.toThrow(
+        i18n.t("settings.webdav.networkFailed")
+      )
+      expect(files).toEqual(before)
+      expect(revision).toBe(beforeRevision)
+    }
+  )
+
+  it("reads only candidates needed to verify a historical duplicate survivor", async () => {
+    const { deadDuplicate, good } = await leadingDuplicate()
+    const redundant = await makeSnapshot()
+    await seed("SINGLE COPY")
+    const single = await makeSnapshot()
+    await seed("REMOTE HEAD")
+    const head = await makeSnapshot()
+    await writeIndex([
+      head,
+      good,
+      redundant,
+      { ...deadDuplicate, protected: true },
+      single,
+    ])
+    const reads: string[] = []
+    const tracking: SyncBackend = {
+      ...backend,
+      get: async (path, maxBytes) => {
+        if (path.endsWith(".zip")) reads.push(path)
+        return backend.get(path, maxBytes)
+      },
+    }
+    const plan = await prepareSync({ backend: tracking, store })
+    assert(plan.direction === "equal")
+    reads.length = 0
+
+    await executeSync(plan, plan.direction)
+
+    expect(reads).toEqual([head.file, deadDuplicate.file, good.file])
+    expect((await readIndex()).snapshots).toEqual([head, good, single])
+    expect(files.has(good.file)).toBe(true)
+    expect(files.has(redundant.file)).toBe(false)
+  })
+})
+
+describe("upload coverage from historical snapshots", () => {
+  async function remoteHead() {
+    await seed("REMOTE EDIT")
+    const head = await makeSnapshot()
+    await seed("INITIAL")
+    return head
+  }
+
+  it.each([
+    { status: "corrupt", protected: false },
+    { status: "missing", protected: false },
+    { status: "legacy", protected: true },
+    { status: "corrupt", protected: true },
+  ])(
+    "uploads a readable replacement for a $status snapshot (protected=$protected)",
+    async ({ status, protected: isProtected }) => {
+      const older = { ...(await makeSnapshot()), protected: isProtected }
+      const head = await remoteHead()
+      if (status === "missing") files.delete(older.file)
+      else {
+        const blob =
+          status === "legacy"
+            ? await encodeBackup({
+                ...(await readBackup(files.get(older.file)!.blob)).config,
+                version: 1,
+              })
+            : new Blob(["broken backup"])
+        files.set(older.file, { blob, etag: '"replaced"' })
+      }
+      await writeIndex([head, older])
+      const plan = await prepareSync({ backend, store })
+      expect(plan.localHash).toBe(older.hash)
+      expect(plan.remote.id).toBe(head.id)
+      expect(plan.remote.corrupt).toEqual([])
+      expect(plan.remote.legacy).toEqual([])
+
+      const result = await executeSync(plan, "upload")
+
+      expect(result.duplicate).toBeUndefined()
+      const index = await readIndex()
+      const uploaded = index.snapshots[0]
+      expect(uploaded).toMatchObject({
+        hash: older.hash,
+        deviceId: session.deviceId,
+      })
+      expect(index.snapshots).toEqual([uploaded, head])
+      expect(files.has(older.file)).toBe(false)
+      const backup = await readBackup(files.get(uploaded.file)!.blob)
+      expect(backup.config.home.text).toBe("INITIAL")
+    }
+  )
+
+  it("settles using read marks when a second historical copy covers the upload", async () => {
+    const missing = { ...(await makeSnapshot()), protected: true }
+    const readable = await makeSnapshot()
+    const head = await remoteHead()
+    files.delete(missing.file)
+    await writeIndex([head, missing, readable])
+    const plan = await prepareSync({ backend, store })
+
+    const result = await executeSync(plan, "upload")
+
+    expect(result.duplicate).toBe(true)
+    expect((await readIndex()).snapshots).toEqual([head, readable])
+    expect(files.has(readable.file)).toBe(true)
+  })
+
+  it("throws a network error and leaves the index and files intact when verification fails", async () => {
+    const older = await makeSnapshot()
+    const head = await remoteHead()
+    await writeIndex([head, older])
+    const before = new Map(files)
+    const failing: SyncBackend = {
+      ...backend,
+      get: async (path, maxBytes) => {
+        if (path === older.file) throw new Error("500 boom")
+        return backend.get(path, maxBytes)
+      },
+    }
+    const plan = await prepareSync({ backend: failing, store })
+
+    await expect(executeSync(plan, "upload")).rejects.toThrow(
+      i18n.t("settings.webdav.networkFailed")
+    )
+    expect(files).toEqual(before)
+  })
+
+  it("uploads when the matching snapshot would be evicted by settlement", async () => {
+    const older = await makeSnapshot()
+    const head = await remoteHead()
+    await writeIndex([head, older], 1)
+    const plan = await prepareSync({ backend, store })
+    expect(plan.session.snapshotLimit).toBe(5)
+
+    const result = await executeSync(plan, "upload")
+
+    expect(result.duplicate).toBeUndefined()
+    const index = await readIndex()
+    expect(index.snapshotLimit).toBe(plan.session.snapshotLimit)
+    const uploaded = index.snapshots[0]
+    expect(uploaded.hash).toBe(older.hash)
+    expect(uploaded.id).not.toBe(older.id)
+    expect(files.has(uploaded.file)).toBe(true)
+    expect(files.has(older.file)).toBe(false)
+  })
+
+  it.each([
+    { direction: "equal", protected: false },
+    { direction: "equal", protected: true },
+    { direction: "upload", protected: false },
+  ] as const)(
+    "keeps the readable fallback at limit 1 during $direction (protected=$protected)",
+    async ({ direction, protected: isProtected }) => {
+      const readable = await makeSnapshot()
+      const missing = { ...(await remoteHead()), protected: isProtected }
+      files.delete(missing.file)
+      await writeIndex([missing, readable], 1)
+      const plan = await prepareSync({ backend, store })
+      expect(plan.remote.id).toBe(readable.id)
+      assert(plan.direction === "equal")
+
+      const result = await executeSync(
+        plan,
+        direction === "equal" ? plan.direction : direction
+      )
+
+      expect(result.duplicate).toBe(direction === "upload" ? true : undefined)
+      const index = await readIndex()
+      expect(index.snapshotLimit).toBe(1)
+      expect(index.snapshots).toEqual(
+        isProtected ? [missing, readable] : [readable]
+      )
+      expect(files.has(readable.file)).toBe(true)
+      if (direction === "equal")
+        expect(result.session.baseline?.remoteId).toBe(readable.id)
+    }
+  )
 })
 
 describe("indeterminate remote reads", () => {

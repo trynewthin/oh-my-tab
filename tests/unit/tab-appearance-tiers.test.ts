@@ -12,7 +12,6 @@ import {
   sanitizeTabAppearance,
 } from "@/lib/tab-appearance"
 import {
-  tabBorderLevel,
   tabCoverageLevel,
   tabCoverageValue,
   tabDensityLevel,
@@ -43,9 +42,6 @@ describe("tab appearance tiers", () => {
     expect(
       tabCoverageLevel(DEFAULT_TAB_EFFECT_COVERAGE, DEFAULT_TAB_EFFECT_COVERAGE)
     ).toBe("medium")
-    expect(
-      tabBorderLevel(DEFAULT_TAB_APPEARANCE, DEFAULT_SQUARE_TAB_APPEARANCE)
-    ).toBe("small")
     expect(
       tabShadowLevel(DEFAULT_TAB_APPEARANCE, DEFAULT_SQUARE_TAB_APPEARANCE)
     ).toBe("none")
@@ -140,7 +136,6 @@ describe("tab appearance tiers", () => {
 
     expect(tabDensityLevel(customStrip, customSquare)).toBeNull()
     expect(tabIconShape(customStrip, customSquare)).toBeNull()
-    expect(tabBorderLevel(customStrip, customSquare)).toBeNull()
     expect(tabShadowLevel(customStrip, customSquare)).toBeNull()
     expect(tabCoverageLevel(43, 43)).toBeNull()
     expect(tabCoverageLevel(40, 90)).toBeNull()
@@ -154,12 +149,6 @@ describe("tab appearance tiers", () => {
       tabIconShape(
         { ...DEFAULT_TAB_APPEARANCE, iconRadius: 0 },
         { ...DEFAULT_SQUARE_TAB_APPEARANCE, iconRadius: 24 }
-      )
-    ).toBeNull()
-    expect(
-      tabBorderLevel(
-        { ...DEFAULT_TAB_APPEARANCE, borderWidth: 1 },
-        { ...DEFAULT_SQUARE_TAB_APPEARANCE, borderWidth: 2 }
       )
     ).toBeNull()
 

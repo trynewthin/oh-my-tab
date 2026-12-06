@@ -3,10 +3,7 @@ import {
   DEFAULT_TAB_APPEARANCE,
   type TabAppearance,
 } from "@/lib/tab-appearance"
-import {
-  tileBorderLevel,
-  type TileAppearanceLevel,
-} from "@/lib/tile-appearance"
+import type { TileAppearanceLevel } from "@/lib/tile-appearance"
 
 export type UnifiedTabAppearancePatch = {
   strip: Partial<TabAppearance>
@@ -203,23 +200,6 @@ export function tabCoverageLevel(
 
 export function tabCoverageValue(level: TabCoverageLevel): number {
   return coverageValues[level]
-}
-
-export function tabBorderLevel(
-  strip: TabAppearance,
-  square: TabAppearance
-): TileAppearanceLevel | null {
-  const stripLevel = tileBorderLevel({
-    style: strip.borderStyle,
-    width: strip.borderWidth,
-    opacity: strip.borderOpacity,
-  })
-  const squareLevel = tileBorderLevel({
-    style: square.borderStyle,
-    width: square.borderWidth,
-    opacity: square.borderOpacity,
-  })
-  return stripLevel !== null && stripLevel === squareLevel ? stripLevel : null
 }
 
 export function tabShadowLevel(

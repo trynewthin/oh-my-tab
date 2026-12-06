@@ -1,6 +1,10 @@
+import { readFileSync } from "node:fs"
+import { createElement } from "react"
+import { renderToStaticMarkup } from "react-dom/server"
 import { afterEach, beforeEach, describe, expect, test } from "vitest"
 import * as storage from "@/lib/storage"
 import { importConfig, validateConfig } from "@/application/config-transfer"
+import { configSchema } from "@/lib/data/config"
 import { snapshot } from "../helpers/config-projection"
 import { rehydrateData } from "@/application/hydrate"
 import {
@@ -18,11 +22,10 @@ import { sanitizeHomeSettings } from "@/lib/home-settings"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
 import { createTabItem } from "@/lib/grid/factory"
 import { DEFAULT_FOLDER_BORDER } from "@/lib/folder-border"
-import {
-  tileAppearanceLevels,
-  tileBorderLevel,
-  tileBorderStroke,
-} from "@/lib/tile-appearance"
+import FolderBorder from "@/components/tab-grid/folder-border"
+import TabBackground from "@/components/tab-grid/tab-background"
+import TabContent from "@/components/tab-grid/tab-content"
+import TabSurface from "@/components/tab-grid/tab-surface"
 
 beforeEach(async () => {
   await storage.flushStorage().catch(() => {})
@@ -95,31 +98,6 @@ describe("tab appearance model", () => {
     expect(defaultsOf(iconKeys, DEFAULT_TAB_APPEARANCE)).not.toHaveProperty(
       "iconRadius"
     )
-  })
-
-  test("distinguishes border presets, hidden strokes and existing custom values", () => {
-    for (const level of tileAppearanceLevels) {
-      const stroke = tileBorderStroke(level, "dashed")
-      expect(stroke.style).toBe("dashed")
-      expect(tileBorderLevel(stroke)).toBe(level)
-    }
-    expect(tileBorderLevel({ style: "none", width: 7, opacity: 90 })).toBe(
-      "none"
-    )
-    expect(tileBorderLevel({ style: "dotted", width: 2, opacity: 0 })).toBe(
-      "none"
-    )
-    expect(
-      tileBorderLevel({ style: "solid", width: 2, opacity: 55 })
-    ).toBeNull()
-    expect(
-      tileBorderLevel({ style: "solid", width: 6.5, opacity: 100 })
-    ).toBeNull()
-    expect(tileBorderStroke("medium", "none")).toEqual({
-      style: "solid",
-      width: 2,
-      opacity: 100,
-    })
   })
 
   test("falls back to the previous shadow behavior when hydrated values are unknown", () => {
@@ -411,7 +389,7 @@ describe("tab appearance persistence and backups", () => {
       folderShadow: "medium",
     })
 
-    settings.setFolderBorder(tileBorderStroke("large", folder.style))
+    settings.setFolderBorder({ style: folder.style, width: 3, opacity: 100 })
     await storage.flushStorage()
     await rehydrateData()
     expect(snapshot().home.folderBorder).toEqual({
@@ -557,4 +535,102 @@ test("older backups inherit shared corners but default other square styles and r
     Object.assign(config.home, patch)
     expect(() => validateConfig(config)).toThrow()
   }
+})
+
+describe("global uiBorder tile & folder rendering", () => {
+  test("tolerates legacy v5 custom borders in configSchema while rendering global uiBorder tokens", async () => {
+    const legacyTileBorder = {
+      borderStyle: "dashed" as const,
+      borderWidth: 3,
+      borderColor: "#ff3366",
+      borderOpacity: 60,
+    }
+    const legacyFolderBorder = {
+      style: "dashed" as const,
+      width: 3,
+      color: "#ff3366",
+      opacity: 60,
+    }
+    const source = JSON.parse(JSON.stringify(snapshot()))
+    source.home.tabAppearance = {
+      ...source.home.tabAppearance,
+      ...legacyTileBorder,
+    }
+    source.home.squareTabAppearance = {
+      ...source.home.squareTabAppearance,
+      ...legacyTileBorder,
+    }
+    source.home.folderBorder = legacyFolderBorder
+
+    // 旧 v5 备份中的自定义边框字段仍可通过契约校验并无损导入。
+    const parsed = configSchema.parse(source)
+    expect(parsed.home.tabAppearance).toMatchObject(legacyTileBorder)
+    expect(parsed.home.folderBorder).toEqual(legacyFolderBorder)
+    await importConfig(validateConfig(source), await storage.storageRevision())
+    await rehydrateData()
+
+    const customAppearance = useHomeSettingsStore.getState().tabAppearance
+    const customSquareAppearance =
+      useHomeSettingsStore.getState().squareTabAppearance
+
+    // 渲染层忽略旧的 3px dashed 覆盖，一律走全局 --ui-border-tile / --ui-tile-border-width。
+    const stripSurfaceHtml = renderToStaticMarkup(
+      createElement(TabSurface, { size: "small", children: "tile" })
+    )
+    const squareSurfaceHtml = renderToStaticMarkup(
+      createElement(TabSurface, { size: "square-medium", children: "tile" })
+    )
+    const folderBorderHtml = renderToStaticMarkup(createElement(FolderBorder))
+    const backgroundHtml = renderToStaticMarkup(
+      createElement(TabBackground, {
+        item: { id: "tab-1", color: "#336699", size: "small" },
+        appearance: customAppearance,
+        coverage: 0,
+      })
+    )
+    const contentHtml = renderToStaticMarkup(
+      createElement(TabContent, {
+        name: "Tile",
+        size: "small",
+        icon: null,
+        appearance: customSquareAppearance,
+      })
+    )
+
+    for (const html of [
+      stripSurfaceHtml,
+      squareSurfaceHtml,
+      folderBorderHtml,
+    ]) {
+      expect(html).toContain("border-style:solid")
+      expect(html).toContain("border-width:var(--ui-tile-border-width)")
+      expect(html).toContain("border-color:var(--ui-border-tile)")
+      expect(html).not.toContain("dashed")
+      expect(html).not.toContain("#ff3366")
+      expect(html).not.toContain("border-width:3px")
+      expect(html).not.toContain("opacity:0.6")
+    }
+    expect(backgroundHtml).toContain("inset:var(--ui-tile-border-width)")
+    expect(backgroundHtml).not.toContain("inset:3px")
+    expect(contentHtml).toContain("var(--ui-tile-border-width)")
+  })
+
+  test("defines opaque --ui-border-tile and --ui-tile-border-width across uiBorder levels without home-scope reset", () => {
+    const css = readFileSync(
+      new URL("../../src/index.css", import.meta.url),
+      "utf8"
+    )
+    expect(css).toContain("--ui-border-tile: var(--tile-border);")
+    expect(css).toContain("--ui-tile-border-width: 1px;")
+    expect(css).toContain("--ui-border-tile: transparent;")
+    expect(css).toContain("--ui-tile-border-width: 0px;")
+    expect(css).toContain(
+      "--ui-border-tile: color-mix(in oklab, var(--tile-border) 55%, var(--card));"
+    )
+    expect(css).toMatch(
+      /--ui-border-tile:\s*color-mix\(\s*in oklab,\s*var\(--tile-border\),\s*var\(--foreground\) 18%\s*\);/
+    )
+    expect(css).toContain('[data-ui-border]:not([data-surface="home"])')
+    expect(css).toContain('[data-ui-border="none"]:not([data-surface="home"])')
+  })
 })

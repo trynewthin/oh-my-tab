@@ -116,7 +116,12 @@ export default function DraggableGridItem({
       <div
         ref={visualRef}
         data-grid-resize-surface
-        className={`relative h-full w-full origin-top-left rounded-[inherit] ${definition.tileBorder ? (item.kind === "folder" ? "border border-transparent" : "border border-tile-border") : ""}`}
+        className={`relative h-full w-full origin-top-left rounded-[inherit] ${definition.tileBorder ? (item.kind === "folder" ? "border border-transparent" : "border border-ui-border-tile") : ""}`}
+        style={
+          definition.tileBorder && item.kind !== "folder"
+            ? { borderWidth: "var(--ui-tile-border-width)" }
+            : undefined
+        }
       >
         <div
           data-grid-item-content

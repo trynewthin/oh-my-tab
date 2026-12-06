@@ -80,7 +80,6 @@ export default function ButtonSlot({
       ? capacity
       : Math.max(1, item.controls.length)
     : 2
-  const border = appearance.borderStyle === "none" ? 0 : appearance.borderWidth
   const iconSize =
     ((item.size === "medium" ? 48 : 28) * appearance.iconScale) / 100
   const controlStyle: CSSProperties = {
@@ -106,7 +105,7 @@ export default function ButtonSlot({
     opacity: appearance.iconOpacity / 100,
   }
   const layoutStyle: CSSProperties = {
-    padding: `${Math.max(editing ? 6 : 0, appearance.paddingY) + border}px ${Math.max(editing ? 6 : 0, appearance.paddingX) + border}px`,
+    padding: `calc(${Math.max(editing ? 6 : 0, appearance.paddingY)}px + var(--ui-tile-border-width)) calc(${Math.max(editing ? 6 : 0, appearance.paddingX)}px + var(--ui-tile-border-width))`,
     gap: appearance.gap,
     alignItems: "center",
   }

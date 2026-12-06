@@ -14,10 +14,8 @@ import SettingItem from "../shared/setting-item"
 import AppearancePreviewStage from "./appearance-preview-stage"
 import AppearancePreviewTile from "./appearance-preview-tile"
 import AppearanceResetButton from "./appearance-reset-button"
-import ColorPicker from "@/components/ui/color-picker"
-import { tileAppearanceLevels, tileBorderLevel } from "@/lib/tile-appearance"
+import { tileAppearanceLevels } from "@/lib/tile-appearance"
 import AppearanceTabs from "./appearance-tabs"
-import TileBorderLevelField from "./tile-border-level-field"
 
 const appIcon = `${import.meta.env.BASE_URL}icons/mark-128.png`
 
@@ -63,8 +61,6 @@ export default function FolderPane() {
   const { t } = useTranslation()
   const folderStyle = useHomeSettingsStore((state) => state.folderStyle)
   const setFolderStyle = useHomeSettingsStore((state) => state.setFolderStyle)
-  const border = useHomeSettingsStore((state) => state.folderBorder)
-  const setBorder = useHomeSettingsStore((state) => state.setFolderBorder)
   const shadow = useHomeSettingsStore((state) => state.folderShadow)
   const setShadow = useHomeSettingsStore((state) => state.setFolderShadow)
   const solidBackground = useHomeSettingsStore(
@@ -107,80 +103,6 @@ export default function FolderPane() {
           </SelectContent>
         </Select>
       </SettingItem>
-      <TileBorderLevelField stroke={border} onChange={setBorder} />
-      {tileBorderLevel(border) !== "none" && (
-        <>
-          <SettingItem
-            label={t("settings.tabs.appearance.borderStyle")}
-            htmlFor="folder-border-style"
-          >
-            <Select
-              value={border.style}
-              onValueChange={(value) => {
-                if (
-                  value === "solid" ||
-                  value === "dashed" ||
-                  value === "dotted"
-                )
-                  setBorder({ style: value })
-              }}
-            >
-              <SelectTrigger id="folder-border-style" className="w-full">
-                <SelectValue>
-                  {t(`settings.folders.borderStyles.${border.style}`)}
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                {(["solid", "dashed", "dotted"] as const).map((value) => (
-                  <SelectItem key={value} value={value}>
-                    {t(`settings.folders.borderStyles.${value}`)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </SettingItem>
-          <SettingItem
-            label={t("settings.tabs.appearance.borderColor")}
-            htmlFor="folder-border-color"
-          >
-            <div className="space-y-2">
-              <Select
-                value={border.color === "theme" ? "theme" : "custom"}
-                onValueChange={(value) => {
-                  if (value === "theme") setBorder({ color: "theme" })
-                  else if (value === "custom" && border.color === "theme")
-                    setBorder({ color: "#808080" })
-                }}
-              >
-                <SelectTrigger id="folder-border-color" className="w-full">
-                  <SelectValue>
-                    {t(
-                      border.color === "theme"
-                        ? "settings.tabs.appearance.colorTheme"
-                        : "settings.tabs.appearance.colorCustom"
-                    )}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="theme">
-                    {t("settings.tabs.appearance.colorTheme")}
-                  </SelectItem>
-                  <SelectItem value="custom">
-                    {t("settings.tabs.appearance.colorCustom")}
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-              {border.color !== "theme" && (
-                <ColorPicker
-                  label={t("settings.tabs.appearance.borderColor")}
-                  value={border.color}
-                  onChange={(color) => setBorder({ color })}
-                />
-              )}
-            </div>
-          </SettingItem>
-        </>
-      )}
       <AppearanceTabs
         label={t("settings.uiAppearance.shadow")}
         options={tileAppearanceLevels}

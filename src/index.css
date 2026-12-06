@@ -59,6 +59,7 @@
   --color-ui-border-field: var(--ui-border-field);
   --color-ui-border-panel: var(--ui-border-panel);
   --color-ui-border-window: var(--ui-border-window);
+  --color-ui-border-tile: var(--ui-border-tile);
   --color-tile-border: var(--tile-border);
   --color-destructive: var(--destructive);
   --color-accent-foreground: var(--accent-foreground);
@@ -190,6 +191,13 @@
   --ui-border-window: color-mix(in oklab, var(--border), var(--foreground) 9%);
 }
 
+/* 磁贴与文件夹边框跟随全局 uiBorder（主页作用域的中档重置不覆盖磁贴令牌），保持不透明以免纹理渗色。 */
+:root,
+[data-ui-border]:not([data-surface="home"]) {
+  --ui-border-tile: var(--tile-border);
+  --ui-tile-border-width: 1px;
+}
+
 :root,
 [data-ui-shadow] {
   --ui-shadow-scale: 1;
@@ -223,10 +231,19 @@
   --ui-border-window: transparent;
 }
 
+[data-ui-border="none"]:not([data-surface="home"]) {
+  --ui-border-tile: transparent;
+  --ui-tile-border-width: 0px;
+}
+
 [data-ui-border="subtle"] {
   --ui-border-control-tone: color-mix(in oklab, var(--border) 60%, transparent);
   --ui-border-panel: color-mix(in oklab, var(--border) 75%, transparent);
   --ui-border-window: color-mix(in oklab, var(--border) 90%, transparent);
+}
+
+[data-ui-border="subtle"]:not([data-surface="home"]) {
+  --ui-border-tile: color-mix(in oklab, var(--tile-border) 55%, var(--card));
 }
 
 [data-ui-border="strong"] {
@@ -237,6 +254,14 @@
   );
   --ui-border-panel: color-mix(in oklab, var(--border), var(--foreground) 23%);
   --ui-border-window: color-mix(in oklab, var(--border), var(--foreground) 30%);
+}
+
+[data-ui-border="strong"]:not([data-surface="home"]) {
+  --ui-border-tile: color-mix(
+    in oklab,
+    var(--tile-border),
+    var(--foreground) 18%
+  );
 }
 
 /* 由 resolveSurfaceScope 只在可见边框档位上挂载，无边框时保持透明。 */

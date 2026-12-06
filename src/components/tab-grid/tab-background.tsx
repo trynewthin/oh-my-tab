@@ -61,12 +61,8 @@ export default function TabBackground({
         data-tab-background-layer="background"
         className="absolute overflow-hidden"
         style={{
-          inset: appearance.borderStyle === "none" ? 0 : appearance.borderWidth,
-          borderRadius: Math.max(
-            0,
-            appearance.radius -
-              (appearance.borderStyle === "none" ? 0 : appearance.borderWidth)
-          ),
+          inset: "var(--ui-tile-border-width)",
+          borderRadius: `max(0px, calc(${appearance.radius}px - var(--ui-tile-border-width)))`,
           containerType: "size",
         }}
       >

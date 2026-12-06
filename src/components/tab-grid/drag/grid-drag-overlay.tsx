@@ -155,20 +155,18 @@ export default function GridDragOverlay({
                 searchWidget ||
                 !getComponentDefinition(dragging.item.kind).tileBorder
                   ? 0
-                  : preview
-                    ? getComponentDefinition(dragging.item.kind).tileBorder
+                  : preview || releaseProgress > 0
+                    ? dragging.item.kind === "folder"
                       ? 1
-                      : 0
-                    : releaseProgress > 0
-                      ? 1
-                      : 0,
+                      : "var(--ui-tile-border-width)"
+                    : 0,
               borderStyle: "solid",
               borderColor:
                 dragging.item.kind === "folder"
                   ? "transparent"
                   : preview
-                    ? "var(--tile-border)"
-                    : `color-mix(in srgb, var(--tile-border) ${releaseProgress * 100}%, transparent)`,
+                    ? "var(--ui-border-tile)"
+                    : `color-mix(in srgb, var(--ui-border-tile) ${releaseProgress * 100}%, transparent)`,
             }}
           >
             {dragging.todoTask ? (

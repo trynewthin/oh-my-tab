@@ -32,15 +32,12 @@ export default function TabSurface({
         {children}
         <div
           aria-hidden="true"
+          data-tab-border
           className="pointer-events-none absolute inset-0 z-20 rounded-[inherit]"
           style={{
-            borderStyle: appearance.borderStyle,
-            borderWidth: appearance.borderWidth,
-            borderColor:
-              appearance.borderColor === "theme"
-                ? "var(--tile-border)"
-                : appearance.borderColor,
-            opacity: appearance.borderOpacity / 100,
+            borderStyle: "solid",
+            borderWidth: "var(--ui-tile-border-width)",
+            borderColor: "var(--ui-border-tile)",
           }}
         />
       </div>

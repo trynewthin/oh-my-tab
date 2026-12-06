@@ -1,6 +1,5 @@
 import { useMemo } from "react"
 import { useTranslation } from "react-i18next"
-import ColorPicker from "@/components/ui/color-picker"
 import {
   Select,
   SelectContent,
@@ -12,7 +11,6 @@ import { createTabItem } from "@/lib/grid/factory"
 import type { TabItem, TabSize } from "@/lib/grid/types"
 import type { TabAppearance } from "@/lib/tab-appearance"
 import {
-  tabBorderLevel,
   tabCoverageLevel,
   tabCoverageLevels,
   tabCoverageValue,
@@ -39,7 +37,6 @@ import AppearanceResetButton from "./appearance-reset-button"
 import AppearanceTabs from "./appearance-tabs"
 import EffectStylePicker from "./effect-style-picker"
 import TabPlaybackSetting from "./tab-playback-setting"
-import TileBorderLevelField from "./tile-border-level-field"
 
 const appIcon = `${import.meta.env.BASE_URL}icons/mark-128.png`
 
@@ -141,15 +138,7 @@ export default function TabsPane() {
   const density = tabDensityLevel(tabAppearance, squareTabAppearance)
   const iconShape = tabIconShape(tabAppearance, squareTabAppearance)
   const coverage = tabCoverageLevel(tabEffectCoverage, squareTabEffectCoverage)
-  const borderLevel = tabBorderLevel(tabAppearance, squareTabAppearance)
   const shadow = tabShadowLevel(tabAppearance, squareTabAppearance)
-  const borderStroke = {
-    style: tabAppearance.borderStyle,
-    width: tabAppearance.borderWidth,
-    opacity: tabAppearance.borderOpacity,
-  }
-  const visibleBorderStyle =
-    tabAppearance.borderStyle === "none" ? "solid" : tabAppearance.borderStyle
 
   return (
     <>
@@ -234,95 +223,6 @@ export default function TabsPane() {
             setUnifiedTabEffectCoverage(tabCoverageValue(next))
           }
         />
-      )}
-      <TileBorderLevelField
-        stroke={borderStroke}
-        level={borderLevel}
-        onChange={({ style, width, opacity }) =>
-          applyBoth({
-            borderStyle: style,
-            borderWidth: width,
-            borderOpacity: opacity,
-          })
-        }
-      />
-      {borderLevel !== "none" && (
-        <>
-          <SettingItem
-            label={t("settings.tabs.appearance.borderStyle")}
-            htmlFor="tab-border-style"
-          >
-            <Select
-              value={visibleBorderStyle}
-              onValueChange={(value) => {
-                if (
-                  value === "solid" ||
-                  value === "dashed" ||
-                  value === "dotted"
-                )
-                  applyBoth({ borderStyle: value })
-              }}
-            >
-              <SelectTrigger id="tab-border-style" className="w-full">
-                <SelectValue>
-                  {t(`settings.folders.borderStyles.${visibleBorderStyle}`)}
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                {(["solid", "dashed", "dotted"] as const).map((value) => (
-                  <SelectItem key={value} value={value}>
-                    {t(`settings.folders.borderStyles.${value}`)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </SettingItem>
-          <SettingItem
-            label={t("settings.tabs.appearance.borderColor")}
-            htmlFor="tab-border-color"
-          >
-            <div className="space-y-2">
-              <Select
-                value={
-                  tabAppearance.borderColor === "theme" ? "theme" : "custom"
-                }
-                onValueChange={(value) => {
-                  if (value === "theme") applyBoth({ borderColor: "theme" })
-                  else if (
-                    value === "custom" &&
-                    tabAppearance.borderColor === "theme"
-                  )
-                    applyBoth({ borderColor: "#808080" })
-                }}
-              >
-                <SelectTrigger id="tab-border-color" className="w-full">
-                  <SelectValue>
-                    {t(
-                      tabAppearance.borderColor === "theme"
-                        ? "settings.tabs.appearance.colorTheme"
-                        : "settings.tabs.appearance.colorCustom"
-                    )}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="theme">
-                    {t("settings.tabs.appearance.colorTheme")}
-                  </SelectItem>
-                  <SelectItem value="custom">
-                    {t("settings.tabs.appearance.colorCustom")}
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-              {tabAppearance.borderColor !== "theme" && (
-                <ColorPicker
-                  label={t("settings.tabs.appearance.borderColor")}
-                  value={tabAppearance.borderColor}
-                  onChange={(borderColor) => applyBoth({ borderColor })}
-                />
-              )}
-            </div>
-          </SettingItem>
-        </>
       )}
       <AppearanceTabs
         label={t("settings.uiAppearance.shadow")}

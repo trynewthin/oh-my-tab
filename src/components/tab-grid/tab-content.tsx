@@ -83,9 +83,8 @@ export default function TabContent({
       </div>
     </div>
   )
-  const border = appearance.borderStyle === "none" ? 0 : appearance.borderWidth
   const style: CSSProperties = {
-    padding: `${appearance.paddingY + border}px ${appearance.paddingX + border}px`,
+    padding: `calc(${appearance.paddingY}px + var(--ui-tile-border-width)) calc(${appearance.paddingX}px + var(--ui-tile-border-width))`,
   }
   const className =
     "absolute inset-0 z-10 block overflow-hidden rounded-[inherit] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"

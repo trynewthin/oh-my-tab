@@ -29,7 +29,6 @@ export default function CollectionExpansion({
   suspended = false,
   backgroundAnimated = true,
   headerActions,
-  radius,
   folderBorder = false,
   children,
 }: {
@@ -39,7 +38,6 @@ export default function CollectionExpansion({
   suspended?: boolean
   backgroundAnimated?: boolean
   headerActions?: ReactNode
-  radius?: number
   folderBorder?: boolean
   children: ReactNode
 }) {
@@ -112,8 +110,7 @@ export default function CollectionExpansion({
       aria-labelledby={titleId}
       tabIndex={-1}
       data-expanded-collection={collection.id}
-      className={`collection-expansion fixed isolate z-[60] overflow-hidden rounded-2xl border shadow-xl outline-none ${folderBorder ? "border-transparent" : ""} ${backgroundType === "solid" ? "bg-card" : "bg-transparent"}`}
-      style={{ borderRadius: radius }}
+      className={`collection-expansion fixed isolate z-[60] overflow-hidden rounded-(--ui-radius-tile) border shadow-xl outline-none ${folderBorder ? "border-transparent" : ""} ${backgroundType === "solid" ? "bg-card" : "bg-transparent"}`}
     >
       {folderBorder && <FolderBorder />}
       <ComponentBackground

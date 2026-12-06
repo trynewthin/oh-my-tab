@@ -48,7 +48,6 @@ export default function ComponentCreateFrame({
   preview,
   previewBorder = true,
   previewClip = true,
-  previewRadius,
   previewBorderTransparent = false,
   previewInteractive = false,
   previewOverlap = true,
@@ -72,7 +71,6 @@ export default function ComponentCreateFrame({
   preview: ReactNode
   previewBorder?: boolean
   previewClip?: boolean
-  previewRadius?: number
   previewBorderTransparent?: boolean
   previewInteractive?: boolean
   previewOverlap?: boolean
@@ -202,9 +200,8 @@ export default function ComponentCreateFrame({
               <div
                 data-component-editor-preview
                 inert={previewInteractive ? undefined : true}
-                className={`absolute top-0 left-0 isolate origin-top-left ${previewClip ? "overflow-hidden rounded-2xl" : ""} ${previewBorder ? "border" : ""}`}
+                className={`absolute top-0 left-0 isolate origin-top-left ${previewClip ? "overflow-hidden rounded-(--ui-radius-tile)" : ""} ${previewBorder ? "border" : ""}`}
                 style={{
-                  borderRadius: previewRadius,
                   borderColor: previewBorderTransparent
                     ? "transparent"
                     : undefined,

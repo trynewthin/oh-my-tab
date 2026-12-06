@@ -207,7 +207,7 @@ export default function FolderTabStack({
             data-stack-row
             data-tab-id={tab.id}
             role="listitem"
-            className={`relative after:pointer-events-none after:absolute after:inset-0 after:z-20 after:rounded-[inherit] after:opacity-[var(--stack-shade,0)] ${
+            className={`relative rounded-(--ui-radius-tile) after:pointer-events-none after:absolute after:inset-0 after:z-20 after:rounded-[inherit] after:opacity-[var(--stack-shade,0)] ${
               tab.id === "__folder-gap__" ||
               appearance.backgroundMode !== "default"
                 ? ""
@@ -216,7 +216,6 @@ export default function FolderTabStack({
                   : "after:bg-card"
             }`}
             style={{
-              borderRadius: appearance.radius,
               height: rowHeight,
               marginBottom: index < visibleTabs.length - 1 ? stackGap : 0,
             }}

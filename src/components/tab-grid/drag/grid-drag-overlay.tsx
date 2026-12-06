@@ -13,7 +13,6 @@ import EffectSurface from "@/components/effects/effect-surface"
 import GridTileContent from "../grid-tile-content"
 import { mixHexColor } from "../folder-drop"
 import type { DragSession, Intent } from "./model"
-import { useHomeSettingsStore } from "@/stores/home-settings-store"
 
 // Fractional translates rasterize the 8px texture cells and the icon at
 // half-pixel offsets, which reads as a slide on grab and drop.
@@ -44,7 +43,6 @@ export default function GridDragOverlay({
   gridGap: number
   contentScale?: number
 }) {
-  const radius = useHomeSettingsStore((state) => state.tabAppearance.radius)
   const releaseProgress =
     dragging &&
     (intent.kind === "grid" ||
@@ -136,9 +134,8 @@ export default function GridDragOverlay({
           style={{ width: overlayWidth, height: overlayHeight }}
         >
           <div
-            className={`absolute top-0 left-0 isolate ${dragging.item.kind === "tab" ? "" : searchWidget ? "overflow-hidden rounded-full [&_[data-search-input-shell]]:border-transparent [&_[data-search-input-shell]]:ring-0" : "overflow-hidden rounded-2xl"}`}
+            className={`absolute top-0 left-0 isolate rounded-(--ui-radius-tile) ${dragging.item.kind === "tab" ? "" : searchWidget ? "overflow-hidden [&_[data-search-input-shell]]:border-transparent [&_[data-search-input-shell]]:ring-0" : "overflow-hidden"}`}
             style={{
-              borderRadius: radius,
               width: contentWidth,
               height: contentHeight,
               transform: `scale(${contentScale})`,

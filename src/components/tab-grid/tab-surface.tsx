@@ -22,8 +22,7 @@ export default function TabSurface({
       data-tab-surface
       data-tab-shadow={showShadow ? appearance.shadow : undefined}
       data-tab-shadow-size={showShadow ? size : undefined}
-      className="absolute inset-0 isolate"
-      style={{ borderRadius: appearance.radius }}
+      className="absolute inset-0 isolate rounded-(--ui-radius-tile)"
     >
       <div
         className="absolute inset-0 overflow-hidden rounded-[inherit]"

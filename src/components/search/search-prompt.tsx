@@ -70,9 +70,6 @@ export default function SearchPrompt({
   const setDraft = usePromptStore((state) => state.setDraft)
   const items = useTabGridStore((state) => state.items)
   const themeColor = useHomeSettingsStore((state) => state.color)
-  const componentRadius = useHomeSettingsStore(
-    (state) => state.tabAppearance.radius
-  )
   const backgroundType = useHomeSettingsStore((state) => state.backgroundType)
   const openInNewTab = useSearchEngineStore((state) => state.openInNewTab)
   const storedSearchBoxStyle = useHomeSettingsStore(
@@ -238,8 +235,7 @@ export default function SearchPrompt({
           <div
             data-search-input-shell
             data-home-search-control={embedded ? undefined : ""}
-            style={embedded ? { borderRadius: componentRadius } : undefined}
-            className={`flex h-10 min-w-0 flex-1 items-center overflow-hidden border bg-clip-padding transition-colors focus-within:border-ring ${embedded ? "rounded-full border-border" : searchControlAppearanceClassName} ${searchSurfaceBackgroundClassName(backgroundType)}`}
+            className={`flex h-10 min-w-0 flex-1 items-center overflow-hidden border bg-clip-padding transition-colors focus-within:border-ring ${embedded ? "rounded-(--ui-radius-tile) border-border" : searchControlAppearanceClassName} ${searchSurfaceBackgroundClassName(backgroundType)}`}
           >
             <SearchEngineSelect
               inset={embedded ? "padded" : "flush"}
@@ -330,8 +326,7 @@ export default function SearchPrompt({
       ) : (
         <PromptInput
           data-home-search-control={embedded ? undefined : ""}
-          style={embedded ? { borderRadius: componentRadius } : undefined}
-          className={`relative isolate overflow-hidden ${embedded ? "h-full rounded-2xl shadow-none" : searchControlAppearanceClassName} ${backgroundType === "solid" ? "dark:bg-card" : searchSurfaceBackgroundClassName(backgroundType)}`}
+          className={`relative isolate overflow-hidden ${embedded ? "h-full rounded-(--ui-radius-tile) shadow-none" : searchControlAppearanceClassName} ${backgroundType === "solid" ? "dark:bg-card" : searchSurfaceBackgroundClassName(backgroundType)}`}
           value={draft}
           onValueChange={(value) => {
             setDraft(value)

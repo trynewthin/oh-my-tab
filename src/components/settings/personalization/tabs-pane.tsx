@@ -23,8 +23,6 @@ import {
   tabIconShape,
   tabIconShapePatch,
   tabIconShapes,
-  tabRadiusLevel,
-  tabRadiusValue,
   tabShadowLevel,
   type TabDensityLevel,
   type TabDisplayMode,
@@ -97,9 +95,6 @@ export default function TabsPane() {
   const dynamicEffect = useHomeSettingsStore(
     (state) => state.newTabsDynamicEffect
   )
-  const setComponentRadius = useHomeSettingsStore(
-    (state) => state.setComponentRadius
-  )
   const applyUnifiedTabAppearance = useHomeSettingsStore(
     (state) => state.applyUnifiedTabAppearance
   )
@@ -143,7 +138,6 @@ export default function TabsPane() {
   const density = tabDensityLevel(tabAppearance, squareTabAppearance)
   const iconShape = tabIconShape(tabAppearance, squareTabAppearance)
   const coverage = tabCoverageLevel(tabEffectCoverage, squareTabEffectCoverage)
-  const radius = tabRadiusLevel(tabAppearance.radius)
   const shadow = tabShadowLevel(tabAppearance, squareTabAppearance)
 
   return (
@@ -230,12 +224,6 @@ export default function TabsPane() {
           }
         />
       )}
-      <AppearanceTabs
-        label={t("settings.uiAppearance.radius")}
-        options={tileAppearanceLevels}
-        value={radius}
-        onChange={(next) => setComponentRadius(tabRadiusValue(next))}
-      />
       <AppearanceTabs
         label={t("settings.uiAppearance.shadow")}
         options={tileAppearanceLevels}

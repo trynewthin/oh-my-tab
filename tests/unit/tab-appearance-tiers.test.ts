@@ -23,11 +23,9 @@ import {
   tabIconShape,
   tabIconShapePatch,
   tabIconShapes,
-  tabRadiusLevel,
-  tabRadiusValue,
   tabShadowLevel,
 } from "@/lib/tab-appearance-tiers"
-import { tileAppearanceLevels } from "@/lib/tile-appearance"
+import { uiTileRadiusPx } from "@/lib/ui-appearance"
 import { flushStorage } from "@/lib/storage"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
 
@@ -45,7 +43,6 @@ describe("tab appearance tiers", () => {
     expect(
       tabCoverageLevel(DEFAULT_TAB_EFFECT_COVERAGE, DEFAULT_TAB_EFFECT_COVERAGE)
     ).toBe("medium")
-    expect(tabRadiusLevel(DEFAULT_TAB_APPEARANCE.radius)).toBe("small")
     expect(
       tabShadowLevel(DEFAULT_TAB_APPEARANCE, DEFAULT_SQUARE_TAB_APPEARANCE)
     ).toBe("none")
@@ -119,13 +116,14 @@ describe("tab appearance tiers", () => {
     expect(tabCoverageLevel(65, 65)).toBe("medium")
     expect(tabCoverageLevel(90, 90)).toBe("large")
 
-    expect(tabRadiusValue("none")).toBe(0)
-    expect(tabRadiusValue("small")).toBe(16)
-    expect(tabRadiusValue("medium")).toBe(32)
-    expect(tabRadiusValue("large")).toBe(48)
-    for (const level of tileAppearanceLevels) {
-      expect(tabRadiusLevel(tabRadiusValue(level))).toBe(level)
-    }
+    expect(uiTileRadiusPx("none", true)).toBe(0)
+    expect(uiTileRadiusPx("small", true)).toBe(16)
+    expect(uiTileRadiusPx("medium", true)).toBe(32)
+    expect(uiTileRadiusPx("large", true)).toBe(48)
+    expect(uiTileRadiusPx("none", false)).toBe(0)
+    expect(uiTileRadiusPx("small", false)).toBe(10)
+    expect(uiTileRadiusPx("medium", false)).toBe(16)
+    expect(uiTileRadiusPx("large", false)).toBe(32)
   })
 
   it("returns null safely for non-tier legacy custom v5 values and diverged strip/square pairs", () => {
@@ -148,7 +146,6 @@ describe("tab appearance tiers", () => {
 
     expect(tabDensityLevel(customStrip, customSquare)).toBeNull()
     expect(tabIconShape(customStrip, customSquare)).toBeNull()
-    expect(tabRadiusLevel(28)).toBeNull()
     expect(tabShadowLevel(customStrip, customSquare)).toBeNull()
     expect(tabCoverageLevel(43, 43)).toBeNull()
     expect(tabCoverageLevel(40, 90)).toBeNull()

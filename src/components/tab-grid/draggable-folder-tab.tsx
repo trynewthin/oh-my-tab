@@ -77,7 +77,7 @@ export default function DraggableFolderTab({
         {...attributes}
         role="group"
         aria-label={t("grid.folder.dragTab", { name: tab.name })}
-        className="relative h-full cursor-grab rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="relative h-full cursor-grab rounded-(--ui-radius-tile) outline-none focus-visible:ring-2 focus-visible:ring-ring"
         onMouseDown={(event) => {
           if (event.button !== 0) return
           event.stopPropagation()
@@ -91,7 +91,9 @@ export default function DraggableFolderTab({
         }}
         onDragStart={(event) => event.preventDefault()}
       >
-        <div className={`h-full rounded-2xl ${isDragging ? "invisible" : ""}`}>
+        <div
+          className={`h-full rounded-[inherit] ${isDragging ? "invisible" : ""}`}
+        >
           <FolderTabRow
             tab={tab}
             color={color}

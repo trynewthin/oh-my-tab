@@ -5,7 +5,8 @@ import type { GridPlacement } from "@/lib/grid/grid-layout"
 import { GRID_CELL_SIZE, GRID_GAP } from "@/lib/grid/grid-layout"
 import { getItemResizeOptions } from "@/lib/grid/registry"
 import { resolveResizeSize } from "@/lib/grid/resize"
-import { useHomeSettingsStore } from "@/stores/home-settings-store"
+import { defaultUiAppearance, uiTileRadiusPx } from "@/lib/ui-appearance"
+import { useThemeStore } from "@/stores/theme-store"
 
 type Session = {
   pointerId: number
@@ -35,7 +36,10 @@ export default function GridResizeHandle({
   onCommit,
 }: GridResizeControls & { item: GridItem; placement: GridPlacement }) {
   const { t } = useTranslation()
-  const radius = useHomeSettingsStore((state) => state.tabAppearance.radius)
+  const uiRadius = useThemeStore(
+    (state) => state.uiRadius ?? defaultUiAppearance
+  )
+  const radius = uiTileRadiusPx(uiRadius)
   const session = useRef<Session | null>(null)
   const frame = useRef<number | null>(null)
   const pointer = useRef<{ x: number; y: number } | null>(null)

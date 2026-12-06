@@ -19,7 +19,6 @@ import { useTranslation } from "react-i18next"
 import ComponentBackground from "./shared/component-background"
 import ComponentCreateFrame from "./component-create-frame"
 import FolderUI from "./folder-ui"
-import { useHomeSettingsStore } from "@/stores/home-settings-store"
 import FolderBorder from "./folder-border"
 
 export default function FolderCreateDialog({
@@ -30,9 +29,6 @@ export default function FolderCreateDialog({
   onSaved: () => void
 }) {
   const { t } = useTranslation()
-  const folderRadius = useHomeSettingsStore(
-    (state) => state.tabAppearance.radius
-  )
   const [id] = useState(() => crypto.randomUUID())
   const definition = getComponentDefinition("folder")
   const [name, setName] = useState("")
@@ -79,7 +75,6 @@ export default function FolderCreateDialog({
       description={t("grid.editor.descriptionWithName")}
       width={current.width}
       height={current.height}
-      previewRadius={folderRadius}
       previewBorderTransparent
       preview={
         <>

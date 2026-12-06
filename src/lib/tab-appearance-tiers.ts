@@ -3,10 +3,7 @@ import {
   DEFAULT_TAB_APPEARANCE,
   type TabAppearance,
 } from "@/lib/tab-appearance"
-import {
-  tileAppearanceLevels,
-  type TileAppearanceLevel,
-} from "@/lib/tile-appearance"
+import type { TileAppearanceLevel } from "@/lib/tile-appearance"
 
 export type UnifiedTabAppearancePatch = {
   strip: Partial<TabAppearance>
@@ -91,13 +88,6 @@ const coverageValues: Record<TabCoverageLevel, number> = {
   small: 40,
   medium: 65,
   large: 90,
-}
-
-const radiusValues: Record<TileAppearanceLevel, number> = {
-  none: 0,
-  small: DEFAULT_TAB_APPEARANCE.radius,
-  medium: 32,
-  large: 48,
 }
 
 export function tabDisplayMode(
@@ -210,16 +200,6 @@ export function tabCoverageLevel(
 
 export function tabCoverageValue(level: TabCoverageLevel): number {
   return coverageValues[level]
-}
-
-export function tabRadiusLevel(radius: number): TileAppearanceLevel | null {
-  return (
-    tileAppearanceLevels.find((level) => radiusValues[level] === radius) ?? null
-  )
-}
-
-export function tabRadiusValue(level: TileAppearanceLevel): number {
-  return radiusValues[level]
 }
 
 export function tabShadowLevel(

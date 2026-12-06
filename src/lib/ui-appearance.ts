@@ -13,6 +13,37 @@ export type UiRadius = (typeof uiRadiusOptions)[number]
 export type UiDepth = (typeof uiDepthOptions)[number]
 
 export const defaultUiAppearance = "medium"
+
+/** 与 src/index.css 中 --ui-radius-tile 令牌保持一致的像素值，供 SVG 等需要数值圆角的渲染使用。 */
+export function uiTileRadiusPx(radius: UiRadius, squircle?: boolean): number {
+  const usesSquircle =
+    squircle ??
+    (typeof CSS !== "undefined" &&
+      typeof CSS.supports === "function" &&
+      CSS.supports("corner-shape", "squircle"))
+  if (usesSquircle) {
+    switch (radius) {
+      case "none":
+        return 0
+      case "small":
+        return 16
+      case "medium":
+        return 32
+      case "large":
+        return 48
+    }
+  }
+  switch (radius) {
+    case "none":
+      return 0
+    case "small":
+      return 10
+    case "medium":
+      return 16
+    case "large":
+      return 32
+  }
+}
 export const defaultSettingsPanelOpacity = 65
 export const maxSettingsPanelBlur = 32
 const settingsPanelMaterial = "settings-panel"

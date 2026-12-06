@@ -121,12 +121,18 @@ test("personalization persists theme color and home settings filter unsupported 
   await dialog.getByRole("button", { name: "选择主题色", exact: true }).click()
   await page.getByLabel("主题色", { exact: true }).fill("#a855f7")
   await page.keyboard.press("Escape")
-  await openStripTabSettings(dialog)
-  const tabRadius = dialog.getByRole("tablist", { name: "圆角", exact: true })
+  const globalRadius = dialog.getByRole("tablist", {
+    name: "圆角",
+    exact: true,
+  })
   await expect(
-    tabRadius.getByRole("tab", { name: "小", exact: true })
+    globalRadius.getByRole("tab", { name: "中", exact: true })
   ).toHaveAttribute("aria-selected", "true")
-  await tabRadius.getByRole("tab", { name: "大", exact: true }).click()
+  await globalRadius.getByRole("tab", { name: "大", exact: true }).click()
+  await openStripTabSettings(dialog)
+  await expect(
+    dialog.getByRole("tablist", { name: "圆角", exact: true })
+  ).toHaveCount(0)
   await dialog.getByRole("button", { name: "主页", exact: true }).click()
   await expect(
     dialog.getByRole("slider", { name: "主页组件圆角", exact: true })
@@ -141,24 +147,23 @@ test("personalization persists theme color and home settings filter unsupported 
   await expect(dialog.getByLabel("显示字符")).toHaveValue("HELLO 2026")
   await expect
     .poll(async () => {
-      const state = await readStoredState<{
+      const home = await readStoredState<{
         color: string
         text: string
-        folderRadius: number
-        tabAppearance: { radius: number }
       }>(page, "omt.home-settings")
+      const theme = await readStoredState<{
+        uiRadius: string
+      }>(page, "omt.theme-mode")
       return {
-        color: state.color,
-        text: state.text,
-        folderRadius: state.folderRadius,
-        tabRadius: state.tabAppearance.radius,
+        color: home.color,
+        text: home.text,
+        uiRadius: theme.uiRadius,
       }
     })
     .toEqual({
       color: "#a855f7",
       text: "HELLO 2026",
-      folderRadius: 48,
-      tabRadius: 48,
+      uiRadius: "large",
     })
   await page.reload()
   await expect(
@@ -468,4 +473,121 @@ test("sidebar active indicator stays aligned with active route on dialog reopen"
   expect(Math.abs(indicator.left - current.left)).toBeLessThanOrEqual(1)
   expect(Math.abs(indicator.width - current.width)).toBeLessThanOrEqual(1)
   expect(Math.abs(indicator.height - current.height)).toBeLessThanOrEqual(1)
+})
+
+test("global radius governs tabs, folders, and widgets while ignoring legacy saved radius", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      "omt.onboarding",
+      JSON.stringify({ state: { seen: true }, version: 0 })
+    )
+    localStorage.setItem(
+      "omt.home-settings",
+      JSON.stringify({
+        state: {
+          folderRadius: 4,
+          tabAppearance: { radius: 4 },
+          squareTabAppearance: { radius: 4 },
+        },
+        version: 0,
+      })
+    )
+    localStorage.setItem(
+      "omt.tab-grid",
+      JSON.stringify({
+        state: {
+          items: [
+            {
+              id: "tab-1",
+              kind: "tab",
+              name: "示例标签",
+              url: "https://example.com",
+              size: "small",
+              color: "#6c8bd4",
+              dynamicEffect: false,
+            },
+            {
+              id: "folder-1",
+              kind: "folder",
+              name: "示例文件夹",
+              size: "large",
+              color: "#6c8bd4",
+              tabs: [],
+              dynamicEffect: false,
+            },
+            {
+              id: "todo-1",
+              kind: "todo",
+              name: "待办",
+              size: "large",
+              color: "#6c8bd4",
+              tasks: [],
+              dynamicEffect: false,
+            },
+          ],
+          layouts: {},
+        },
+        version: 0,
+      })
+    )
+  })
+
+  await page.goto("/")
+  await expect(page.locator('[data-grid-item-id="tab-1"]')).toBeVisible()
+  await expect(page.locator('[data-grid-item-id="folder-1"]')).toBeVisible()
+  await expect(page.locator('[data-grid-item-id="todo-1"]')).toBeVisible()
+  const readRadii = async () =>
+    page.evaluate(() => {
+      const tab = document.querySelector(
+        '[data-grid-item-id="tab-1"] [data-tab-surface]'
+      )
+      const folder = document.querySelector(
+        '[data-grid-item-id="folder-1"] [data-folder-border]'
+      )
+      const todo = document.querySelector('[data-grid-item-id="todo-1"]')
+      return {
+        tab: tab ? getComputedStyle(tab).borderRadius : null,
+        folder: folder ? getComputedStyle(folder).borderRadius : null,
+        todo: todo ? getComputedStyle(todo).borderRadius : null,
+      }
+    })
+
+  // Default global uiRadius ("medium") overrides legacy 4px radius.
+  const medium = await readRadii()
+  expect(medium.tab).not.toBeNull()
+  expect(medium.tab).not.toBe("4px")
+  expect(medium.tab).toBe(medium.folder)
+  expect(medium.tab).toBe(medium.todo)
+
+  await page.getByRole("button", { name: "打开设置", exact: true }).click()
+  const dialog = page.getByRole("dialog", { name: "设置", exact: true })
+  await dialog
+    .getByRole("group", { name: "个性化", exact: true })
+    .getByRole("button", { name: "全局样式", exact: true })
+    .click()
+  const globalRadius = dialog.getByRole("tablist", {
+    name: "圆角",
+    exact: true,
+  })
+
+  await globalRadius.getByRole("tab", { name: "无", exact: true }).click()
+  await expect.poll(readRadii).toEqual({
+    tab: "0px",
+    folder: "0px",
+    todo: "0px",
+  })
+
+  await globalRadius.getByRole("tab", { name: "大", exact: true }).click()
+  await expect
+    .poll(async () => {
+      const next = await readRadii()
+      return (
+        next.tab === next.folder &&
+        next.tab === next.todo &&
+        Number.parseFloat(next.tab ?? "0") >= 32
+      )
+    })
+    .toBe(true)
 })

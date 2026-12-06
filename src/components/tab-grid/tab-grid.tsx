@@ -86,9 +86,6 @@ export default function TabGrid({
     (state) => state.narrowGridColumns
   )
   const gridScale = useHomeSettingsStore((state) => state.gridScale)
-  const folderRadius = useHomeSettingsStore(
-    (state) => state.tabAppearance.radius
-  )
   const measurementRef = useRef<HTMLDivElement>(null)
   const { pointer, measuredWidth } = useGridMeasurement({
     gridRef,
@@ -599,7 +596,6 @@ export default function TabGrid({
           <CollectionExpansion
             collection={expandedFolder}
             backgroundAnimated={false}
-            radius={folderRadius}
             folderBorder
             closeLabel={t("grid.chrome.closeComponent", {
               label: componentLabel("folder", t),

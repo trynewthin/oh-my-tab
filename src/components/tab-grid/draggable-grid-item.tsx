@@ -8,7 +8,6 @@ import type { GridItem, TabEntry, TodoTask } from "@/lib/grid/types"
 import { getComponentDefinition } from "@/lib/grid/registry"
 import { useTranslation } from "react-i18next"
 import GridItemContextMenu from "./grid-item-context-menu"
-import { useHomeSettingsStore } from "@/stores/home-settings-store"
 import GridResizeHandle, { type GridResizeControls } from "./grid-resize-handle"
 import { useGridResizeMotion } from "./use-grid-resize-motion"
 
@@ -49,7 +48,6 @@ export default function DraggableGridItem({
   onRemoveControl?: (controlId: string, anchor: HTMLElement) => void
 }) {
   const { t } = useTranslation()
-  const radius = useHomeSettingsStore((state) => state.tabAppearance.radius)
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: item.id,
     disabled: !!resize || !!selection,
@@ -85,9 +83,8 @@ export default function DraggableGridItem({
       {...attributes}
       role="group"
       aria-label={t("grid.chrome.dragItem", { name: item.name })}
-      className={`group relative isolate min-w-0 outline-none ${resize || selection ? "cursor-default" : "cursor-grab"} ${isDragging ? "invisible" : "focus-visible:ring-2 focus-visible:ring-ring"}`}
+      className={`group relative isolate min-w-0 rounded-(--ui-radius-tile) outline-none ${resize || selection ? "cursor-default" : "cursor-grab"} ${isDragging ? "invisible" : "focus-visible:ring-2 focus-visible:ring-ring"}`}
       style={{
-        borderRadius: radius,
         gridColumn: `${placement.x + 1} / span ${placement.width}`,
         gridRow: `${placement.y + 1} / span ${placement.height}`,
       }}

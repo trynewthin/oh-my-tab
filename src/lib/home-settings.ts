@@ -105,6 +105,17 @@ export type HomeSettings = {
   squareTabEffectCoverage: number
 }
 
+// 旧版 folderRadius 为未保存标签外观的配置提供默认圆角。
+export function normalizeHomeTabAppearance(
+  appearance: TabAppearance | undefined,
+  legacyRadius: number | undefined
+) {
+  return sanitizeTabAppearance({
+    ...appearance,
+    radius: appearance?.radius ?? legacyRadius,
+  })
+}
+
 export function sanitizeHomeSettings(persisted: unknown): HomeSettings {
   const saved = persisted as Partial<HomeSettings> | null
   const wideGridColumns = isGridComponentColumnCount(saved?.wideGridColumns)
@@ -119,10 +130,10 @@ export function sanitizeHomeSettings(persisted: unknown): HomeSettings {
         DEFAULT_NARROW_GRID_COLUMNS,
         wideGridColumns
       ) as GridComponentColumnCount)
-  const tabAppearance = sanitizeTabAppearance({
-    ...saved?.tabAppearance,
-    radius: saved?.tabAppearance?.radius ?? saved?.folderRadius,
-  })
+  const tabAppearance = normalizeHomeTabAppearance(
+    saved?.tabAppearance,
+    saved?.folderRadius
+  )
   return {
     tabAppearance,
     squareTabAppearance: {

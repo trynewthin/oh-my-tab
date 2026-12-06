@@ -1,15 +1,16 @@
 import Dexie, { liveQuery, type Table } from "dexie"
-import type { Entries, EntryMutation, EntryRepository } from "./repository"
-import { sha256Hex } from "@/lib/data/codec"
-import { DataError } from "./errors"
-import { DATA_KEYS, REVISION_KEY } from "./keys"
-
-export async function legacySourceHash(source: Entries) {
-  const bytes = new TextEncoder().encode(
-    JSON.stringify([REVISION_KEY, ...DATA_KEYS].map((key) => source[key]))
-  )
-  return sha256Hex(bytes)
-}
+import type {
+  Entries,
+  EntryMutation,
+  EntryRepository,
+} from "@/lib/data/repository"
+import { DataError } from "@/lib/data/errors"
+import { REVISION_KEY } from "@/lib/data/keys"
+import {
+  LEGACY_IMPORT_VERSION,
+  legacySourceHash,
+  type LegacyClearCheckpoint,
+} from "@/lib/data/legacy-cutover"
 
 type Entry = { key: string; value: unknown }
 type Metadata = { key: string; value: unknown }
@@ -151,13 +152,50 @@ export class DexieEntryRepository implements EntryRepository {
         await this.database.metadata.put({
           key: "legacy-import",
           value: {
-            version: 1,
+            version: LEGACY_IMPORT_VERSION,
             completedAt: Date.now(),
             source: sourceKind,
-            sourceRevision: source["omt.revision"],
+            sourceRevision: source[REVISION_KEY],
             sourceHash,
           },
         })
+      }
+    )
+  }
+
+  async readLegacyClearCheckpoint() {
+    return (await this.database.metadata.get("legacy-clear"))?.value as
+      LegacyClearCheckpoint | undefined
+  }
+
+  async finishLegacyClear() {
+    await this.database.metadata.delete("legacy-clear")
+  }
+
+  async clear(sourceKind: string, checkpoint: LegacyClearCheckpoint) {
+    const sourceHash = await legacySourceHash({})
+    const { entries, metadata, appRecords } = this.database
+    // 清空数据和写入切换标记必须一起提交，防止旧来源被再次导入。
+    await this.database.transaction(
+      "rw",
+      entries,
+      metadata,
+      appRecords,
+      async () => {
+        await entries.clear()
+        await metadata.clear()
+        await appRecords.clear()
+        await metadata.bulkPut([
+          {
+            key: "legacy-import",
+            value: {
+              version: LEGACY_IMPORT_VERSION,
+              source: sourceKind,
+              sourceHash,
+            },
+          },
+          { key: "legacy-clear", value: checkpoint },
+        ])
       }
     )
   }

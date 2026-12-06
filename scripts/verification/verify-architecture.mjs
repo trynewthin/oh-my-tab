@@ -358,6 +358,11 @@ cycles.sort()
 const domainRoots = [
   "data/config",
   "data/commands",
+  "data/idempotency",
+  "data/asset-gc",
+  "data/write-coordinator",
+  "data/envelope",
+  "data/codec",
   "data/workspace",
   "data/repository",
   "migrations/pipeline",
@@ -381,6 +386,16 @@ for (const file of domainFiles) {
       domainViolations.push(`${relative(file)} -> ${specifier}`)
 }
 
+const dataLocalizationViolations = []
+for (const [file, specifiers] of specifiersByFile) {
+  if (!relative(file).startsWith("src/lib/data/")) continue
+  for (const specifier of specifiers) {
+    const imported = resolveSpecifier(file, specifier)
+    if (imported && area(imported) === "i18n")
+      dataLocalizationViolations.push(`${relative(file)} -> ${specifier}`)
+  }
+}
+
 let failed = false
 if (domainViolations.length) {
   failed = true
@@ -388,6 +403,13 @@ if (domainViolations.length) {
     "Data contracts/domain services must remain independent of UI and platform adapters:"
   )
   domainViolations.forEach((violation) => console.error(`  ${violation}`))
+}
+if (dataLocalizationViolations.length) {
+  failed = true
+  console.error("Data modules must not import application translations:")
+  dataLocalizationViolations.forEach((violation) =>
+    console.error(`  ${violation}`)
+  )
 }
 if (violations.length) {
   failed = true

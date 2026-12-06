@@ -1,25 +1,22 @@
 import { z } from "zod"
+import type { WorkspaceSection } from "@/lib/data/keys"
 import {
   gridSchema,
   homePatchSchema,
-  homeSchema,
+  patchHomeSettings,
   searchSchema,
   themeSchema,
   type Config,
   defaultConfig,
-} from "./config"
+} from "@/lib/data/config"
 import { transferTab } from "@/lib/grid/tab-transfer"
 import { GRID_COLUMNS } from "@/lib/grid/grid-layout"
 import { validSharedGarden, type SharedGarden } from "@/lib/shared-garden"
-import { DataError } from "./errors"
+import { DataError } from "@/lib/data/errors"
 import { validGridItem } from "@/lib/grid/validation"
 import type { EcosystemItem } from "@/lib/grid/types"
 
-export const writeRequestSchema = z.object({
-  requestId: z.string().min(1).max(128),
-  issuedAt: z.number().int().nonnegative(),
-  expectedRevision: z.string().optional(),
-})
+export { writeRequestSchema } from "@/lib/data/idempotency"
 
 export const workspaceCommandSchema = z.discriminatedUnion("type", [
   z.object({
@@ -81,6 +78,64 @@ export const workspaceCommandSchema = z.discriminatedUnion("type", [
 
 export type WorkspaceCommand = z.infer<typeof workspaceCommandSchema>
 
+type ResetCategory = Extract<
+  WorkspaceCommand,
+  { type: "workspace.reset" }
+>["categories"][number]
+
+const sectionsByResetCategory = {
+  preferences: ["home", "theme", "search"],
+  background: ["home"],
+  bookmarks: ["grid"],
+  garden: ["garden"],
+} satisfies Record<ResetCategory, WorkspaceSection[]>
+
+export function resetSections(
+  categories: readonly ResetCategory[]
+): WorkspaceSection[] {
+  return [
+    ...new Set(
+      categories.flatMap((category) => sectionsByResetCategory[category])
+    ),
+  ]
+}
+
+export const commandSections: Record<
+  Exclude<WorkspaceCommand["type"], "workspace.reset">,
+  WorkspaceSection[]
+> = {
+  "settings.patch": ["home"],
+  "theme.set": ["theme"],
+  "search.configure": ["search"],
+  "grid.replace": ["grid"],
+  "grid.move": ["grid"],
+  "bookmark.rename": ["grid"],
+  "task.set-completed": ["grid"],
+  "garden.configure": ["garden"],
+  "onboarding.set-seen": ["onboarding"],
+  "garden.update-widget": ["garden", "grid"],
+}
+
+// 持久化层根据命令元数据选择文档与资源，无需识别具体命令。
+export function workspaceCommandMetadata(command: WorkspaceCommand): {
+  sections: WorkspaceSection[]
+  referencedAssetId?: string | null
+  clearsBackgroundAsset?: boolean
+} {
+  if (command.type === "workspace.reset")
+    return {
+      sections: resetSections(command.categories),
+      clearsBackgroundAsset: command.categories.includes("background"),
+    }
+  return {
+    sections: commandSections[command.type],
+    referencedAssetId:
+      command.type === "settings.patch"
+        ? command.patch.backgroundImage
+        : undefined,
+  }
+}
+
 // These commands contain business data only: no store methods, closures,
 // persistence keys or transport-specific values cross the service boundary.
 export function applyWorkspaceCommand(
@@ -124,18 +179,8 @@ export function applyWorkspaceCommand(
         next = { ...next, garden: defaults.garden }
       return next
     }
-    case "settings.patch": {
-      const next = { ...config.home, ...command.patch }
-      if (
-        command.patch.folderRadius !== undefined &&
-        command.patch.tabAppearance === undefined
-      )
-        next.tabAppearance = {
-          ...config.home.tabAppearance,
-          radius: command.patch.folderRadius,
-        }
-      return { ...config, home: homeSchema.parse(next) }
-    }
+    case "settings.patch":
+      return { ...config, home: patchHomeSettings(config.home, command.patch) }
     case "theme.set": {
       const { theme, uiRadius, uiBorder, uiShadow, settingsAppearance } =
         command

@@ -1,30 +1,41 @@
-import { configSchema, defaultConfig, type Config } from "./config"
-import { DataError } from "./errors"
+import { configSchema, defaultConfig, type Config } from "@/lib/data/config"
+import { DataError } from "@/lib/data/errors"
 import {
   REVISION_KEY,
   documentKeys,
   documentRevisionKey,
   documentRevisions,
+  isAssetKey,
   revisionEntries,
   type WorkspaceSection,
-} from "./keys"
+} from "@/lib/data/keys"
 import { STORAGE_VERSION } from "@/lib/data-version"
-import type { Entries, EntryRepository } from "./repository"
-import { assertWritable } from "./writable"
+import type { Entries, EntryRepository } from "@/lib/data/repository"
+import { assertWritable } from "@/lib/data/writable"
 import {
   applyWorkspaceCommand,
   workspaceCommandSchema,
-  writeRequestSchema,
+  workspaceCommandMetadata,
   type WorkspaceCommand,
-} from "./commands"
+} from "@/lib/data/commands"
 import {
   canonicalJson,
   extractInlineDataUrlImage,
-  sha256Hex,
   validateImageBlob,
 } from "@/lib/data/codec"
 import { encodeEnvelope, inspectEnvelope } from "@/lib/data/envelope"
 import { sanitizeState } from "@/lib/sanitize"
+
+import {
+  assertRequest,
+  hashRequestPayload,
+  hashReplacementPayload,
+  RequestReceipts,
+  type CommitReceipt,
+} from "@/lib/data/idempotency"
+import { collectUnreferencedAssetIds } from "@/lib/data/asset-gc"
+
+export type { CommitReceipt } from "@/lib/data/idempotency"
 
 export type WorkspaceView = { config: Config; revision: string | undefined }
 export type WorkspaceSnapshot = WorkspaceView & { image?: Blob }
@@ -34,11 +45,6 @@ export type ReplaceWorkspace = {
   expectedRevision: string | undefined
   config: Config
   image?: Blob
-}
-export type CommitReceipt = {
-  requestId: string
-  revision: string
-  documentRevisions: Partial<Record<WorkspaceSection, string>>
 }
 export type WorkspaceReadIssue = {
   section: WorkspaceSection
@@ -54,7 +60,6 @@ export type RestorePreview = WorkspaceView & {
   image?: Blob
   changedSections: (keyof Omit<Config, "version">)[]
 }
-const REQUEST_LIFETIME = 24 * 60 * 60 * 1000
 
 export function configEntries(config: Config): Entries {
   return Object.fromEntries(
@@ -87,16 +92,6 @@ export function configFromEntries(
   return parsed.data
 }
 
-function assertRequest(input: unknown) {
-  const parsed = writeRequestSchema.safeParse(input)
-  if (
-    !parsed.success ||
-    parsed.data.issuedAt > Date.now() + 300000 ||
-    parsed.data.issuedAt < Date.now() - REQUEST_LIFETIME
-  )
-    throw new DataError("VALIDATION", { reason: "invalidOrExpiredRequest" })
-}
-
 function cloneInput<T>(value: T): T {
   try {
     return structuredClone(value)
@@ -108,9 +103,11 @@ function cloneInput<T>(value: T): T {
 export class WorkspaceService {
   private readonly repository: EntryRepository
   private readonly defaults: Config
+  private readonly receipts: RequestReceipts
 
   constructor(repository: EntryRepository, defaults = defaultConfig()) {
     this.repository = repository
+    this.receipts = new RequestReceipts(repository)
     this.defaults = configSchema.parse(cloneInput(defaults))
   }
 
@@ -293,21 +290,8 @@ export class WorkspaceService {
     // Validate and hash binary data outside IndexedDB's transaction lifetime.
     if (input.image && !validateImageBlob(input.image))
       throw new DataError("VALIDATION", { reason: "invalidImage" })
-    const imageHash = input.image
-      ? await sha256Hex(new Uint8Array(await input.image.arrayBuffer()))
-      : null
-    const requestHash = await sha256Hex(
-      new TextEncoder().encode(
-        canonicalJson({
-          config,
-          imageHash,
-          imageType: input.image?.type,
-          issuedAt: input.issuedAt,
-          expectedRevision: input.expectedRevision,
-        })
-      )
-    )
-    return this.commitRequest(input, requestHash, (entries) => {
+    const requestHash = await hashReplacementPayload(config, input)
+    return this.receipts.commitRequest(input, requestHash, (entries) => {
       assertWritable(entries, Object.values(documentKeys))
       const assets: Entries = {}
       if (input.image) {
@@ -338,26 +322,18 @@ export class WorkspaceService {
     const parsed = workspaceCommandSchema.safeParse(input.command)
     if (!parsed.success) throw new DataError("VALIDATION", parsed.error.issues)
     const command = parsed.data
-    const sections =
-      command.type === "workspace.reset"
-        ? resetSections(command.categories)
-        : commandSections[command.type]
+    const { sections, referencedAssetId, clearsBackgroundAsset } =
+      workspaceCommandMetadata(command)
+    if (referencedAssetId && !isAssetKey(referencedAssetId))
+      throw new DataError("VALIDATION", { id: referencedAssetId })
     const keys = sections.map((section) => documentKeys[section])
-    const image =
-      command.type === "settings.patch"
-        ? command.patch.backgroundImage
-        : undefined
-    const hash = await sha256Hex(
-      new TextEncoder().encode(
-        canonicalJson({
-          command,
-          expectedRevision: input.expectedRevision,
-          issuedAt: input.issuedAt,
-        })
-      )
-    )
-    await this.pruneRequests()
-    return this.commitRequest(
+    const hash = await hashRequestPayload({
+      command,
+      expectedRevision: input.expectedRevision,
+      issuedAt: input.issuedAt,
+    })
+    await this.receipts.pruneRequests()
+    return this.receipts.commitRequest(
       input,
       hash,
       (entries) => {
@@ -392,30 +368,19 @@ export class WorkspaceService {
         )
         if (!changed.success)
           throw new DataError("VALIDATION", changed.error.issues)
-        if (image && !entries[image])
-          throw new DataError("MISSING_ASSET", { id: image })
+        if (referencedAssetId && !entries[referencedAssetId])
+          throw new DataError("MISSING_ASSET", { id: referencedAssetId })
         const encoded = configEntries(changed.data)
-        const remove: string[] = []
-        if (
-          command.type === "workspace.reset" &&
-          command.categories.includes("background") &&
-          baseline.home.backgroundImage
-        ) {
-          const id = baseline.home.backgroundImage
-          const rescued = inspectEnvelope(
-            entries["rescue:omt.home-settings"],
-            STORAGE_VERSION,
-            { strict: false, legacyUnversioned: true }
-          )
-          // 无法判定救援副本是否引用图片时，保留资源。
-          if (
-            rescued.status === "missing" ||
-            (rescued.status === "ok" &&
-              (rescued.state as { backgroundImage?: unknown } | null)
-                ?.backgroundImage !== id)
-          )
-            remove.push(id)
-        }
+        const previousBackground = baseline.home.backgroundImage
+        const remove =
+          clearsBackgroundAsset && previousBackground
+            ? collectUnreferencedAssetIds(
+                { ...entries, [documentKeys.home]: encoded[documentKeys.home] },
+                [previousBackground],
+                rescue
+              )
+            : []
+
         return {
           updates: {
             ...rescue,
@@ -424,107 +389,9 @@ export class WorkspaceService {
           remove,
         }
       },
-      [...keys, "rescue:omt.home-settings", ...(image ? [image] : [])]
+      clearsBackgroundAsset
+        ? undefined
+        : [...keys, ...(referencedAssetId ? [referencedAssetId] : [])]
     )
   }
-
-  private lastReceiptCleanup = 0
-
-  private async pruneRequests() {
-    if (Date.now() - this.lastReceiptCleanup < 3600000) return
-    this.lastReceiptCleanup = Date.now()
-    try {
-      await this.repository.mutate((entries) => ({
-        updates: {},
-        remove: Object.entries(entries)
-          .filter(
-            ([key, value]) =>
-              key.startsWith("receipt:") &&
-              typeof (value as { issuedAt?: unknown })?.issuedAt === "number" &&
-              (value as { issuedAt: number }).issuedAt <
-                Date.now() - REQUEST_LIFETIME
-          )
-          .map(([key]) => key),
-        result: undefined,
-      }))
-    } catch (error) {
-      this.lastReceiptCleanup = 0
-      throw error
-    }
-  }
-
-  private commitRequest(
-    input: {
-      requestId: string
-      issuedAt: number
-      expectedRevision: string | undefined
-    },
-    requestHash: string,
-    prepare: (entries: Entries) => { updates: Entries; remove?: string[] },
-    keys?: string[]
-  ): Promise<CommitReceipt> {
-    const receiptKey = `receipt:${input.requestId}`
-    return this.repository.mutate(
-      (entries) => {
-        const previous = entries[receiptKey] as
-          { requestHash?: unknown; receipt?: CommitReceipt } | undefined
-        if (previous) {
-          if (previous.requestHash !== requestHash || !previous.receipt)
-            throw new DataError("VALIDATION", { reason: "reusedRequestId" })
-          return { updates: {}, result: previous.receipt }
-        }
-        if (entries[REVISION_KEY] !== input.expectedRevision)
-          throw new DataError("CONFLICT", {
-            currentRevision: entries[REVISION_KEY],
-          })
-        const { updates, remove } = prepare(entries)
-        const revisions = documentRevisions(updates)
-        const receipt = {
-          requestId: input.requestId,
-          revision: crypto.randomUUID(),
-          documentRevisions: revisions,
-        }
-        return {
-          updates: {
-            ...updates,
-            ...revisionEntries(revisions),
-            [REVISION_KEY]: receipt.revision,
-            [receiptKey]: { requestHash, issuedAt: input.issuedAt, receipt },
-          },
-          result: receipt,
-          remove,
-        }
-      },
-      keys ? [...keys, REVISION_KEY, receiptKey, "omt.migrations"] : undefined
-    )
-  }
-}
-
-function resetSections(categories: string[]): WorkspaceSection[] {
-  return [
-    ...new Set(
-      categories.flatMap((category): WorkspaceSection[] => {
-        if (category === "preferences") return ["home", "theme", "search"]
-        if (category === "background") return ["home"]
-        if (category === "bookmarks") return ["grid"]
-        return ["garden"]
-      })
-    ),
-  ]
-}
-
-const commandSections: Record<
-  Exclude<WorkspaceCommand["type"], "workspace.reset">,
-  WorkspaceSection[]
-> = {
-  "settings.patch": ["home"],
-  "theme.set": ["theme"],
-  "search.configure": ["search"],
-  "grid.replace": ["grid"],
-  "grid.move": ["grid"],
-  "bookmark.rename": ["grid"],
-  "task.set-completed": ["grid"],
-  "garden.configure": ["garden"],
-  "onboarding.set-seen": ["onboarding"],
-  "garden.update-widget": ["garden", "grid"],
 }

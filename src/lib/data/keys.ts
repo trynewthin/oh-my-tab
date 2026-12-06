@@ -17,6 +17,8 @@ export const DEVICE_KEYS = [
 export const PERSIST_KEYS = [...DATA_KEYS, "omt.privacy", "omt.locale"] as const
 
 export const REVISION_KEY = "omt.revision"
+export const isAssetKey = (key: unknown): key is `asset:${string}` =>
+  typeof key === "string" && key.startsWith("asset:")
 
 export const documentKeys = {
   home: "omt.home-settings",

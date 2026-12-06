@@ -1,10 +1,10 @@
-import { i18n } from "@/i18n"
+import { storageMessage } from "@/lib/storage-messages"
 import {
   decodeBase64DataUrl,
   extractInlineDataUrlImage,
 } from "@/lib/data/codec"
 import { DataError } from "@/lib/data/errors"
-import { readEntries, writeEntries } from "./storage-engine"
+import { readEntries, writeEntries } from "@/lib/data/storage-engine"
 
 export async function putAsset(blob: Blob): Promise<string> {
   const id = `asset:${crypto.randomUUID()}`
@@ -25,7 +25,7 @@ export async function getAsset(id: string): Promise<Blob> {
   } catch (error) {
     invalidImage(error)
   }
-  throw new Error(i18n.t("core.storage.missingAsset"))
+  throw new Error(storageMessage("missingAsset"))
 }
 export async function blobToDataUrl(blob: Blob): Promise<string> {
   const bytes = new Uint8Array(await blob.arrayBuffer())
@@ -44,6 +44,6 @@ export function dataUrlToBlob(value: string): Blob {
 
 function invalidImage(error: unknown): never {
   if (error instanceof DataError)
-    throw new Error(i18n.t("core.storage.invalidImage"))
+    throw new Error(storageMessage("invalidImage"))
   throw error
 }

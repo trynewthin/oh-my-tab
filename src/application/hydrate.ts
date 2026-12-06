@@ -14,12 +14,35 @@ import {
   initializeStorage,
   readEntries,
   subscribeStorage,
+  subscribeStorageErrors,
 } from "@/lib/storage"
 import { appendMigrationReport } from "@/lib/migration-report"
 import { i18n } from "@/i18n"
 import { toast } from "@/stores/toast-store"
 import { workspace } from "@/application/workspace"
 import { documentKeys, DATA_KEYS, DEVICE_KEYS } from "@/lib/data/keys"
+import type { StorageErrorEvent } from "@/lib/data/write-coordinator"
+
+// 保留旧的 DOM 通知契约，数据层只发布结构化错误。
+function dispatchStorageError({ code, error }: StorageErrorEvent) {
+  const detail =
+    code === "LEGACY_CHANGED"
+      ? i18n.t("core.storage.legacyChanged")
+      : code === "UNSUPPORTED_VERSION"
+        ? i18n.t("core.storage.readOnly")
+        : code === "CONFLICT"
+          ? i18n.t("core.storage.staleWrite")
+          : error instanceof Error
+            ? error.message
+            : i18n.t("core.storage.saveFailed")
+  globalThis.window?.dispatchEvent(
+    new CustomEvent("omt-storage-error", { detail })
+  )
+}
+
+let stopStorageErrorBridge: (() => void) | undefined
+if (import.meta.hot) import.meta.hot.dispose(() => stopStorageErrorBridge?.())
+
 const stores = [
   usePrivacyStore,
   useHomeSettingsStore,
@@ -80,29 +103,42 @@ export function rehydrateData(keys?: string[]): Promise<void> {
   return run
 }
 export async function prepareData() {
-  await navigator.locks.request("omt-startup", async () => {
-    let stage = "initializeStorage"
-    try {
-      await initializeStorage()
-      const fresh =
-        Object.values(await readEntries(DATA_KEYS)).every(
-          (value) => value === undefined
-        ) && DATA_KEYS.every((key) => localStorage.getItem(key) === null)
-      await migrateStoredData()
-      const created = await workspace.initialize()
-      stage = "rehydrateData"
-      await rehydrateData()
-      if (import.meta.env.DEV) {
-        stage = "seedDemoData"
-        await seedDemoData(fresh && created.includes("grid"))
+  const onError = (event: Event) =>
+    toast(
+      (event as CustomEvent<string>).detail ||
+        i18n.t("core.storage.persistFailed"),
+      "error"
+    )
+  window.addEventListener("omt-storage-error", onError)
+  stopStorageErrorBridge ??= subscribeStorageErrors(dispatchStorageError)
+  await navigator.locks
+    .request("omt-startup", async () => {
+      let stage = "initializeStorage"
+      try {
+        await initializeStorage()
+        const fresh =
+          Object.values(await readEntries(DATA_KEYS)).every(
+            (value) => value === undefined
+          ) && DATA_KEYS.every((key) => localStorage.getItem(key) === null)
+        await migrateStoredData()
+        const created = await workspace.initialize()
+        stage = "rehydrateData"
+        await rehydrateData()
+        if (import.meta.env.DEV) {
+          stage = "seedDemoData"
+          await seedDemoData(fresh && created.includes("grid"))
+        }
+        stage = "flushStorage"
+        await flushStorage()
+      } catch (cause) {
+        const detail = cause instanceof Error ? cause.message : String(cause)
+        throw new Error(`[${stage}] ${detail}`, { cause })
       }
-      stage = "flushStorage"
-      await flushStorage()
-    } catch (cause) {
-      const detail = cause instanceof Error ? cause.message : String(cause)
-      throw new Error(`[${stage}] ${detail}`, { cause })
-    }
-  })
+    })
+    .catch((error: unknown) => {
+      window.removeEventListener("omt-storage-error", onError)
+      throw error
+    })
   const unsubscribe = subscribeStorage((keys) => {
     const deviceKeys = keys.filter((key) =>
       (DEVICE_KEYS as readonly string[]).includes(key)
@@ -117,13 +153,6 @@ export async function prepareData() {
       () => toast(i18n.t("core.hydrate.updateFailed"), "error")
     )
   })
-  const onError = (event: Event) =>
-    toast(
-      (event as CustomEvent<string>).detail ||
-        i18n.t("core.storage.persistFailed"),
-      "error"
-    )
-  window.addEventListener("omt-storage-error", onError)
   const refresh = () => {
     if (document.visibilityState === "hidden") return
     void initializeStorage()

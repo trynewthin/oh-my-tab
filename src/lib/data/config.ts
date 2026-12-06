@@ -30,6 +30,7 @@ import {
   MAX_FOLDER_RADIUS,
   MAX_TAB_EFFECT_COVERAGE,
   MIN_TAB_EFFECT_COVERAGE,
+  normalizeHomeTabAppearance,
   sanitizeHomeSettings,
 } from "@/lib/home-settings"
 import { isTraditionalTopSpacing } from "@/lib/home-top-spacing"
@@ -40,7 +41,6 @@ import { validSearchShortcuts } from "@/lib/search-shortcuts"
 import { validSharedGarden, type SharedGarden } from "@/lib/shared-garden"
 import {
   sanitizeSquareTabAppearance,
-  sanitizeTabAppearance,
   validTabAppearance,
   type TabAppearance,
 } from "@/lib/tab-appearance"
@@ -107,10 +107,10 @@ export const homeSchema = homeFields
     path: ["narrowGridColumns"],
   })
   .transform((home) => {
-    const tabAppearance = sanitizeTabAppearance({
-      ...home.tabAppearance,
-      radius: home.tabAppearance?.radius ?? home.folderRadius,
-    })
+    const tabAppearance = normalizeHomeTabAppearance(
+      home.tabAppearance,
+      home.folderRadius
+    )
     return {
       ...home,
       popupAppearance: home.popupAppearance ?? { ...defaultPopupAppearance },
@@ -130,6 +130,17 @@ export const homeSchema = homeFields
   })
 
 export const homePatchSchema = homeFields.partial().strict()
+
+export function patchHomeSettings(
+  home: z.output<typeof homeSchema>,
+  patch: z.output<typeof homePatchSchema>
+) {
+  const next = { ...home, ...patch }
+  // 旧版补丁可单独修改圆角，保留现有标签外观的其余字段。
+  if (patch.folderRadius !== undefined && patch.tabAppearance === undefined)
+    next.tabAppearance = { ...home.tabAppearance, radius: patch.folderRadius }
+  return homeSchema.parse(next)
+}
 
 export const searchSchema = z
   .object({

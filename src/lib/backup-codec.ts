@@ -1,15 +1,14 @@
 import { zipSync, unzipSync, strToU8, strFromU8 } from "fflate"
 import { i18n } from "@/i18n"
+import { isImageMimeType, sha256Hex, validateImageBlob } from "@/lib/data/codec"
+import { DataError } from "@/lib/data/errors"
+
+export { sha256Hex as sha256 } from "@/lib/data/codec"
 
 export const MAX_BACKUP_BYTES = 64 * 1024 * 1024
 const MAX_JSON_BYTES = 8 * 1024 * 1024
+const BACKUP_FORMAT_VERSION = 2
 export type DecodedBackup = { config: unknown; image?: Blob }
-export async function sha256(bytes: Uint8Array): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new Uint8Array(bytes))
-  return Array.from(new Uint8Array(digest), (byte) =>
-    byte.toString(16).padStart(2, "0")
-  ).join("")
-}
 export async function encodeBackup(
   config: unknown,
   blob?: Blob
@@ -17,25 +16,22 @@ export async function encodeBackup(
   const files: Record<string, Uint8Array> = {}
   let image: { path: string; type: string; sha256: string } | undefined
   if (blob) {
-    if (
-      blob.size > 50 * 1024 * 1024 ||
-      !["image/png", "image/jpeg", "image/webp"].includes(blob.type)
-    )
+    if (!validateImageBlob(blob, undefined, { allowEmpty: true }))
       throw new Error(i18n.t("settings.errors.invalidImageOrSize"))
     const bytes = new Uint8Array(await blob.arrayBuffer())
     image = {
       path: "assets/background",
       type: blob.type,
-      sha256: await sha256(bytes),
+      sha256: await sha256Hex(bytes),
     }
     files[image.path] = bytes
   }
   files["manifest.json"] = strToU8(
     JSON.stringify({
       format: "oh-my-tab",
-      version: 2,
+      version: BACKUP_FORMAT_VERSION,
       config,
-      configSha256: await sha256(strToU8(JSON.stringify(config))),
+      configSha256: await sha256Hex(strToU8(JSON.stringify(config))),
       image,
     })
   )
@@ -56,32 +52,53 @@ export async function decodeBackup(file: Blob): Promise<DecodedBackup> {
   const bytes = new Uint8Array(await file.arrayBuffer())
   let total = 0
   let count = 0
+  let invalidStructure = false
   const names = new Set<string>()
   const files = unzipSync(bytes, {
     filter: (entry) => {
       total += entry.originalSize
       count++
-      if (
+      const duplicate = names.has(entry.name)
+      const isManifest = entry.name === "manifest.json"
+      const readableManifest =
+        isManifest && !duplicate && entry.originalSize <= MAX_JSON_BYTES
+      const invalidEntry =
         count > 2 ||
-        names.has(entry.name) ||
+        duplicate ||
         total > MAX_BACKUP_BYTES ||
-        !["manifest.json", "assets/background"].includes(entry.name) ||
-        (entry.name === "manifest.json" && entry.originalSize > MAX_JSON_BYTES)
-      )
-        throw new Error(i18n.t("settings.errors.invalidBackupStructure"))
+        !(readableManifest || entry.name === "assets/background")
+      invalidStructure ||= invalidEntry
       names.add(entry.name)
-      return true
+      // 先识别容器版本，未来版本可能使用不同的文件结构。
+      return readableManifest || !invalidEntry
     },
   })
+  const manifest = files["manifest.json"]
+    ? JSON.parse(strFromU8(files["manifest.json"]))
+    : undefined
+  if (
+    manifest?.format === "oh-my-tab" &&
+    typeof manifest.version === "number" &&
+    manifest.version > BACKUP_FORMAT_VERSION
+  )
+    throw new DataError(
+      "UNSUPPORTED_VERSION",
+      { version: manifest.version },
+      i18n.t("settings.errors.unsupportedBackupVersion")
+    )
+  if (invalidStructure)
+    throw new Error(i18n.t("settings.errors.invalidBackupStructure"))
   if (!files["manifest.json"])
     throw new Error(i18n.t("settings.errors.missingManifest"))
-  const manifest = JSON.parse(strFromU8(files["manifest.json"]))
-  if (manifest?.format !== "oh-my-tab" || manifest.version !== 2)
+  if (
+    manifest?.format !== "oh-my-tab" ||
+    manifest.version !== BACKUP_FORMAT_VERSION
+  )
     throw new Error(i18n.t("settings.errors.unsupportedBackupVersion"))
   const config = manifest.config
   if (
     config === undefined ||
-    (await sha256(strToU8(JSON.stringify(config)))) !== manifest.configSha256
+    (await sha256Hex(strToU8(JSON.stringify(config)))) !== manifest.configSha256
   )
     throw new Error(i18n.t("settings.errors.checksumFailed"))
   if (!manifest.image) {
@@ -90,18 +107,15 @@ export async function decodeBackup(file: Blob): Promise<DecodedBackup> {
     return { config }
   }
   const image = manifest.image
-  if (
-    image.path !== "assets/background" ||
-    !["image/png", "image/jpeg", "image/webp"].includes(image.type)
-  )
+  if (image.path !== "assets/background" || !isImageMimeType(image.type))
     throw new Error(i18n.t("settings.errors.invalidImageType"))
   const data = files[image.path]
+  if (!data) throw new Error(i18n.t("settings.errors.missingImage"))
+  const blob = new Blob([new Uint8Array(data)], { type: image.type })
   if (
-    !data ||
-    data.length > 50 * 1024 * 1024 ||
-    (await sha256(data)) !== image.sha256
+    !validateImageBlob(blob, undefined, { allowEmpty: true }) ||
+    (await sha256Hex(data)) !== image.sha256
   )
     throw new Error(i18n.t("settings.errors.missingImage"))
-  const blob = new Blob([new Uint8Array(data)], { type: image.type })
   return { config, image: blob }
 }

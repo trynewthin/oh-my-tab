@@ -1,4 +1,5 @@
 import { assert, beforeEach, describe, expect, it } from "vitest"
+import { strFromU8, strToU8, unzipSync, zipSync } from "fflate"
 import { clearAllData, flushStorage, storageRevision } from "@/lib/storage"
 import { importConfig, type Config } from "@/application/config-transfer"
 import { snapshot } from "../helpers/config-projection"
@@ -20,7 +21,8 @@ import {
 } from "@/application/sync/engine"
 import type { SyncBackend } from "@/lib/sync/backend"
 import type { RemoteIndex, WebdavSnapshot } from "@/lib/webdav-history"
-import { parseRemoteIndex } from "@/lib/webdav-history"
+import { parseRemoteIndex, REMOTE_INDEX_VERSION } from "@/lib/webdav-history"
+import futureConfig from "../fixtures/migrations/v6-future-config.json"
 
 const initial = JSON.parse(JSON.stringify(snapshot())) as Config
 initial.grid.items = []
@@ -102,7 +104,7 @@ async function makeSnapshot(manual = false) {
 
 async function writeIndex(snapshots: WebdavSnapshot[], snapshotLimit = 5) {
   const index: RemoteIndex = {
-    version: 4,
+    version: REMOTE_INDEX_VERSION,
     snapshotLimit,
     snapshots,
     garbage: [],
@@ -203,6 +205,73 @@ describe("executeSync over a corrupt index", () => {
     )
     expect(index.snapshots).toHaveLength(1)
     expect(index.snapshots[0].deviceId).toBe("test-device")
+  })
+})
+
+describe("future-version remote indexes", () => {
+  async function writeFutureIndex() {
+    const head = await makeSnapshot()
+    await backend.put(
+      "oh-my-tab-sync.json",
+      new Blob([
+        JSON.stringify({
+          version: 5,
+          snapshotLimit: 5,
+          snapshots: [head],
+          garbage: [],
+        }),
+      ])
+    )
+  }
+
+  it("rejects a future index during preparation and explicit reset", async () => {
+    await writeFutureIndex()
+    const before = new Map(files)
+
+    await expect(prepareSync({ backend, store })).rejects.toMatchObject({
+      code: "UNSUPPORTED_VERSION",
+    })
+    await expect(resetRemoteIndex({ backend, store })).rejects.toMatchObject({
+      code: "UNSUPPORTED_VERSION",
+    })
+    expect(files).toEqual(before)
+  })
+
+  it("rechecks the index before executing a prepared upload", async () => {
+    const plan = await prepareSync({ backend, store })
+    expect(plan.direction).toBe("upload")
+    await writeFutureIndex()
+    const before = new Map(files)
+
+    await expect(executeSync(plan, "upload")).rejects.toMatchObject({
+      code: "UNSUPPORTED_VERSION",
+    })
+    expect(files).toEqual(before)
+  })
+
+  it("rejects a future index seen after rereading a corrupt index", async () => {
+    await writeFutureIndex()
+    const before = new Map(files)
+    let firstRead = true
+    const changing: SyncBackend = {
+      ...backend,
+      get: async (path, maxBytes) => {
+        if (path === "oh-my-tab-sync.json" && firstRead) {
+          firstRead = false
+          return {
+            blob: new Blob(["{ corrupted index"]),
+            etag: '"corrupt"',
+            lastModified: null,
+          }
+        }
+        return backend.get(path, maxBytes)
+      },
+    }
+
+    await expect(
+      prepareSync({ backend: changing, store })
+    ).rejects.toMatchObject({ code: "UNSUPPORTED_VERSION" })
+    expect(files).toEqual(before)
   })
 })
 
@@ -578,7 +647,7 @@ describe("sync with damaged duplicates", () => {
     }
   )
 
-  it("reads only candidates needed to verify a historical duplicate survivor", async () => {
+  it("reads the duplicate survivor and pending removals without scanning retained history", async () => {
     const { deadDuplicate, good } = await leadingDuplicate()
     const redundant = await makeSnapshot()
     await seed("SINGLE COPY")
@@ -606,7 +675,12 @@ describe("sync with damaged duplicates", () => {
 
     await executeSync(plan, plan.direction)
 
-    expect(reads).toEqual([head.file, deadDuplicate.file, good.file])
+    expect(reads).toEqual([
+      head.file,
+      deadDuplicate.file,
+      good.file,
+      redundant.file,
+    ])
     expect((await readIndex()).snapshots).toEqual([head, good, single])
     expect(files.has(good.file)).toBe(true)
     expect(files.has(redundant.file)).toBe(false)
@@ -752,6 +826,68 @@ describe("upload coverage from historical snapshots", () => {
   )
 })
 
+describe("future-version remote snapshots", () => {
+  async function makeFutureSnapshot(futureManifest = false) {
+    const snapshot = await makeSnapshot()
+    let blob = await encodeBackup(futureConfig)
+    if (futureManifest) {
+      const entries = unzipSync(new Uint8Array(await blob.arrayBuffer()))
+      const manifest = JSON.parse(strFromU8(entries["manifest.json"]))
+      blob = new Blob([
+        zipSync({
+          "assets/future": strToU8("future data"),
+          "manifest.json": strToU8(JSON.stringify({ ...manifest, version: 3 })),
+        }),
+      ])
+    }
+    await backend.put(snapshot.file, blob)
+    return { ...snapshot, hash: await contentHash(futureConfig) }
+  }
+
+  it("reports a future head as unsupported and leaves it intact", async () => {
+    const future = await makeFutureSnapshot()
+    const readable = await makeSnapshot()
+    await writeIndex([future, readable])
+    const before = new Map(files)
+
+    const history = await readSyncHistory({ backend, store })
+    expect(history.snapshots[0]).toMatchObject({
+      id: future.id,
+      state: "unsupported-version",
+    })
+    await expect(prepareSync({ backend, store })).rejects.toMatchObject({
+      code: "UNSUPPORTED_VERSION",
+    })
+    expect(files).toEqual(before)
+  })
+
+  it.each([
+    ["equal", false],
+    ["upload", false],
+    ["equal", true],
+    ["upload", true],
+  ] as const)(
+    "protects a future snapshot from retention during %s (future manifest: %s)",
+    async (direction, futureManifest) => {
+      const head = await makeSnapshot()
+      const future = await makeFutureSnapshot(futureManifest)
+      session.snapshotLimit = 1
+      raw = JSON.stringify(session)
+      await writeIndex([head, future], 1)
+      const before = new Map(files)
+      const plan = await prepareSync({ backend, store })
+      expect(plan.direction).toBe("equal")
+      expect(plan.remote.id).toBe(head.id)
+
+      await expect(
+        executeSync(plan, direction, { forceSnapshot: direction === "upload" })
+      ).rejects.toMatchObject({ code: "UNSUPPORTED_VERSION" })
+      expect(await readIndex()).toMatchObject({ snapshots: [head, future] })
+      expect(files).toEqual(before)
+    }
+  )
+})
+
 describe("indeterminate remote reads", () => {
   it("aborts prepareSync when a listed snapshot cannot be fetched", async () => {
     const head = await makeSnapshot()
@@ -772,7 +908,7 @@ describe("indeterminate remote reads", () => {
   it("ignores a state annotation persisted in the index", async () => {
     const entry = await makeSnapshot()
     const index = {
-      version: 4,
+      version: REMOTE_INDEX_VERSION,
       snapshotLimit: 5,
       snapshots: [{ ...entry, state: "corrupt" }],
       garbage: [],

@@ -1,0 +1,74 @@
+{
+  "version": 1,
+  "home": {
+    "topComponent": "dot-matrix",
+    "content": "text",
+    "text": "SAVED HOME",
+    "pet": "cat",
+    "color": "#2288cc",
+    "effectStyle": "particles",
+    "burningEntrance": true,
+    "gridMode": "wide",
+    "backgroundType": "explore"
+  },
+  "theme": {
+    "theme": "dark"
+  },
+  "search": {
+    "engines": [
+      {
+        "id": "google",
+        "name": "Google",
+        "url": "https://www.google.com/search?q={query}"
+      }
+    ],
+    "selectedId": "google"
+  },
+  "grid": {
+    "items": [
+      {
+        "kind": "ecosystem",
+        "id": "pot-v1",
+        "name": "Garden",
+        "color": "#006644",
+        "size": "large",
+        "species": "flowers",
+        "plants": [
+          {
+            "species": "flowers",
+            "slot": 0,
+            "plantedAt": 1700000000000,
+            "name": "未命名植物"
+          }
+        ],
+        "album": [
+          {
+            "species": "flowers",
+            "slot": 0,
+            "plantedAt": 1700000000000,
+            "name": "未命名植物"
+          }
+        ],
+        "points": 10,
+        "pointsUpdatedAt": 1700000000000,
+        "lastCheckIn": "2023-11-14"
+      },
+      {
+        "id": "bookmarks-v1",
+        "kind": "bookmark-list"
+      }
+    ],
+    "layouts": {
+      "16": {
+        "pot-v1": {
+          "x": 0,
+          "y": 0
+        },
+        "bookmarks-v1": {
+          "x": 4,
+          "y": 0
+        }
+      }
+    }
+  }
+}

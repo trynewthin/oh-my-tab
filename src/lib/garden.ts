@@ -1,9 +1,9 @@
 import { i18n } from "@/i18n"
 import type { EcosystemItem, GardenPlant } from "@/lib/grid/types"
-export const HOUR = 3600000
-export function plantSeed(plant: GardenPlant) {
-  return plant.seed >>> 0
-}
+import { HOUR, plantSeed, settleGarden } from "@/lib/garden-state"
+
+export { HOUR, plantSeed, settleGarden } from "@/lib/garden-state"
+
 export function randomGene(seed: number, index: number) {
   let value = (seed + Math.imul(index + 1, 374761393)) | 0
   value = Math.imul(value ^ (value >>> 13), 1274126177)
@@ -27,16 +27,6 @@ export function growth(plant: GardenPlant, now: number) {
 export function pointProgress(item: EcosystemItem, now: number) {
   const elapsed = Math.max(0, now - (item.pointsUpdatedAt ?? now))
   return Math.floor(((elapsed % HOUR) / HOUR) * 100)
-}
-export function settleGarden(item: EcosystemItem, now: number): EcosystemItem {
-  const anchor = item.pointsUpdatedAt ?? now
-  const earned = Math.floor(Math.max(0, now - anchor) / HOUR)
-  return {
-    ...item,
-    points: (item.points ?? 6) + earned,
-    pointsUpdatedAt: anchor + earned * HOUR,
-    album: item.album ?? [],
-  }
 }
 export function careForPlant(
   item: EcosystemItem,

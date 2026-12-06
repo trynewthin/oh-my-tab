@@ -1,32 +1,15 @@
-import { STORAGE_VERSION } from "@/lib/data-version"
-import { DataError } from "./errors"
-import { DATA_KEYS, DEVICE_KEYS } from "./keys"
-import type { Entries } from "./repository"
+import { hasFutureEnvelopeVersion } from "@/lib/data/envelope"
+import { DataError } from "@/lib/data/errors"
+import { PERSIST_KEYS } from "@/lib/data/keys"
+import type { Entries } from "@/lib/data/repository"
 
 export function assertWritable(
   entries: Entries,
-  keys = [...DATA_KEYS, ...DEVICE_KEYS] as readonly string[]
+  keys: readonly string[] = PERSIST_KEYS
 ) {
   for (const key of keys) {
-    if (
-      !(DATA_KEYS as readonly string[]).includes(key) &&
-      key !== "omt.privacy"
-    )
-      continue
-    if (typeof entries[key] !== "string") continue
-    let envelope: { version?: unknown; minReadVersion?: unknown } | null
-    try {
-      envelope = JSON.parse(entries[key] as string)
-    } catch {
-      continue
-    }
-    if (!envelope || typeof envelope !== "object") continue
-    if (
-      (typeof envelope.version === "number" &&
-        envelope.version > STORAGE_VERSION) ||
-      (typeof envelope.minReadVersion === "number" &&
-        envelope.minReadVersion > STORAGE_VERSION)
-    )
+    if (!(PERSIST_KEYS as readonly string[]).includes(key)) continue
+    if (hasFutureEnvelopeVersion(entries[key]))
       throw new DataError("UNSUPPORTED_VERSION", { key })
   }
 }

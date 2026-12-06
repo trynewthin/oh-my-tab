@@ -1,0 +1,57 @@
+{
+  "version": 3,
+  "home": {
+    "topComponent": "dot-matrix",
+    "content": "text",
+    "text": "SAVED HOME",
+    "pet": "cat",
+    "color": "#2288cc",
+    "layoutMode": "free",
+    "quickBar": {
+      "left": [
+        {
+          "id": "saved-site",
+          "kind": "site",
+          "name": "Example",
+          "url": "https://example.com/"
+        }
+      ],
+      "center": {
+        "kind": "text",
+        "text": "SHORTCUTS"
+      },
+      "right": [
+        {
+          "id": "settings",
+          "kind": "system",
+          "action": "open-settings"
+        }
+      ]
+    },
+    "tabAppearance": {
+      "padding": 12,
+      "fontSize": 14
+    }
+  },
+  "onboarding": {
+    "seen": false
+  },
+  "theme": {
+    "theme": "light"
+  },
+  "search": {
+    "engines": [
+      {
+        "id": "google",
+        "name": "Google",
+        "url": "https://www.google.com/search?q={query}"
+      }
+    ],
+    "selectedId": "google",
+    "openInNewTab": false
+  },
+  "grid": {
+    "items": [],
+    "layouts": {}
+  }
+}

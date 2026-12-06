@@ -17,6 +17,13 @@ import {
   writeRequestSchema,
   type WorkspaceCommand,
 } from "./commands"
+import {
+  canonicalJson,
+  extractInlineDataUrlImage,
+  sha256Hex,
+  validateImageBlob,
+} from "@/lib/data/codec"
+import { encodeEnvelope, inspectEnvelope } from "@/lib/data/envelope"
 import { sanitizeState } from "@/lib/sanitize"
 
 export type WorkspaceView = { config: Config; revision: string | undefined }
@@ -53,10 +60,7 @@ export function configEntries(config: Config): Entries {
   return Object.fromEntries(
     Object.entries(documentKeys).map(([field, key]) => [
       key,
-      JSON.stringify({
-        state: config[field as keyof typeof documentKeys],
-        version: STORAGE_VERSION,
-      }),
+      encodeEnvelope(config[field as keyof typeof documentKeys]),
     ])
   )
 }
@@ -67,24 +71,13 @@ export function configFromEntries(
 ): Config {
   const value: Record<string, unknown> = { ...fallback }
   for (const [field, key] of Object.entries(documentKeys)) {
-    const raw = entries[key]
-    if (raw === undefined || raw === null) continue
-    let envelope: {
-      version?: unknown
-      minReadVersion?: unknown
-      state?: unknown
-    }
-    try {
-      envelope = JSON.parse(typeof raw === "string" ? raw : "")
-    } catch {
-      throw new DataError("VALIDATION", { key })
-    }
-    if (!envelope || typeof envelope !== "object")
+    const envelope = inspectEnvelope(entries[key])
+    if (envelope.status === "missing") continue
+    if (envelope.status === "invalid")
       throw new DataError("VALIDATION", { key })
     if (
-      envelope.version !== STORAGE_VERSION ||
-      (typeof envelope.minReadVersion === "number" &&
-        envelope.minReadVersion > STORAGE_VERSION)
+      envelope.status === "unsupported-version" ||
+      envelope.version !== STORAGE_VERSION
     )
       throw new DataError("UNSUPPORTED_VERSION", { key })
     value[field] = envelope.state
@@ -92,24 +85,6 @@ export function configFromEntries(
   const parsed = configSchema.safeParse(value)
   if (!parsed.success) throw new DataError("VALIDATION", parsed.error.issues)
   return parsed.data
-}
-
-async function digest(value: Uint8Array): Promise<string> {
-  const bytes = await crypto.subtle.digest("SHA-256", new Uint8Array(value))
-  return Array.from(new Uint8Array(bytes), (byte) =>
-    byte.toString(16).padStart(2, "0")
-  ).join("")
-}
-
-function validateImage(image?: Blob) {
-  if (
-    image &&
-    (!(image instanceof Blob) ||
-      !image.size ||
-      image.size > 50 * 1024 * 1024 ||
-      !["image/png", "image/jpeg", "image/webp"].includes(image.type))
-  )
-    throw new DataError("VALIDATION", { reason: "invalidImage" })
 }
 
 function assertRequest(input: unknown) {
@@ -128,16 +103,6 @@ function cloneInput<T>(value: T): T {
   } catch {
     throw new DataError("VALIDATION", { reason: "unserializableInput" })
   }
-}
-
-function canonicalJson(value: unknown): string {
-  return JSON.stringify(value, (_, item) =>
-    item && typeof item === "object" && !Array.isArray(item)
-      ? Object.fromEntries(
-          Object.entries(item).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-        )
-      : item
-  )
 }
 
 export class WorkspaceService {
@@ -212,24 +177,14 @@ export class WorkspaceService {
     const issues: WorkspaceReadIssue[] = []
     for (const section of sections) {
       const key = documentKeys[section]
-      const raw = entries[key]
-      let envelope:
-        | { state?: unknown; version?: unknown; minReadVersion?: unknown }
-        | undefined
-      if (typeof raw === "string") {
-        try {
-          envelope = JSON.parse(raw)
-        } catch {
-          /* Preserve original. */
-        }
-      }
-      const supported = !(
-        typeof envelope?.minReadVersion === "number" &&
-        envelope.minReadVersion > STORAGE_VERSION
+      const envelope = inspectEnvelope(entries[key], STORAGE_VERSION, {
+        strict: false,
+        legacyUnversioned: true,
+      })
+      const sanitized = sanitizeState(
+        key,
+        envelope.status === "ok" ? envelope.state : undefined
       )
-      const sanitized = supported
-        ? sanitizeState(key, envelope?.state)
-        : { ok: false as const }
       const candidate = sanitized.ok
         ? { ...this.defaults[section], ...sanitized.state }
         : this.defaults[section]
@@ -239,14 +194,15 @@ export class WorkspaceService {
       })
       revisions[section] = entries[documentRevisionKey(section)] as
         string | undefined
-      if (raw != null) {
+      if (envelope.status !== "missing") {
         if (!sanitized.ok || !parsed.success)
           issues.push({ section, reason: "unreadable" })
         else if (
-          envelope?.version !== STORAGE_VERSION ||
+          envelope.status !== "ok" ||
+          envelope.version !== STORAGE_VERSION ||
           !configSchema.shape[section].safeParse({
             ...this.defaults[section],
-            ...(envelope?.state as object),
+            ...(envelope.state as object),
           }).success
         )
           issues.push({ section, reason: "partial" })
@@ -270,12 +226,14 @@ export class WorkspaceService {
     if (id) {
       const asset = entries[id] as { value?: unknown } | undefined
       if (asset?.value instanceof Blob) image = asset.value
-      else if (
-        typeof asset?.value === "string" &&
-        asset.value.startsWith("data:image/")
-      )
-        image = decodeImage(asset.value)
-      else throw new DataError("MISSING_ASSET", { id })
+      else {
+        try {
+          image = extractInlineDataUrlImage(asset?.value)
+        } catch {
+          throw new DataError("VALIDATION", { reason: "invalidImage" })
+        }
+        if (!image) throw new DataError("MISSING_ASSET", { id })
+      }
       config.home.backgroundImage = null
     }
     return {
@@ -291,7 +249,8 @@ export class WorkspaceService {
   }): Promise<RestorePreview> {
     const parsed = configSchema.safeParse(cloneInput(candidate.config))
     if (!parsed.success) throw new DataError("VALIDATION", parsed.error.issues)
-    validateImage(candidate.image)
+    if (candidate.image && !validateImageBlob(candidate.image))
+      throw new DataError("VALIDATION", { reason: "invalidImage" })
     const current = await this.readSections(
       Object.keys(documentKeys) as WorkspaceSection[]
     )
@@ -332,11 +291,12 @@ export class WorkspaceService {
     if (!parsed.success) throw new DataError("VALIDATION", parsed.error.issues)
     const config = parsed.data
     // Validate and hash binary data outside IndexedDB's transaction lifetime.
-    validateImage(input.image)
+    if (input.image && !validateImageBlob(input.image))
+      throw new DataError("VALIDATION", { reason: "invalidImage" })
     const imageHash = input.image
-      ? await digest(new Uint8Array(await input.image.arrayBuffer()))
+      ? await sha256Hex(new Uint8Array(await input.image.arrayBuffer()))
       : null
-    const requestHash = await digest(
+    const requestHash = await sha256Hex(
       new TextEncoder().encode(
         canonicalJson({
           config,
@@ -387,7 +347,7 @@ export class WorkspaceService {
       command.type === "settings.patch"
         ? command.patch.backgroundImage
         : undefined
-    const hash = await digest(
+    const hash = await sha256Hex(
       new TextEncoder().encode(
         canonicalJson({
           command,
@@ -406,15 +366,11 @@ export class WorkspaceService {
         const rescue: Entries = {}
         for (const section of sections) {
           const key = documentKeys[section]
-          let envelope: { state?: unknown } | null = null
-          if (typeof entries[key] === "string") {
-            try {
-              envelope = JSON.parse(entries[key] as string)
-            } catch {
-              /* Preserve below. */
-            }
-          }
-          const sanitized = sanitizeState(key, envelope?.state)
+          const envelope = inspectEnvelope(entries[key], STORAGE_VERSION, {
+            legacyUnversioned: true,
+          })
+          const state = envelope.status === "ok" ? envelope.state : undefined
+          const sanitized = sanitizeState(key, state)
           const candidate = sanitized.ok
             ? { ...this.defaults[section], ...sanitized.state }
             : this.defaults[section]
@@ -427,7 +383,7 @@ export class WorkspaceService {
             entries[key] != null &&
             (!sanitized.ok ||
               !current.success ||
-              canonicalJson(envelope?.state) !== canonicalJson(current.data))
+              canonicalJson(state) !== canonicalJson(current.data))
           )
             rescue[`rescue:${key}`] = entries[key]
         }
@@ -446,16 +402,19 @@ export class WorkspaceService {
           baseline.home.backgroundImage
         ) {
           const id = baseline.home.backgroundImage
-          const rescued = entries["rescue:omt.home-settings"]
-          try {
-            if (
-              typeof rescued !== "string" ||
-              JSON.parse(rescued)?.state?.backgroundImage !== id
-            )
-              remove.push(id)
-          } catch {
-            /* Preserve assets referenced by unreadable rescue data. */
-          }
+          const rescued = inspectEnvelope(
+            entries["rescue:omt.home-settings"],
+            STORAGE_VERSION,
+            { strict: false, legacyUnversioned: true }
+          )
+          // 无法判定救援副本是否引用图片时，保留资源。
+          if (
+            rescued.status === "missing" ||
+            (rescued.status === "ok" &&
+              (rescued.state as { backgroundImage?: unknown } | null)
+                ?.backgroundImage !== id)
+          )
+            remove.push(id)
         }
         return {
           updates: {
@@ -568,17 +527,4 @@ const commandSections: Record<
   "garden.configure": ["garden"],
   "onboarding.set-seen": ["onboarding"],
   "garden.update-widget": ["garden", "grid"],
-}
-
-function decodeImage(value: string): Blob {
-  const match = /^data:([^;,]+);base64,(.*)$/s.exec(value)
-  if (!match) throw new DataError("VALIDATION", { reason: "invalidImage" })
-  try {
-    return new Blob(
-      [Uint8Array.from(atob(match[2]), (char) => char.charCodeAt(0))],
-      { type: match[1] }
-    )
-  } catch {
-    throw new DataError("VALIDATION", { reason: "invalidImage" })
-  }
 }

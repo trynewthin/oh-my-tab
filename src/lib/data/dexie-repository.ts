@@ -1,5 +1,6 @@
 import Dexie, { liveQuery, type Table } from "dexie"
 import type { Entries, EntryMutation, EntryRepository } from "./repository"
+import { sha256Hex } from "@/lib/data/codec"
 import { DataError } from "./errors"
 import { DATA_KEYS, REVISION_KEY } from "./keys"
 
@@ -7,10 +8,7 @@ export async function legacySourceHash(source: Entries) {
   const bytes = new TextEncoder().encode(
     JSON.stringify([REVISION_KEY, ...DATA_KEYS].map((key) => source[key]))
   )
-  return Array.from(
-    new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)),
-    (byte) => byte.toString(16).padStart(2, "0")
-  ).join("")
+  return sha256Hex(bytes)
 }
 
 type Entry = { key: string; value: unknown }

@@ -1,4 +1,9 @@
 import { i18n } from "@/i18n"
+import {
+  decodeBase64DataUrl,
+  extractInlineDataUrlImage,
+} from "@/lib/data/codec"
+import { DataError } from "@/lib/data/errors"
 import { readEntries, writeEntries } from "./storage-engine"
 
 export async function putAsset(blob: Blob): Promise<string> {
@@ -14,8 +19,12 @@ export async function getAsset(id: string): Promise<Blob> {
       ? record.value
       : undefined
   if (value instanceof Blob) return value
-  if (typeof value === "string" && value.startsWith("data:image/"))
-    return dataUrlToBlob(value)
+  try {
+    const image = extractInlineDataUrlImage(value)
+    if (image) return image
+  } catch (error) {
+    invalidImage(error)
+  }
   throw new Error(i18n.t("core.storage.missingAsset"))
 }
 export async function blobToDataUrl(blob: Blob): Promise<string> {
@@ -26,10 +35,15 @@ export async function blobToDataUrl(blob: Blob): Promise<string> {
   return `data:${blob.type};base64,${btoa(binary)}`
 }
 export function dataUrlToBlob(value: string): Blob {
-  const match = /^data:([^;,]+);base64,(.*)$/s.exec(value)
-  if (!match) throw new Error(i18n.t("core.storage.invalidImage"))
-  const binary = atob(match[2])
-  return new Blob([Uint8Array.from(binary, (char) => char.charCodeAt(0))], {
-    type: match[1],
-  })
+  try {
+    return decodeBase64DataUrl(value)
+  } catch (error) {
+    invalidImage(error)
+  }
+}
+
+function invalidImage(error: unknown): never {
+  if (error instanceof DataError)
+    throw new Error(i18n.t("core.storage.invalidImage"))
+  throw error
 }

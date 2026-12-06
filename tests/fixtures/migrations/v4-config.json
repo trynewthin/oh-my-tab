@@ -1,0 +1,102 @@
+{
+  "version": 4,
+  "home": {
+    "topComponent": "dot-matrix",
+    "content": "text",
+    "text": "SAVED HOME",
+    "pet": "cat",
+    "color": "#2288cc",
+    "backgroundType": "solid",
+    "quickBar": {
+      "left": [
+        {
+          "id": "saved-site",
+          "kind": "site",
+          "name": "Example",
+          "url": "https://example.com/"
+        }
+      ],
+      "center": {
+        "kind": "text",
+        "text": "SHORTCUTS"
+      },
+      "right": [
+        {
+          "id": "settings",
+          "kind": "system",
+          "action": "open-settings"
+        }
+      ]
+    },
+    "narrowGridColumns": 2,
+    "wideGridColumns": 4
+  },
+  "theme": {
+    "theme": "dark"
+  },
+  "garden": {
+    "points": 5,
+    "pointsUpdatedAt": 1700000000000,
+    "initialized": true,
+    "album": [
+      {
+        "species": "flowers",
+        "slot": 0,
+        "plantedAt": 1700000000000,
+        "name": "未命名植物",
+        "appearanceVersion": 2
+      }
+    ]
+  },
+  "search": {
+    "engines": [
+      {
+        "id": "google",
+        "name": "Google",
+        "url": "https://www.google.com/search?q={query}"
+      }
+    ],
+    "selectedId": "google",
+    "openInNewTab": true
+  },
+  "grid": {
+    "items": [
+      {
+        "kind": "countdown",
+        "id": "events-v4",
+        "name": "Dates",
+        "color": "#1166cc",
+        "size": "medium",
+        "events": [
+          {
+            "id": "first",
+            "title": "First",
+            "date": "2025-01-01"
+          },
+          {
+            "id": "second",
+            "title": "Second",
+            "date": "2025-02-01"
+          }
+        ]
+      },
+      {
+        "id": "search-v4",
+        "kind": "search-full"
+      }
+    ],
+    "layouts": {
+      "16": {
+        "events-v4": {
+          "x": 2,
+          "y": 3
+        },
+        "search-v4": {
+          "x": 4,
+          "y": 8
+        }
+      }
+    },
+    "mockDataVersion": 2
+  }
+}

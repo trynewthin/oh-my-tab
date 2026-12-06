@@ -355,9 +355,14 @@ function visit(node) {
 for (const file of files) if ((state.get(file) ?? 0) === 0) visit(file)
 cycles.sort()
 
-const domainRoots = ["config", "commands", "workspace", "repository"].map(
-  (name) => path.join(sourceDir, "lib/data", `${name}.ts`)
-)
+const domainRoots = [
+  "data/config",
+  "data/commands",
+  "data/workspace",
+  "data/repository",
+  "migrations/pipeline",
+  "migrations/steps/v1-to-v5",
+].map((name) => path.join(sourceDir, "lib", `${name}.ts`))
 const domainFiles = new Set()
 function visitDomain(file) {
   if (domainFiles.has(file)) return

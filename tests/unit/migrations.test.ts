@@ -6,7 +6,7 @@ import { CONFIG_VERSION, STORAGE_VERSION } from "@/lib/data-version"
 import { migrateStoredData } from "@/lib/migrations/storage"
 import { readMigrationReport } from "@/lib/migration-report"
 import { migrateConfig } from "@/lib/migrations/v2"
-import * as conversions from "@/lib/migrations/v2"
+import * as conversions from "@/lib/migrations/steps/v1-to-v5"
 import { validateConfig, importConfig } from "@/application/config-transfer"
 import { snapshot } from "../helpers/config-projection"
 import { rehydrateData } from "@/application/hydrate"
@@ -235,7 +235,7 @@ describe("committed local migrations", () => {
         }),
         "omt.tab-grid": saved({ items: [], layouts: { 40: {} } }, 1),
       })
-      const convert = vi.spyOn(conversions, "migrateHome")
+      const convert = vi.spyOn(conversions, "migrateHomeState")
       await rehydrateData()
       expect(convert).toHaveBeenCalledTimes(1)
       expect((await envelope("omt.home-settings")).state).toMatchObject({
@@ -257,7 +257,7 @@ describe("committed local migrations", () => {
   it("reads current data without calling historical converters", async () => {
     const config = validateConfig(JSON.parse(JSON.stringify(snapshot())))
     await importConfig(config, await storage.storageRevision())
-    const convert = vi.spyOn(conversions, "migrateHome")
+    const convert = vi.spyOn(conversions, "migrateHomeState")
     const before = await storage.readEntries([
       ...storage.DATA_KEYS,
       "omt.revision",

@@ -1,4 +1,6 @@
-import { sha256 } from "@/lib/backup-codec"
+import { canonicalJson as stableJson, sha256Hex } from "@/lib/data/codec"
+
+export { canonicalJson as stableJson } from "@/lib/data/codec"
 
 export const DEFAULT_SNAPSHOT_LIMIT = 5
 export function webdavSnapshotTime(snapshot: {
@@ -39,15 +41,6 @@ export function webdavSnapshotName(snapshot: {
 }
 export function validSnapshotLimit(value: unknown): value is number {
   return Number.isInteger(value) && Number(value) >= 1 && Number(value) <= 100
-}
-export function stableJson(value: unknown): string {
-  return JSON.stringify(value, (_, item) =>
-    item && typeof item === "object" && !Array.isArray(item)
-      ? Object.fromEntries(
-          Object.entries(item).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-        )
-      : item
-  )
 }
 export type ChangeSummary = {
   changed: number
@@ -104,9 +97,9 @@ export function compareBackupContent(
 }
 export async function contentHash(config: unknown, image?: Blob) {
   const imageHash = image
-    ? await sha256(new Uint8Array(await image.arrayBuffer()))
+    ? await sha256Hex(new Uint8Array(await image.arrayBuffer()))
     : null
-  return sha256(
+  return sha256Hex(
     new TextEncoder().encode(stableJson({ config, image: imageHash }))
   )
 }

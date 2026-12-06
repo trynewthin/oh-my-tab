@@ -1,0 +1,81 @@
+{
+  "version": 6,
+  "home": {
+    "topComponent": "dot-matrix",
+    "content": "text",
+    "text": "SAVED HOME",
+    "pet": "cat",
+    "color": "#2288cc",
+    "layoutMode": "traditional",
+    "quickBar": {
+      "left": [
+        {
+          "id": "saved-site",
+          "kind": "site",
+          "name": "Example",
+          "url": "https://example.com/"
+        }
+      ],
+      "center": {
+        "kind": "text",
+        "text": "SHORTCUTS"
+      },
+      "right": [
+        {
+          "id": "settings",
+          "kind": "system",
+          "action": "open-settings"
+        }
+      ]
+    },
+    "wideGridColumns": 4,
+    "narrowGridColumns": 2,
+    "gridScale": 1,
+    "backgroundType": "solid",
+    "backgroundImage": null,
+    "backgroundPalette": "gray",
+    "searchBoxStyle": "full",
+    "searchShortcuts": {
+      "controls": [],
+      "collapseBefore": 0
+    },
+    "folderStyle": "noise",
+    "tabTexture": "burning",
+    "tabEffectCoverage": 65,
+    "newTabsDynamicEffect": false,
+    "traditionalTopSpacing": "far",
+    "burningAmplitude": 1,
+    "transitionsEnabled": false
+  },
+  "theme": {
+    "theme": "system"
+  },
+  "search": {
+    "engines": [
+      {
+        "id": "google",
+        "name": "Google",
+        "url": "https://www.google.com/search?q={query}"
+      }
+    ],
+    "selectedId": "google",
+    "openInNewTab": false
+  },
+  "grid": {
+    "items": [],
+    "layouts": {},
+    "mockDataVersion": 0
+  },
+  "garden": {
+    "points": 6,
+    "pointsUpdatedAt": 1700000000000,
+    "initialized": true,
+    "album": []
+  },
+  "onboarding": {
+    "seen": true
+  },
+  "futureSection": {
+    "enabled": true
+  }
+}

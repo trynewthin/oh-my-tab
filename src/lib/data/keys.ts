@@ -14,6 +14,8 @@ export const DEVICE_KEYS = [
   "omt.locale",
 ] as const
 
+export const PERSIST_KEYS = [...DATA_KEYS, "omt.privacy", "omt.locale"] as const
+
 export const REVISION_KEY = "omt.revision"
 
 export const documentKeys = {

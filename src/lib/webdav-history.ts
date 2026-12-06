@@ -1,9 +1,15 @@
 import { i18n } from "@/i18n"
+import { DataError } from "@/lib/data/errors"
 import {
   validSnapshotLimit,
   validWebdavSnapshotName,
   type ChangeSummary,
 } from "@/lib/webdav-sync"
+export const REMOTE_INDEX_VERSION = 4
+export const SUPPORTED_LEGACY_REMOTE_INDEX_VERSIONS: readonly number[] = [
+  1, 2, 3,
+]
+
 const MAX_SNAPSHOTS = 10000
 const snapshotFile = /^oh-my-tab-snapshot-[a-f0-9-]{36}\.zip$/
 function invalidIndex(): never {
@@ -22,15 +28,26 @@ export type WebdavSnapshot = {
   change: ChangeSummary | null
 }
 export type RemoteIndex = {
-  version: 4
+  version: typeof REMOTE_INDEX_VERSION
   snapshotLimit: number
   snapshots: WebdavSnapshot[]
   garbage: string[]
 }
+
+export function assertSupportedRemoteIndexVersion(version: unknown) {
+  if (typeof version === "number" && version > REMOTE_INDEX_VERSION)
+    throw new DataError(
+      "UNSUPPORTED_VERSION",
+      { version },
+      i18n.t("core.storage.readOnly")
+    )
+}
+
 export function parseRemoteIndex(text: string): RemoteIndex {
   const value = JSON.parse(text)
+  assertSupportedRemoteIndexVersion(value?.version)
   if (
-    value?.version !== 4 ||
+    value?.version !== REMOTE_INDEX_VERSION ||
     !validSnapshotLimit(value.snapshotLimit) ||
     !Array.isArray(value.snapshots) ||
     value.snapshots.length > MAX_SNAPSHOTS ||

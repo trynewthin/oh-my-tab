@@ -1,6 +1,9 @@
 import { i18n } from "@/i18n"
 import {
+  assertSupportedRemoteIndexVersion,
   parseRemoteIndex,
+  REMOTE_INDEX_VERSION,
+  SUPPORTED_LEGACY_REMOTE_INDEX_VERSIONS,
   type RemoteIndex,
   type WebdavSnapshot,
 } from "@/lib/webdav-history"
@@ -28,8 +31,7 @@ type MigrationIO = {
 const INDEX = "oh-my-tab-sync.json"
 const MAX_INDEX_BYTES = 4 * 1024 * 1024
 
-// The remote index exists but its contents are unusable (unreadable or an
-// unrecognized version). Callers may offer a reset path instead of failing.
+// 无法解析的索引可重置，较新版本由独立错误保护。
 export class RemoteIndexError extends Error {
   constructor(message: string) {
     super(message)
@@ -65,11 +67,17 @@ async function migrate(io: MigrationIO): Promise<RemoteFile | null> {
     } catch {
       invalid()
     }
-    if (raw?.version === 4) return existing
-    if (![1, 2, 3].includes(raw?.version as number)) invalid()
+    assertSupportedRemoteIndexVersion(raw?.version)
+    if (raw?.version === REMOTE_INDEX_VERSION) return existing
+    if (
+      !SUPPORTED_LEGACY_REMOTE_INDEX_VERSIONS.includes(raw?.version as number)
+    )
+      invalid()
     requireEtag(existing)
     try {
-      index = parseRemoteIndex(JSON.stringify({ ...raw, version: 4 }))
+      index = parseRemoteIndex(
+        JSON.stringify({ ...raw, version: REMOTE_INDEX_VERSION })
+      )
     } catch {
       invalid()
     }
@@ -78,7 +86,7 @@ async function migrate(io: MigrationIO): Promise<RemoteFile | null> {
     if (!legacy) return null
     requireEtag(legacy)
     index = {
-      version: 4,
+      version: REMOTE_INDEX_VERSION,
       snapshotLimit: io.snapshotLimit,
       snapshots: [],
       garbage: [],

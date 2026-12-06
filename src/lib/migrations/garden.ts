@@ -1,5 +1,5 @@
 import type { GardenPlant, GridItem } from "@/lib/grid/types"
-import { plantSeed, settleGarden } from "@/lib/garden"
+import { plantSeed, settleGarden } from "@/lib/garden-state"
 import type { SharedGarden } from "@/lib/shared-garden"
 
 export function migrateGarden(items: GridItem[], now: number): SharedGarden {

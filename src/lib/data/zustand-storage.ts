@@ -1,6 +1,7 @@
 import { createJSONStorage, type StateStorage } from "zustand/middleware"
 import { STORAGE_VERSION } from "@/lib/data-version"
 import { sanitizeState } from "@/lib/sanitize"
+import { encodeEnvelope, inspectEnvelope } from "@/lib/data/envelope"
 import { readEntries, writeEntries } from "./storage-engine"
 
 const loaded = new Map<string, unknown>()
@@ -26,74 +27,29 @@ export function drainReadIssues(): ReadIssue[] {
   return issues
 }
 
-type TolerantRead =
-  { state: Record<string, unknown>; partial: boolean } | { error?: unknown }
-
-function tolerantEnvelope(name: string, envelope: unknown): TolerantRead {
-  if (!envelope || typeof envelope !== "object" || Array.isArray(envelope))
-    return {}
-  const { version, minReadVersion, state } = envelope as {
-    version?: unknown
-    minReadVersion?: unknown
-    state?: unknown
-  }
-  if (!Number.isInteger(version) || (version as number) < 0) return {}
-  // A writer that knows its data is unreadable below a reader version can
-  // say so explicitly; otherwise attempt a best-effort read.
-  if (
-    (version as number) > STORAGE_VERSION &&
-    Number.isInteger(minReadVersion) &&
-    (minReadVersion as number) > STORAGE_VERSION
-  )
-    return {}
-  const result = sanitizeState(name, state)
-  // Every read through this path is degraded by definition (the envelope is
-  // not the current version), so partial is unconditional.
-  return result.ok
-    ? { state: result.state, partial: true }
-    : { error: result.error }
-}
-
 export function readStoredValue(name: string, value: unknown): string | null {
-  if (value != null) {
-    let envelope: unknown = null
-    if (typeof value === "string")
-      try {
-        envelope = JSON.parse(value)
-      } catch {
-        envelope = undefined
-      }
-    if (
-      envelope === undefined ||
-      (envelope as { version?: unknown })?.version !== STORAGE_VERSION ||
-      (typeof (envelope as { minReadVersion?: unknown })?.minReadVersion ===
-        "number" &&
-        (envelope as { minReadVersion: number }).minReadVersion >
-          STORAGE_VERSION)
-    ) {
-      const tolerant = tolerantEnvelope(name, envelope)
-      if (!("state" in tolerant)) {
-        recordReadIssue({
-          key: name,
-          reason: "unreadable",
-          message:
-            tolerant.error instanceof Error
-              ? tolerant.error.message
-              : undefined,
-        })
-        // The store now holds defaults in memory; protect the unreadable
-        // record so a later write cannot clobber it.
-        protectedKeys.add(name)
-        loaded.set(name, value)
-        return null
-      }
-      if (tolerant.partial) recordReadIssue({ key: name, reason: "partial" })
-      loaded.set(name, value)
-      return JSON.stringify({
-        state: tolerant.state,
-        version: STORAGE_VERSION,
+  const envelope = inspectEnvelope(value, STORAGE_VERSION, { strict: false })
+  if (
+    envelope.status !== "missing" &&
+    (envelope.status !== "ok" || envelope.version !== STORAGE_VERSION)
+  ) {
+    const result = sanitizeState(
+      name,
+      envelope.status === "ok" ? envelope.state : undefined
+    )
+    loaded.set(name, value)
+    if (!result.ok) {
+      recordReadIssue({
+        key: name,
+        reason: "unreadable",
+        message:
+          result.error instanceof Error ? result.error.message : undefined,
       })
+      protectedKeys.add(name)
+      return null
     }
+    recordReadIssue({ key: name, reason: "partial" })
+    return encodeEnvelope(result.state)
   }
   protectedKeys.delete(name)
   loaded.set(name, value)

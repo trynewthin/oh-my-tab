@@ -11,8 +11,8 @@ export class DataError extends Error {
   readonly code: DataErrorCode
   readonly details: unknown
 
-  constructor(code: DataErrorCode, details?: unknown) {
-    super(code)
+  constructor(code: DataErrorCode, details?: unknown, message: string = code) {
+    super(message)
     this.name = "WorkspaceDataError"
     this.code = code
     this.details = details

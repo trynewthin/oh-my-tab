@@ -5,10 +5,13 @@ import {
 } from "@/lib/migrations/webdav-history"
 import {
   parseRemoteIndex,
+  REMOTE_INDEX_VERSION,
   type RemoteIndex,
   type WebdavSnapshot,
 } from "@/lib/webdav-history"
 export { parseRemoteIndex, type WebdavSnapshot } from "@/lib/webdav-history"
+import { ConfigMigrationError } from "@/lib/migrations/pipeline"
+import { DataError } from "@/lib/data/errors"
 import { encodeBackup } from "@/lib/backup-codec"
 import { i18n } from "@/i18n"
 import {
@@ -83,6 +86,7 @@ export type SyncPlan<S extends SyncSession = SyncSession> = {
 type SnapshotRead =
   | { status: "ok"; backup: Backup; hash: string }
   | { status: "legacy" }
+  | { status: "newer"; error: ConfigMigrationError | DataError }
   | { status: "corrupt" }
   | { status: "unreadable" }
 
@@ -103,14 +107,17 @@ async function readIndexedSnapshot(
   let contents
   try {
     contents = await readBackupContents(file.blob)
-  } catch {
+  } catch (error) {
+    if (
+      (error instanceof ConfigMigrationError || error instanceof DataError) &&
+      error.code === "UNSUPPORTED_VERSION"
+    )
+      return { status: "newer", error }
     return { status: "corrupt" }
   }
-  if (
-    (contents.sourceConfig as { version?: unknown } | null)?.version !==
-    CONFIG_VERSION
-  )
-    return { status: "legacy" }
+  // 未来版本已在配置迁移入口被拒绝。这里只识别仍可读取的旧版。
+  const sourceVersion = (contents.sourceConfig as { version: number }).version
+  if (sourceVersion < CONFIG_VERSION) return { status: "legacy" }
   const sourceHash = await contentHash(
     contents.sourceConfig,
     contents.backup.image
@@ -192,7 +199,8 @@ async function remoteState(
         try {
           parseRemoteIndex(await latest.blob.text())
           indexFile = latest
-        } catch {
+        } catch (error) {
+          if (error instanceof DataError) throw error
           indexFile = undefined
         }
       if (!indexFile)
@@ -222,7 +230,8 @@ async function remoteState(
   let index: RemoteIndex
   try {
     index = parseRemoteIndex(await indexFile.blob.text())
-  } catch {
+  } catch (error) {
+    if (error instanceof DataError) throw error
     return {
       index: null,
       indexEtag: indexFile.etag,
@@ -259,6 +268,7 @@ async function remoteState(
     // against an indeterminate remote.
     if (read.status === "unreadable")
       throw new Error(i18n.t("settings.webdav.networkFailed"))
+    if (read.status === "newer") throw read.error
     if (read.status === "legacy") legacy.push(snapshot.id)
     else corrupt.push(snapshot.id)
   }
@@ -387,7 +397,9 @@ function snapshotPriority(snapshot: MarkedSnapshot, verifiedId?: string) {
   return (damaged(snapshot) ? 0 : 2) + (snapshot.protected ? 1 : 0)
 }
 
-type SnapshotDamage = Pick<RemoteState, "corrupt" | "legacy">
+type SnapshotDamage = Pick<RemoteState, "corrupt" | "legacy"> & {
+  unsupported?: string[]
+}
 
 function markSnapshots(
   snapshots: WebdavSnapshot[],
@@ -395,9 +407,12 @@ function markSnapshots(
 ): MarkedSnapshot[] {
   const corrupt = new Set(current.corrupt)
   const legacy = new Set(current.legacy)
+  const unsupported = new Set(current.unsupported)
   return snapshots.map((snapshot) => {
     if (corrupt.has(snapshot.id)) return { ...snapshot, state: "corrupt" }
     if (legacy.has(snapshot.id)) return { ...snapshot, state: "legacy" }
+    if (unsupported.has(snapshot.id))
+      return { ...snapshot, state: "unsupported-version" }
     return snapshot
   })
 }
@@ -411,7 +426,7 @@ export function uniqueSnapshots(
     { first: MarkedSnapshot; winner: MarkedSnapshot }
   >()
   for (const snapshot of snapshots) {
-    if (snapshot.manual) continue
+    if (snapshot.manual || snapshot.state === "unsupported-version") continue
     const group = hashes.get(snapshot.hash)
     if (!group) hashes.set(snapshot.hash, { first: snapshot, winner: snapshot })
     else if (
@@ -424,7 +439,8 @@ export function uniqueSnapshots(
     }
   }
   return snapshots.flatMap((snapshot) => {
-    if (snapshot.manual) return [snapshot]
+    if (snapshot.manual || snapshot.state === "unsupported-version")
+      return [snapshot]
     const group = hashes.get(snapshot.hash)!
     return group.first === snapshot ? [group.winner] : []
   })
@@ -440,7 +456,8 @@ async function verifySnapshot(
   if (verified.has(snapshot.id)) return true
   if (
     current.corrupt.includes(snapshot.id) ||
-    current.legacy.includes(snapshot.id)
+    current.legacy.includes(snapshot.id) ||
+    current.unsupported?.includes(snapshot.id)
   )
     return false
   const read = await readIndexedSnapshot(backend, snapshot)
@@ -453,6 +470,11 @@ async function verifySnapshot(
       return false
     case "legacy":
       current.legacy.push(snapshot.id)
+      return false
+    case "newer":
+      if (!allowUnreadable) throw read.error
+      current.unsupported ??= []
+      current.unsupported.push(snapshot.id)
       return false
     case "unreadable":
       if (!allowUnreadable)
@@ -471,7 +493,7 @@ async function verifyDuplicateSurvivors(
 ) {
   const groups = new Map<string, MarkedSnapshot[]>()
   for (const snapshot of markSnapshots(snapshots, current)) {
-    if (snapshot.manual) continue
+    if (snapshot.manual || snapshot.state === "unsupported-version") continue
     const group = groups.get(snapshot.hash)
     if (group) group.push(snapshot)
     else groups.set(snapshot.hash, [snapshot])
@@ -533,7 +555,7 @@ function retainedIndex(
   const files = new Set(retained.map((snapshot) => snapshot.file))
   return {
     ...index,
-    version: 4,
+    version: REMOTE_INDEX_VERSION,
     snapshotLimit,
     // `state` is a read-time annotation, not history: never persist it, or a
     // repaired file would stay flagged corrupt forever.
@@ -550,6 +572,22 @@ function retainedIndex(
           .map((snapshot) => snapshot.file),
       ]),
     ],
+  }
+}
+
+// 去重和保留上限也可能淘汰尚未读取的历史条目。提交索引前确认这些文件可安全移除。
+async function assertRemovableSnapshots(
+  backend: SyncBackend,
+  previous: RemoteIndex | null,
+  next: RemoteIndex,
+  current: SnapshotDamage = { corrupt: [], legacy: [], unsupported: [] },
+  verified = new Set<string>()
+) {
+  if (!previous) return
+  const retained = new Set(next.snapshots.map((snapshot) => snapshot.file))
+  for (const snapshot of previous.snapshots) {
+    if (!retained.has(snapshot.file))
+      await verifySnapshot(backend, snapshot, current, verified)
   }
 }
 
@@ -601,7 +639,7 @@ async function coveredHistory(
   return hasCoverage(rechecked) ? rechecked : null
 }
 
-export type SnapshotStatus = "ok" | "legacy" | "corrupt"
+export type SnapshotStatus = "ok" | "legacy" | "corrupt" | "unsupported-version"
 export type MarkedSnapshot = WebdavSnapshot & { state?: SnapshotStatus }
 
 export type SyncHistory<S extends SyncSession = SyncSession> = {
@@ -658,11 +696,12 @@ async function readHistory<S extends SyncSession>(
   if (file)
     try {
       index = parseRemoteIndex(await file.blob.text())
-    } catch {
+    } catch (error) {
+      if (error instanceof DataError) throw error
       indexCorrupt = true
     }
   const entries = index?.snapshots ?? []
-  const damage: SnapshotDamage = { corrupt: [], legacy: [] }
+  const damage: SnapshotDamage = { corrupt: [], legacy: [], unsupported: [] }
   const verified = new Set<string>()
   const allowUnreadable = mode === "view"
   // 先确认当前头部，避免将历史副本提前到头部之前的损坏位置。
@@ -744,6 +783,7 @@ export async function renameSnapshot<S extends SyncSession>(
         : snapshot
     )
     const index = retainedIndex(current.index, snapshots)
+    await assertRemovableSnapshots(current.backend, current.index, index)
     await putIndex(current.backend, index, current.etag, true)
     const cleanupComplete = await cleanHistory(current.backend, index)
     return {
@@ -772,6 +812,7 @@ export async function applySnapshot<S extends SyncSession>(
     const revision = await workspaceRevision()
     if (!current.index) throw new Error(i18n.t("settings.webdav.conflict"))
     const contents = await readIndexedSnapshot(current.backend, target)
+    if (contents.status === "newer") throw contents.error
     if (contents.status !== "ok")
       throw new Error(i18n.t("settings.webdav.invalidHistory"))
     const backup = contents.backup
@@ -780,7 +821,7 @@ export async function applySnapshot<S extends SyncSession>(
     // Mirror remoteState: the baseline tracks the first readable snapshot,
     // not the index head, which may be a damaged entry.
     const latest = current.snapshots.find(
-      (snapshot) => snapshot.state !== "corrupt" && snapshot.state !== "legacy"
+      (snapshot) => !snapshot.state || snapshot.state === "ok"
     )
     const session = {
       ...current.session,
@@ -827,6 +868,7 @@ export async function deleteSnapshot<S extends SyncSession>(
         },
         remaining
       )
+      await assertRemovableSnapshots(current.backend, current.index, index)
       await putIndex(current.backend, index, current.etag, true)
       cleanupComplete = await cleanHistory(current.backend, index)
     }
@@ -868,13 +910,14 @@ export async function resetRemoteIndex<S extends SyncSession>(options: {
         return { reset: false }
       } catch (error) {
         if (
-          error instanceof Error &&
-          error.message === i18n.t("settings.webdav.conflict")
+          error instanceof DataError ||
+          (error instanceof Error &&
+            error.message === i18n.t("settings.webdav.conflict"))
         )
           throw error
       }
     const empty: RemoteIndex = {
-      version: 4,
+      version: REMOTE_INDEX_VERSION,
       snapshotLimit: current.session.snapshotLimit,
       snapshots: [],
       garbage: [],
@@ -930,8 +973,15 @@ export async function executeSync<S extends SyncSession>(
         localHash,
         verified
       )
-      await assertCurrent(plan)
       if (retained) {
+        await assertRemovableSnapshots(
+          backend,
+          current.index,
+          retained,
+          current,
+          verified
+        )
+        await assertCurrent(plan)
         return {
           session: plan.session,
           restored: false,
@@ -980,13 +1030,20 @@ export async function executeSync<S extends SyncSession>(
       await verifyDuplicateSurvivors(backend, all, current, verified)
       const index = retainedIndex(
         current.index ?? {
-          version: 4,
+          version: REMOTE_INDEX_VERSION,
           snapshotLimit: plan.session.snapshotLimit,
           snapshots: [],
           garbage: [],
         },
         markSnapshots(all, current),
         plan.session.snapshotLimit
+      )
+      await assertRemovableSnapshots(
+        backend,
+        current.index,
+        index,
+        current,
+        verified
       )
       await assertCurrent(plan)
       await backend.put(file, plan.localBlob, { ifNoneMatch: true })
@@ -1036,6 +1093,7 @@ export async function executeSync<S extends SyncSession>(
       localHash = current.hash!
       if (selected && selected.id !== current.id) {
         const contents = await readIndexedSnapshot(backend, selected)
+        if (contents.status === "newer") throw contents.error
         if (contents.status === "unreadable")
           throw new Error(i18n.t("settings.webdav.networkFailed"))
         if (contents.status !== "ok")
@@ -1060,6 +1118,13 @@ export async function executeSync<S extends SyncSession>(
           current.index!,
           markSnapshots(snapshots, current)
         )
+        await assertRemovableSnapshots(
+          backend,
+          current.index,
+          index,
+          current,
+          verified
+        )
         await assertCurrent(plan)
         await putIndex(backend, index, current.indexEtag, true)
         cleanupComplete = await cleanHistory(backend, index)
@@ -1078,6 +1143,13 @@ export async function executeSync<S extends SyncSession>(
       const retained = retainedIndex(
         current.index,
         markSnapshots(current.index.snapshots, current)
+      )
+      await assertRemovableSnapshots(
+        backend,
+        current.index,
+        retained,
+        current,
+        verified
       )
       await assertCurrent(plan)
       cleanupComplete = await settleHistory(

@@ -233,8 +233,6 @@ export default {
     topBarTitle: "Top bar",
     gridTitle: "Grid",
     appearance: "Home appearance",
-    componentRadius: "Home component corner radius",
-    resetComponentRadius: "Reset home component corner radius",
     gridScale: "Grid scale",
     gridScaleHint:
       "Defaults to 100%. Shrink or enlarge the grid; it does not auto-fit the screen.",

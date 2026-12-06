@@ -113,21 +113,24 @@ test("personalization persists theme color and home settings filter unsupported 
     .getByRole("group", { name: "个性化", exact: true })
     .getByRole("button", { name: "全局样式", exact: true })
     .click()
-  const componentRadius = dialog.getByRole("slider", {
-    name: "主页组件圆角",
-    exact: true,
-  })
   const background = dialog.getByRole("group", {
     name: "当前背景",
     exact: true,
   })
-  await expect(componentRadius).toHaveCount(0)
   await expect(background).toHaveCount(0)
   await dialog.getByRole("button", { name: "选择主题色", exact: true }).click()
   await page.getByLabel("主题色", { exact: true }).fill("#a855f7")
   await page.keyboard.press("Escape")
+  await openStripTabSettings(dialog)
+  const tabRadius = dialog.getByRole("tablist", { name: "圆角", exact: true })
+  await expect(
+    tabRadius.getByRole("tab", { name: "中", exact: true })
+  ).toHaveAttribute("aria-selected", "true")
+  await tabRadius.getByRole("tab", { name: "大", exact: true }).click()
   await dialog.getByRole("button", { name: "主页", exact: true }).click()
-  await expect(componentRadius).toBeVisible()
+  await expect(
+    dialog.getByRole("slider", { name: "主页组件圆角", exact: true })
+  ).toHaveCount(0)
   await background.getByRole("button", { name: "纯色", exact: true }).click()
   await expect(
     dialog.getByRole("group", { name: "背景色", exact: true })
@@ -138,13 +141,25 @@ test("personalization persists theme color and home settings filter unsupported 
   await expect(dialog.getByLabel("显示字符")).toHaveValue("HELLO 2026")
   await expect
     .poll(async () => {
-      const state = await readStoredState<{ color: string; text: string }>(
-        page,
-        "omt.home-settings"
-      )
-      return { color: state.color, text: state.text }
+      const state = await readStoredState<{
+        color: string
+        text: string
+        folderRadius: number
+        tabAppearance: { radius: number }
+      }>(page, "omt.home-settings")
+      return {
+        color: state.color,
+        text: state.text,
+        folderRadius: state.folderRadius,
+        tabRadius: state.tabAppearance.radius,
+      }
     })
-    .toEqual({ color: "#a855f7", text: "HELLO 2026" })
+    .toEqual({
+      color: "#a855f7",
+      text: "HELLO 2026",
+      folderRadius: 24,
+      tabRadius: 24,
+    })
   await page.reload()
   await expect(
     page.getByRole("img", { name: "HELLO 2026", exact: true })

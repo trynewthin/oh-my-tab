@@ -160,13 +160,12 @@ export function patchUnifiedTabAppearance(
   }
 }
 
-/** 原子重置条形与方形标签的全部样式与纹理，保留共享组件圆角。 */
-export function resetAllTabStyles(state: TabAppearances) {
-  const radius = state.tabAppearance.radius
+/** 原子重置条形与方形标签的全部样式、圆角与纹理。 */
+export function resetAllTabStyles() {
   return {
-    tabAppearance: { ...DEFAULT_TAB_APPEARANCE, radius },
-    folderRadius: radius,
-    squareTabAppearance: { ...DEFAULT_SQUARE_TAB_APPEARANCE, radius },
+    tabAppearance: { ...DEFAULT_TAB_APPEARANCE },
+    folderRadius: DEFAULT_TAB_APPEARANCE.radius,
+    squareTabAppearance: { ...DEFAULT_SQUARE_TAB_APPEARANCE },
     tabTexture: DEFAULT_TAB_TEXTURE,
     squareTabTexture: DEFAULT_TAB_TEXTURE,
     tabEffectCoverage: DEFAULT_TAB_EFFECT_COVERAGE,

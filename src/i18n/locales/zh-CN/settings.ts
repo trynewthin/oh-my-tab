@@ -218,8 +218,6 @@ export default {
     topBarTitle: "顶栏",
     gridTitle: "网格",
     appearance: "主页外观",
-    componentRadius: "主页组件圆角",
-    resetComponentRadius: "重置主页组件圆角",
     gridScale: "网格缩放",
     gridScaleHint: "默认 100%。可以缩小或放大，不会自动适配屏幕。",
     gridWideColumns: "宽屏列数",

@@ -23,8 +23,11 @@ import {
   tabIconShape,
   tabIconShapePatch,
   tabIconShapes,
+  tabRadiusLevel,
+  tabRadiusValue,
   tabShadowLevel,
 } from "@/lib/tab-appearance-tiers"
+import { tileAppearanceLevels } from "@/lib/tile-appearance"
 import { flushStorage } from "@/lib/storage"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
 
@@ -42,6 +45,7 @@ describe("tab appearance tiers", () => {
     expect(
       tabCoverageLevel(DEFAULT_TAB_EFFECT_COVERAGE, DEFAULT_TAB_EFFECT_COVERAGE)
     ).toBe("medium")
+    expect(tabRadiusLevel(DEFAULT_TAB_APPEARANCE.radius)).toBe("medium")
     expect(
       tabShadowLevel(DEFAULT_TAB_APPEARANCE, DEFAULT_SQUARE_TAB_APPEARANCE)
     ).toBe("none")
@@ -114,6 +118,14 @@ describe("tab appearance tiers", () => {
     expect(tabCoverageLevel(40, 40)).toBe("small")
     expect(tabCoverageLevel(65, 65)).toBe("medium")
     expect(tabCoverageLevel(90, 90)).toBe("large")
+
+    expect(tabRadiusValue("none")).toBe(0)
+    expect(tabRadiusValue("small")).toBe(10)
+    expect(tabRadiusValue("medium")).toBe(16)
+    expect(tabRadiusValue("large")).toBe(24)
+    for (const level of tileAppearanceLevels) {
+      expect(tabRadiusLevel(tabRadiusValue(level))).toBe(level)
+    }
   })
 
   it("returns null safely for non-tier legacy custom v5 values and diverged strip/square pairs", () => {
@@ -136,6 +148,7 @@ describe("tab appearance tiers", () => {
 
     expect(tabDensityLevel(customStrip, customSquare)).toBeNull()
     expect(tabIconShape(customStrip, customSquare)).toBeNull()
+    expect(tabRadiusLevel(28)).toBeNull()
     expect(tabShadowLevel(customStrip, customSquare)).toBeNull()
     expect(tabCoverageLevel(43, 43)).toBeNull()
     expect(tabCoverageLevel(40, 90)).toBeNull()
@@ -157,7 +170,7 @@ describe("tab appearance tiers", () => {
     expect(customSquare).toEqual(beforeSquare)
   })
 
-  it("applies unified tier updates and resets all tab styles atomically while preserving shared radius", async () => {
+  it("applies unified tier updates and resets all tab styles including shared radius atomically", async () => {
     await workspace.initialize()
     const store = useHomeSettingsStore
     await store.projection.rehydrate()
@@ -208,9 +221,9 @@ describe("tab appearance tiers", () => {
       expect(seen).toHaveLength(5)
       const defaults = defaultHomeSettings()
       expect(seen[4]).toMatchObject({
-        folderRadius: 28,
-        tabAppearance: { ...DEFAULT_TAB_APPEARANCE, radius: 28 },
-        squareTabAppearance: { ...DEFAULT_SQUARE_TAB_APPEARANCE, radius: 28 },
+        folderRadius: DEFAULT_TAB_APPEARANCE.radius,
+        tabAppearance: DEFAULT_TAB_APPEARANCE,
+        squareTabAppearance: DEFAULT_SQUARE_TAB_APPEARANCE,
         tabTexture: defaults.tabTexture,
         squareTabTexture: defaults.squareTabTexture,
         tabEffectCoverage: defaults.tabEffectCoverage,

@@ -124,7 +124,7 @@ test("personalization persists theme color and home settings filter unsupported 
   await openStripTabSettings(dialog)
   const tabRadius = dialog.getByRole("tablist", { name: "圆角", exact: true })
   await expect(
-    tabRadius.getByRole("tab", { name: "中", exact: true })
+    tabRadius.getByRole("tab", { name: "小", exact: true })
   ).toHaveAttribute("aria-selected", "true")
   await tabRadius.getByRole("tab", { name: "大", exact: true }).click()
   await dialog.getByRole("button", { name: "主页", exact: true }).click()
@@ -157,8 +157,8 @@ test("personalization persists theme color and home settings filter unsupported 
     .toEqual({
       color: "#a855f7",
       text: "HELLO 2026",
-      folderRadius: 24,
-      tabRadius: 24,
+      folderRadius: 48,
+      tabRadius: 48,
     })
   await page.reload()
   await expect(
@@ -436,4 +436,36 @@ test("bookmark entrance settles into its saved static background", async ({
   expect(still.some((value) => value !== "transparent")).toBe(true)
   await page.clock.runFor(1000)
   expect(await pixels()).toEqual(still)
+})
+
+test("sidebar active indicator stays aligned with active route on dialog reopen", async ({
+  page,
+}) => {
+  await page.goto("/")
+  await page.getByRole("button", { name: "打开设置", exact: true }).click()
+  const dialog = page.getByRole("dialog", { name: "设置", exact: true })
+  await dialog.getByRole("button", { name: "材质", exact: true }).click()
+
+  await dialog.getByRole("button", { name: "关闭", exact: true }).click()
+  await expect(dialog).not.toBeVisible()
+
+  await page.getByRole("button", { name: "打开设置", exact: true }).click()
+  await expect(dialog).toBeVisible()
+  // Wait for the dialog zoom-in open animation to settle.
+  await page.waitForTimeout(350)
+
+  const nav = dialog.locator("aside nav")
+  const [indicator, current] = await Promise.all([
+    nav
+      .locator("[data-active-indicator]")
+      .evaluate((el) => el.getBoundingClientRect().toJSON()),
+    nav
+      .locator('[aria-current="page"]')
+      .evaluate((el) => el.getBoundingClientRect().toJSON()),
+  ])
+
+  expect(Math.abs(indicator.top - current.top)).toBeLessThanOrEqual(1)
+  expect(Math.abs(indicator.left - current.left)).toBeLessThanOrEqual(1)
+  expect(Math.abs(indicator.width - current.width)).toBeLessThanOrEqual(1)
+  expect(Math.abs(indicator.height - current.height)).toBeLessThanOrEqual(1)
 })

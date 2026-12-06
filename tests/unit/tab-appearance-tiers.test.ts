@@ -45,7 +45,7 @@ describe("tab appearance tiers", () => {
     expect(
       tabCoverageLevel(DEFAULT_TAB_EFFECT_COVERAGE, DEFAULT_TAB_EFFECT_COVERAGE)
     ).toBe("medium")
-    expect(tabRadiusLevel(DEFAULT_TAB_APPEARANCE.radius)).toBe("medium")
+    expect(tabRadiusLevel(DEFAULT_TAB_APPEARANCE.radius)).toBe("small")
     expect(
       tabShadowLevel(DEFAULT_TAB_APPEARANCE, DEFAULT_SQUARE_TAB_APPEARANCE)
     ).toBe("none")
@@ -120,9 +120,9 @@ describe("tab appearance tiers", () => {
     expect(tabCoverageLevel(90, 90)).toBe("large")
 
     expect(tabRadiusValue("none")).toBe(0)
-    expect(tabRadiusValue("small")).toBe(10)
-    expect(tabRadiusValue("medium")).toBe(16)
-    expect(tabRadiusValue("large")).toBe(24)
+    expect(tabRadiusValue("small")).toBe(16)
+    expect(tabRadiusValue("medium")).toBe(32)
+    expect(tabRadiusValue("large")).toBe(48)
     for (const level of tileAppearanceLevels) {
       expect(tabRadiusLevel(tabRadiusValue(level))).toBe(level)
     }

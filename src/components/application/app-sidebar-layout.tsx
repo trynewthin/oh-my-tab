@@ -175,6 +175,43 @@ function NavigationEntry<RouteId extends string>({
   )
 }
 
+function measureRelativeTo(el: HTMLElement, ancestor: HTMLElement) {
+  let top = 0
+  let left = 0
+  let node: HTMLElement | null = el
+  while (node && node !== ancestor) {
+    top += node.offsetTop
+    left += node.offsetLeft
+    const parent: Element | null = node.offsetParent
+    if (!(parent instanceof HTMLElement)) return null
+    if (parent !== ancestor) {
+      top += parent.clientTop - parent.scrollTop
+      left += parent.clientLeft - parent.scrollLeft
+    }
+    node = parent
+  }
+  if (node !== ancestor) return null
+  return {
+    top,
+    left,
+    width: el.offsetWidth,
+    height: el.offsetHeight,
+  }
+}
+
+function navigationLayoutKey<RouteId extends string>(
+  groups: ApplicationNavigationGroup<RouteId>[]
+): string {
+  const itemKey = (item: ApplicationNavigationItem<RouteId>): string =>
+    `${item.id}:${item.label}${item.children?.length ? `(${item.children.map(itemKey).join(",")})` : ""}`
+  return groups
+    .map(
+      (group) =>
+        `${group.id}:${group.label ?? ""}[${group.items.map(itemKey).join(",")}]`
+    )
+    .join("|")
+}
+
 function ApplicationNavigation<RouteId extends string>({
   groups,
   activeRoute,
@@ -191,6 +228,7 @@ function ApplicationNavigation<RouteId extends string>({
   surface?: NavigationSurface
 }) {
   const navRef = useRef<HTMLElement>(null)
+  const layoutKey = navigationLayoutKey(groups)
   const [indicator, setIndicator] = useState<{
     top: number
     left: number
@@ -203,43 +241,49 @@ function ApplicationNavigation<RouteId extends string>({
   useLayoutEffect(() => {
     const nav = navRef.current
     if (!nav) return
+    // 用未受祖先 transform（如 Dialog zoom-in / Popover 缩放动画）影响的布局坐标定位指示条。
     const update = (animate: boolean) => {
       const current = nav.querySelector<HTMLElement>('[aria-current="page"]')
-      if (!current) {
+      const next = current ? measureRelativeTo(current, nav) : null
+      if (!next) {
         setIndicator((prev) =>
           prev.visible ? { ...prev, visible: false } : prev
         )
         return
       }
-      const navRect = nav.getBoundingClientRect()
-      const itemRect = current.getBoundingClientRect()
-      const next = {
-        top: itemRect.top - navRect.top,
-        left: itemRect.left - navRect.left,
-        width: itemRect.width,
-        height: itemRect.height,
-        visible: true,
-      }
-      setIndicator((prev) => ({
-        ...next,
-        ready: animate ? prev.visible || prev.ready : false,
-      }))
+      setIndicator((prev) => {
+        const ready = animate ? prev.visible || prev.ready : false
+        if (
+          prev.visible &&
+          prev.top === next.top &&
+          prev.left === next.left &&
+          prev.width === next.width &&
+          prev.height === next.height &&
+          prev.ready === ready
+        ) {
+          return prev
+        }
+        return { ...next, visible: true, ready }
+      })
     }
     update(true)
     const observer = new ResizeObserver(() => update(false))
     observer.observe(nav)
+    const current = nav.querySelector<HTMLElement>('[aria-current="page"]')
+    if (current) observer.observe(current)
     return () => observer.disconnect()
-  }, [activeRoute, groups])
+  }, [activeRoute, layoutKey])
 
   return (
     <nav
       ref={navRef}
       aria-label={ariaLabel}
-      className={`relative ${surface === "menu" ? "space-y-3" : "space-y-4"}`}
+      className={`relative flex flex-col ${surface === "menu" ? "gap-3" : "gap-4"}`}
       style={{ "--application-accent": accentColor } as CSSProperties}
     >
       <div
         aria-hidden="true"
+        data-active-indicator
         className={cn(
           "pointer-events-none absolute top-0 left-0 z-0",
           surface === "sidebar"

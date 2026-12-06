@@ -95,9 +95,9 @@ const coverageValues: Record<TabCoverageLevel, number> = {
 
 const radiusValues: Record<TileAppearanceLevel, number> = {
   none: 0,
-  small: 10,
-  medium: DEFAULT_TAB_APPEARANCE.radius,
-  large: 24,
+  small: DEFAULT_TAB_APPEARANCE.radius,
+  medium: 32,
+  large: 48,
 }
 
 export function tabDisplayMode(

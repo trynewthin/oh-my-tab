@@ -1,14 +1,27 @@
+import {
+  isDocumentHidden,
+  reducedMotionQuery,
+  subscribeVisibilityMotion,
+} from "@/lib/environment/visibility-motion"
+
+export type BurningFrameScope = "home" | "settings" | "preview"
+
+export function resolveBurningFrameScope(element?: Element): BurningFrameScope {
+  return element?.closest('[data-surface="home"]') ? "home" : "settings"
+}
+
 type FrameListener = (time: number | undefined) => void
 type FrameSubscription = {
   paint: FrameListener
   prepare?: () => void
   smooth: boolean
-  home: boolean
+  scope: BurningFrameScope
   lastPaint: number
 }
 const listeners = new Set<FrameSubscription>()
 let homePaused = false
 let motion: MediaQueryList | null = null
+let stopEnvironment: (() => void) | undefined
 let lastActivity = 0
 const activityEvents = [
   "pointermove",
@@ -32,10 +45,10 @@ function cancelFrame() {
   animationFrame = undefined
 }
 function canAnimate(listener: FrameSubscription) {
-  return !homePaused || !listener.home
+  return !homePaused || listener.scope !== "home"
 }
 function scheduleFrame() {
-  if (document.hidden || motion?.matches) return
+  if (isDocumentHidden() || motion?.matches) return
   let mode: "smooth" | "regular" | "idle" = "idle"
   for (const listener of listeners) {
     if (!canAnimate(listener)) continue
@@ -74,13 +87,13 @@ function paintFrame(time: number | undefined) {
 function tick() {
   timer = undefined
   animationFrame = undefined
-  if (!listeners.size || document.hidden || motion?.matches) return
+  if (!listeners.size || isDocumentHidden() || motion?.matches) return
   paintFrame(performance.now() / 1000)
   scheduleFrame()
 }
 function updateMotion() {
   cancelFrame()
-  if (document.hidden) return
+  if (isDocumentHidden()) return
   if (motion?.matches) paintFrame(undefined)
   else tick()
 }
@@ -89,29 +102,32 @@ export function setHomeBurningFramesPaused(paused: boolean) {
   if (paused === homePaused) return
   homePaused = paused
   if (!listeners.size) return
-  if (!paused && motion?.matches && !document.hidden) paintFrame(undefined)
+  if (!paused && motion?.matches && !isDocumentHidden()) paintFrame(undefined)
   scheduleFrame()
 }
 
 export function subscribeBurningFrame(
   paint: FrameListener,
   prepare?: () => void,
-  options: { smooth?: boolean; element?: Element } = {}
+  options: {
+    smooth?: boolean
+    element?: Element
+    scope?: BurningFrameScope
+  } = {}
 ) {
   if (!listeners.size) {
     recordActivity()
     activityEvents.forEach((event) =>
       window.addEventListener(event, recordActivity, { passive: true })
     )
-    motion = window.matchMedia("(prefers-reduced-motion: reduce)")
-    motion.addEventListener("change", updateMotion)
-    document.addEventListener("visibilitychange", updateMotion)
+    motion = reducedMotionQuery()
+    stopEnvironment = subscribeVisibilityMotion(updateMotion, motion)
   }
   const listener: FrameSubscription = {
     paint,
     prepare,
     smooth: options.smooth ?? false,
-    home: Boolean(options.element?.closest('[data-surface="home"]')),
+    scope: options.scope ?? resolveBurningFrameScope(options.element),
     lastPaint: performance.now(),
   }
   listeners.add(listener)
@@ -129,8 +145,8 @@ export function subscribeBurningFrame(
         window.removeEventListener(event, recordActivity)
       )
       cancelFrame()
-      motion?.removeEventListener("change", updateMotion)
-      document.removeEventListener("visibilitychange", updateMotion)
+      stopEnvironment?.()
+      stopEnvironment = undefined
       motion = null
     } else scheduleFrame()
   }

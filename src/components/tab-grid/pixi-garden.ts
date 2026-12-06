@@ -1,5 +1,9 @@
 import { acquirePixiRenderer, presentPixi } from "@/lib/pixi/shared-renderer"
-import { subscribeBurningFrame } from "@/components/effects/burning-clock"
+import {
+  resolveBurningFrameScope,
+  subscribeBurningFrame,
+  type BurningFrameScope,
+} from "@/components/effects/burning-clock"
 import type { Container, Texture } from "pixi.js"
 
 const ANIMATED =
@@ -28,7 +32,11 @@ function wave(
   return alternate && Math.floor(position) % 2 ? 1 - phase : phase
 }
 
-export function mountPixiGarden(svg: SVGSVGElement, animated = true) {
+export function mountPixiGarden(
+  svg: SVGSVGElement,
+  animated = true,
+  scope?: BurningFrameScope
+) {
   const canvas = document.createElement("canvas")
   canvas.dataset.pixiGarden = ""
   canvas.setAttribute("aria-hidden", "true")
@@ -207,7 +215,7 @@ export function mountPixiGarden(svg: SVGSVGElement, animated = true) {
           unsubscribe = undefined
         } else if (animated && animations.length) {
           unsubscribe ??= subscribeBurningFrame(render, undefined, {
-            element: svg,
+            scope: scope ?? resolveBurningFrameScope(svg),
             smooth: true,
           })
         } else {

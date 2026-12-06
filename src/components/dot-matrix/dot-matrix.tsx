@@ -1,3 +1,7 @@
+import {
+  isDocumentHidden,
+  reducedMotionQuery,
+} from "@/lib/environment/visibility-motion"
 import PixiMatrix from "./pixi-matrix"
 import { useMatrixRendererStore } from "@/stores/matrix-renderer-store"
 import { fitBitmap, textBitmap } from "./bitmap-font"
@@ -38,10 +42,10 @@ function MatrixContent({
   useEffect(() => {
     if (preview && content !== "time") return
     if (content === "text" && (textPixels[0]?.length ?? 0) <= columns) return
-    const motion = window.matchMedia("(prefers-reduced-motion: reduce)")
+    const motion = reducedMotionQuery()
     const timer = window.setInterval(
       () => {
-        if (document.hidden) return
+        if (isDocumentHidden()) return
         if (content === "time") setClock(new Date())
         else if (!motion.matches) setFrame((value) => value + 1)
       },

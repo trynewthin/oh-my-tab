@@ -1,3 +1,7 @@
+import {
+  isDocumentHidden,
+  subscribeVisibility,
+} from "@/lib/environment/visibility-motion"
 import { useEffect, useRef } from "react"
 import type { Bitmap } from "./bitmap-font"
 import { CELL_SIZE, CELL_GAP } from "./responsive-layout"
@@ -79,7 +83,7 @@ export default function PixiMatrix(props: Props) {
         columns: 0,
         rows: 0,
         draw: () => {
-          if (document.hidden) return
+          if (isDocumentHidden()) return
           const { pixels, color, ocean } = latest.current
           const columns = pixels[0]?.length ?? 0
           const rows = pixels.length
@@ -152,7 +156,7 @@ export default function PixiMatrix(props: Props) {
         attributes: true,
         attributeFilter: ["class", "style"],
       })
-      document.addEventListener("visibilitychange", state.draw)
+      const stopVisibility = subscribeVisibility(state.draw)
       const lost = (event: Event) => {
         event.preventDefault()
         latest.current.onFailure()
@@ -160,7 +164,7 @@ export default function PixiMatrix(props: Props) {
       renderer.canvas.addEventListener("webglcontextlost", lost)
       dispose = () => {
         theme.disconnect()
-        document.removeEventListener("visibilitychange", state.draw)
+        stopVisibility()
         renderer.canvas.removeEventListener("webglcontextlost", lost)
         scene.current = null
         stage.destroy({ children: true })

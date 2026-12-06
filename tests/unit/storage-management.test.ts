@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { defaultConfig } from "@/lib/data/config"
 import { configEntries } from "@/lib/data/workspace"
-import { createCatalogComponent } from "@/lib/grid/factory"
+import { createCatalogComponent } from "@/application/grid-catalog"
 import { allEntries, clearEntries, writeEntries } from "@/lib/storage"
 let entries: Record<string, unknown> = {}
 const saved = (state: unknown) => JSON.stringify({ state, version: 5 })

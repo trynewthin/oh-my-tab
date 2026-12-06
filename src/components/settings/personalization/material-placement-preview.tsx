@@ -90,6 +90,7 @@ export default function MaterialPlacementPreview({
   )
   const controlGlass = glassControl && (
     <MaterialSurface
+      scope="preview"
       material={materials["liquid-glass"]}
       color={color}
       textureId="settings-material-preview-toolbar"
@@ -120,6 +121,7 @@ export default function MaterialPlacementPreview({
     }
     return (
       <MaterialSurface
+        scope="preview"
         key={value}
         color={color}
         textureId={`settings-material-preview-${placement}`}

@@ -36,6 +36,16 @@ function migrationReason(error: unknown): string {
   return error instanceof Error ? error.message : "unreadable"
 }
 
+export class StoredMigrationError extends Error {
+  readonly stage: string
+
+  constructor(stage: string, cause: unknown) {
+    const detail = cause instanceof Error ? cause.message : String(cause)
+    super(`[migration: ${stage}] ${detail}`, { cause })
+    this.stage = stage
+  }
+}
+
 export async function migrateStoredData() {
   await navigator.locks.request("omt-migrations", async () => {
     let stage = "readEntries"
@@ -237,8 +247,7 @@ export async function migrateStoredData() {
           [MARKER]: current[MARKER],
         })
     } catch (cause) {
-      const detail = cause instanceof Error ? cause.message : String(cause)
-      throw new Error(`[migration: ${stage}] ${detail}`, { cause })
+      throw new StoredMigrationError(stage, cause)
     }
   })
 }

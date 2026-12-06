@@ -1,4 +1,3 @@
-import { storageMessage } from "@/lib/storage-messages"
 import {
   decodeBase64DataUrl,
   extractInlineDataUrlImage,
@@ -19,13 +18,9 @@ export async function getAsset(id: string): Promise<Blob> {
       ? record.value
       : undefined
   if (value instanceof Blob) return value
-  try {
-    const image = extractInlineDataUrlImage(value)
-    if (image) return image
-  } catch (error) {
-    invalidImage(error)
-  }
-  throw new Error(storageMessage("missingAsset"))
+  const image = extractInlineDataUrlImage(value)
+  if (image) return image
+  throw new DataError("MISSING_ASSET", { id })
 }
 export async function blobToDataUrl(blob: Blob): Promise<string> {
   const bytes = new Uint8Array(await blob.arrayBuffer())
@@ -34,16 +29,4 @@ export async function blobToDataUrl(blob: Blob): Promise<string> {
     binary += String.fromCharCode(...bytes.subarray(i, i + 8192))
   return `data:${blob.type};base64,${btoa(binary)}`
 }
-export function dataUrlToBlob(value: string): Blob {
-  try {
-    return decodeBase64DataUrl(value)
-  } catch (error) {
-    invalidImage(error)
-  }
-}
-
-function invalidImage(error: unknown): never {
-  if (error instanceof DataError)
-    throw new Error(storageMessage("invalidImage"))
-  throw error
-}
+export const dataUrlToBlob = decodeBase64DataUrl

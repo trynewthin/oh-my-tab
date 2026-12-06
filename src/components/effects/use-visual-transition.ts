@@ -1,4 +1,8 @@
 import {
+  prefersReducedMotion,
+  subscribeReducedMotion,
+} from "@/lib/environment/visibility-motion"
+import {
   useEffect,
   useEffectEvent,
   useRef,
@@ -13,11 +17,6 @@ const profiles = {
   surface: { duration: 1.2, ease: "sine.inOut" },
   overlay: { duration: 0.24, ease: "power2.out" },
 }
-function subscribeMotion(listener: () => void) {
-  const media = window.matchMedia("(prefers-reduced-motion: reduce)")
-  media.addEventListener("change", listener)
-  return () => media.removeEventListener("change", listener)
-}
 export function useVisualTransition(
   visible: boolean,
   options: {
@@ -29,8 +28,8 @@ export function useVisualTransition(
 ) {
   const enabled = useHomeSettingsStore((state) => state.transitionsEnabled)
   const reduced = useSyncExternalStore(
-    subscribeMotion,
-    () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    subscribeReducedMotion,
+    prefersReducedMotion,
     () => true
   )
   const [initial] = useState(

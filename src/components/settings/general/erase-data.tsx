@@ -11,7 +11,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
-import { clearAllData } from "@/lib/storage"
+import { eraseLocalData } from "@/application/storage-management"
 import { toast } from "@/stores/toast-store"
 import SettingItem from "../shared/setting-item"
 import { settingsControlClassName } from "../shared/control-styles"
@@ -60,7 +60,7 @@ export default function EraseData({
                 onClick={() => {
                   void (async () => {
                     try {
-                      await clearAllData()
+                      await eraseLocalData()
                       localStorage.clear()
                       window.location.reload()
                     } catch (error) {

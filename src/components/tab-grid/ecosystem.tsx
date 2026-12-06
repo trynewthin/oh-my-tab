@@ -1,3 +1,8 @@
+import type { BurningFrameScope } from "@/components/effects/burning-clock"
+import {
+  isDocumentHidden,
+  subscribeVisibility,
+} from "@/lib/environment/visibility-motion"
 import { mountPixiGarden } from "./pixi-garden"
 import GardenPlantArt from "./garden-plant-art"
 import { useEffect, useRef, useState } from "react"
@@ -10,11 +15,13 @@ export default function Ecosystem({
   item,
   preview = false,
   animated = true,
+  scope,
   onEdit,
 }: {
   item: EcosystemItem
   preview?: boolean
   animated?: boolean
+  scope?: BurningFrameScope
   onEdit?: () => void
 }) {
   const [now, setNow] = useState(() => Date.now())
@@ -24,15 +31,15 @@ export default function Ecosystem({
   const plantsKey = JSON.stringify(item.plants)
   useEffect(() => {
     const svg = container.current?.querySelector("svg")
-    if (svg) return mountPixiGarden(svg, animated)
-  }, [plantsKey, now, animated])
+    if (svg) return mountPixiGarden(svg, animated, scope)
+  }, [plantsKey, now, animated, scope])
   useEffect(() => {
     if (!animated) return
     const element = container.current
     if (!element) return
     let intersects = true
     const update = () => {
-      visible.current = intersects && !document.hidden
+      visible.current = intersects && !isDocumentHidden()
       element.dataset.gardenPaused = String(!visible.current)
       if (visible.current) setNow(Date.now())
     }
@@ -41,11 +48,11 @@ export default function Ecosystem({
       update()
     })
     observer.observe(element)
-    document.addEventListener("visibilitychange", update)
+    const stopVisibility = subscribeVisibility(update)
     update()
     return () => {
       observer.disconnect()
-      document.removeEventListener("visibilitychange", update)
+      stopVisibility()
     }
   }, [animated])
   useEffect(() => {

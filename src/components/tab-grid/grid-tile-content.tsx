@@ -28,6 +28,7 @@ export default memo(function GridTileContent({
       item={item}
       onOpen={onOpen}
       preview={preview}
+      effectScope={preview ? "preview" : "home"}
       compactTab={compactTab}
       folderTabs={folderTabs}
       todoTasks={todoTasks}

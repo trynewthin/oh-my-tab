@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react"
 import { i18n } from "@/i18n"
 import { toast } from "@/stores/toast-store"
-import { readEntries, writeEntries, subscribeStorage } from "@/lib/storage"
 import {
-  MIGRATION_REPORT_KEY,
+  clearMigrationReport,
   readMigrationReport,
-} from "@/lib/migration-report"
+  localizeStorageError,
+} from "@/application/storage-management"
 import {
   authorizeWebdav,
   testWebdav,
@@ -13,6 +13,9 @@ import {
 } from "@/application/webdav"
 import {
   parseWebdavSettings,
+  readSyncSettings,
+  subscribeSyncSettings,
+  saveSyncProvider,
   saveWebdavSettings,
   removeWebdavSettings,
   type SavedWebdav,
@@ -58,13 +61,11 @@ export function useDataSettingsState() {
       const version = ++loadVersion
       const check = ++checkVersion.current
       try {
-        const values = await readEntries(["omt.webdav", "omt.sync-provider"])
+        const { webdav, provider } = await readSyncSettings()
         const report = await readMigrationReport().catch(() => [])
         if (!active || version !== loadVersion) return
         setMigrationIssues(report.length)
-        const parsed = parseWebdavSettings(values["omt.webdav"])
-        const provider =
-          values["omt.sync-provider"] === "webdav" ? "webdav" : "local"
+        const parsed = parseWebdavSettings(webdav)
         setSyncProvider(provider)
         setConnection(parsed?.connection ?? emptyConnection)
         setSaved(parsed?.saved ?? null)
@@ -90,10 +91,7 @@ export function useDataSettingsState() {
       }
     }
     void load()
-    const unsubscribe = subscribeStorage((keys) => {
-      if (keys.some((key) => ["omt.webdav", "omt.sync-provider"].includes(key)))
-        void load()
-    })
+    const unsubscribe = subscribeSyncSettings(load)
     const offline = () => {
       ++checkVersion.current
       setConnected(false)
@@ -112,7 +110,8 @@ export function useDataSettingsState() {
     setBusy(true)
     try {
       await action()
-    } catch (error) {
+    } catch (cause) {
+      const error = localizeStorageError(cause)
       toast(
         error instanceof Error
           ? error.message
@@ -217,7 +216,7 @@ export function useDataSettingsState() {
   }
   async function selectProvider(provider: SyncProvider) {
     await run(async () => {
-      await writeEntries({ "omt.sync-provider": provider })
+      await saveSyncProvider(provider)
       setSyncProvider(provider)
       setWebdavOpen(false)
       setSyncPlan(null)
@@ -233,7 +232,7 @@ export function useDataSettingsState() {
     })
   }
   function dismissMigrationReport() {
-    void writeEntries({ [MIGRATION_REPORT_KEY]: null }, false)
+    void clearMigrationReport()
     setMigrationIssues(0)
   }
   function changeWebdavOpen(open: boolean) {

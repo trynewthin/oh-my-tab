@@ -7,7 +7,7 @@ import AppStatusCard from "@/components/application/app-status-card"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import type { AppStorage } from "@/lib/apps/storage"
-import { DataError } from "@/lib/data/errors"
+import { isWorkspaceConflict } from "@/application/workspace"
 import { NOTE_MAX_LENGTH } from "@/lib/widgets/model"
 
 const noteVersion = 1
@@ -42,11 +42,7 @@ function NoteEditor({
       setSaved({ text: draft, revision: document.revision })
       setStatus("saved")
     } catch (error) {
-      setStatus(
-        error instanceof DataError && error.code === "CONFLICT"
-          ? "conflict"
-          : "failed"
-      )
+      setStatus(isWorkspaceConflict(error) ? "conflict" : "failed")
     }
   }
 

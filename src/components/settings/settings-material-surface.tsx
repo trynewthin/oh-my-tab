@@ -65,6 +65,7 @@ export default function SettingsMaterialSurface({
       className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"
     >
       <MaterialSurface
+        scope="settings"
         color={color}
         textureId={`settings-${placement}`}
         material={config}

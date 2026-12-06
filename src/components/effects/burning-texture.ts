@@ -1,3 +1,5 @@
+import { textureFill, type TextureSample } from "./texture-sample"
+
 export function textureSeed(value: string) {
   let hash = 2166136261
   for (const character of value)
@@ -21,7 +23,6 @@ function flowingNoise(seed: number, x: number, y: number) {
 }
 
 function burningRow(
-  color: string,
   seed: number,
   y: number,
   columns: number,
@@ -30,7 +31,7 @@ function burningRow(
   amplitude = 1,
   fill = 0
 ) {
-  if (visibility <= 0) return () => "transparent"
+  if (visibility <= 0) return () => null
   const moving = time !== undefined && amplitude > 0
   const phase = moving ? time * 1.5 : 0
   const edgeNoise = moving
@@ -47,25 +48,25 @@ function burningRow(
     recession * Math.sin(y * 0.7 + phase) * 2
   return (x: number) => {
     const distance = x - edge
-    if (distance < -3) return "transparent"
+    if (distance < -3) return null
     const noise = moving
       ? flowingNoise(seed, x + 11, y + 7 + phase)
       : randomAt(seed, x + 11, y + 7)
     const ember = distance < 0 && distance >= -3 && noise > 0.78
     const visible = distance >= 0 ? distance > 2 || noise > 0.18 : ember
-    if (!visible) return "transparent"
+    if (!visible) return null
     const coverage = moving
       ? ember
         ? Math.min(1, (noise - 0.78) / 0.15)
         : Math.min(1, Math.max(0, distance + 0.5))
       : 1
-    const strength =
+    return (
       (ember
         ? 12 + noise * 15
         : 12 + (x / Math.max(1, columns - 1)) * 24 + noise * 12) *
       coverage *
       (0.25 + visibility * 0.75)
-    return `color-mix(in srgb, ${color} ${strength}%, transparent)`
+    )
   }
 }
 
@@ -80,8 +81,7 @@ export function burningCell(
   amplitude = 1,
   fill = 0
 ) {
-  return burningRow(
-    color,
+  const strength = burningRow(
     seed,
     y,
     columns,
@@ -90,15 +90,11 @@ export function burningCell(
     amplitude,
     fill
   )(x)
+  return strength === null ? "transparent" : textureFill(color, strength)
 }
 
-export function createBurningTexture(
-  color: string,
-  seed: number,
-  columns: number,
-  fill = 0
-) {
-  const rows = new Map<number, (x: number) => string>()
+function createBurningStrength(seed: number, columns: number, fill: number) {
+  const rows = new Map<number, ReturnType<typeof burningRow>>()
   let previousTime: number | undefined
   let previousVisibility: number | undefined
   let previousAmplitude: number | undefined
@@ -121,18 +117,38 @@ export function createBurningTexture(
     }
     let row = rows.get(y)
     if (!row) {
-      row = burningRow(
-        color,
-        seed,
-        y,
-        columns,
-        time,
-        visibility,
-        amplitude,
-        fill
-      )
+      row = burningRow(seed, y, columns, time, visibility, amplitude, fill)
       rows.set(y, row)
     }
     return row(x)
   }
+}
+
+export function createBurningTexture(
+  color: string,
+  seed: number,
+  columns: number,
+  fill = 0
+) {
+  const sample = createBurningStrength(seed, columns, fill)
+  return (...args: Parameters<typeof sample>) => {
+    const strength = sample(...args)
+    return strength === null ? "transparent" : textureFill(color, strength)
+  }
+}
+
+export function createBurningSampler(seed: number, columns: number, fill = 0) {
+  const sample = createBurningStrength(seed, columns, fill)
+  return (
+    x: number,
+    y: number,
+    time: number | undefined,
+    visibility: number,
+    amplitude: number
+  ): TextureSample => ({
+    alpha: Math.min(1, (sample(x, y, time, visibility, amplitude) ?? 0) / 100),
+    dx: 0,
+    dy: 0,
+    scale: 1,
+  })
 }

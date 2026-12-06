@@ -1,9 +1,6 @@
+import { createCatalogComponent } from "@/application/grid-catalog"
 import { expect, test } from "vitest"
-import {
-  createCatalogComponent,
-  createFolderItem,
-  createTabItem,
-} from "@/lib/grid/factory"
+import { createFolderItem, createTabItem } from "@/lib/grid/factory"
 import { resolveResizeSize } from "@/lib/grid/resize"
 import { resizeItem } from "@/lib/grid/operations"
 import { placeItems, positionsOnly } from "@/lib/grid/grid-layout"

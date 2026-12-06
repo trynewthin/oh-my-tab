@@ -1,7 +1,7 @@
 import { DataError, type DataErrorCode } from "@/lib/data/errors"
 
 export type StorageErrorEvent = {
-  code: DataErrorCode | "WRITE_FAILED"
+  code: DataErrorCode
   error: unknown
 }
 

@@ -1,16 +1,17 @@
-import { useCallback, useEffect, useState } from "react"
+import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
-import { allEntries, flushStorage } from "@/lib/storage"
 import {
   formatStorageBytes,
-  summarizeStorage,
   type StorageCategory,
   type StorageUsageRow,
 } from "@/lib/storage-usage"
-import { clearStorageCategories } from "@/application/storage-management"
+import {
+  clearStorageCategories,
+  readStorageUsage,
+} from "@/application/storage-management"
 import { rehydrateData } from "@/application/hydrate"
 import { reloadVisibleFavicons } from "@/application/favicon-cache"
 import { toast } from "@/stores/toast-store"
@@ -32,16 +33,11 @@ export default function CacheDialog({
   const [confirming, setConfirming] = useState(false)
   const [error, setError] = useState("")
 
-  const refresh = useCallback(async () => {
-    await flushStorage()
-    return summarizeStorage(await allEntries())
-  }, [])
-
   useEffect(() => {
     if (!open) return
     let active = true
     setBusy(true)
-    refresh()
+    readStorageUsage()
       .then((rows) => {
         if (!active) return
         setRows(rows)
@@ -58,7 +54,7 @@ export default function CacheDialog({
     return () => {
       active = false
     }
-  }, [open, refresh, setBusy, t])
+  }, [open, setBusy, t])
 
   async function clear() {
     setBusy(true)
@@ -66,7 +62,7 @@ export default function CacheDialog({
       await clearStorageCategories(selected)
       await rehydrateData()
       if (selected.includes("icons")) reloadVisibleFavicons()
-      setRows(await refresh())
+      setRows(await readStorageUsage())
       setSelected([])
       setConfirming(false)
       toast(t("settings.cache.cleared"), "success")

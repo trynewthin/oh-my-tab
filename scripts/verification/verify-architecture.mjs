@@ -1,8 +1,9 @@
 import { readdir, readFile } from "node:fs/promises"
 import path from "node:path"
+import ts from "typescript"
 
 // Only static imports participate in cycle detection; dynamic imports still
-// obey boundary rules. The tokenizer cannot parse regexes inside templates.
+// obey boundary rules and are checked for runtime localization dependencies.
 
 const root = path.resolve(import.meta.dirname, "../..")
 const sourceDir = path.join(root, "src")
@@ -33,241 +34,82 @@ async function collectSource(dir) {
   return files
 }
 
-const identifierChars = /[A-Za-z0-9_$]/
-const punctuation = new Set([..."(){}[];,=*:.<>!?|&+-"])
-const valueEnd = new Set(["word", "string", "template", "regex", ")", "]"])
-const regexKeywords = new Set([
-  "return",
-  "typeof",
-  "instanceof",
-  "in",
-  "of",
-  "case",
-  "delete",
-  "void",
-  "new",
-  "do",
-  "else",
-  "yield",
-  "await",
-  "default",
-])
-const statementBoundaryWords = new Set(["import", "export"])
-
-function scan(source) {
-  const tokens = []
-  const length = source.length
-
-  const readQuoted = (start) => {
-    const quote = source[start]
-    let index = start + 1
-    while (index < length) {
-      const char = source[index]
-      if (char === "\\") {
-        index += 2
-        continue
-      }
-      if (char === quote) return index + 1
-      if (char === "\n") return index
-      index += 1
-    }
-    return length
-  }
-
-  const readTemplate = (start) => {
-    let index = start + 1
-    while (index < length) {
-      const char = source[index]
-      if (char === "\\") {
-        index += 2
-        continue
-      }
-      if (char === "`") return index + 1
-      if (char === "$" && source[index + 1] === "{") {
-        index = readInterpolation(index + 2)
-        continue
-      }
-      index += 1
-    }
-    return length
-  }
-
-  const readInterpolation = (start) => {
-    let index = start
-    let depth = 1
-    while (index < length) {
-      const char = source[index]
-      if (char === "\\") {
-        index += 2
-        continue
-      }
-      if (char === "`") {
-        index = readTemplate(index)
-        continue
-      }
-      if (char === '"' || char === "'") {
-        index = readQuoted(index)
-        continue
-      }
-      if (char === "/" && source[index + 1] === "/") {
-        const newline = source.indexOf("\n", index)
-        index = newline < 0 ? length : newline + 1
-        continue
-      }
-      if (char === "/" && source[index + 1] === "*") {
-        const close = source.indexOf("*/", index + 2)
-        index = close < 0 ? length : close + 2
-        continue
-      }
-      if (char === "{") depth += 1
-      else if (char === "}") {
-        depth -= 1
-        if (depth === 0) return index + 1
-      }
-      index += 1
-    }
-    return length
-  }
-
-  const readRegex = (start) => {
-    let index = start + 1
-    let inClass = false
-    while (index < length) {
-      const char = source[index]
-      if (char === "\\") {
-        index += 2
-        continue
-      }
-      if (char === "\n") return 0
-      if (inClass) {
-        if (char === "]") inClass = false
-      } else if (char === "[") inClass = true
-      else if (char === "/") {
-        index += 1
-        while (index < length && /[a-z]/i.test(source[index])) index += 1
-        return index
-      }
-      index += 1
-    }
-    return 0
-  }
-
-  let previous = null
-  let index = 0
-  while (index < length) {
-    const char = source[index]
-    if (char === "/" && source[index + 1] === "/") {
-      const newline = source.indexOf("\n", index)
-      index = newline < 0 ? length : newline + 1
-      continue
-    }
-    if (char === "/" && source[index + 1] === "*") {
-      const close = source.indexOf("*/", index + 2)
-      index = close < 0 ? length : close + 2
-      continue
-    }
-    if (char === '"' || char === "'") {
-      const end = readQuoted(index)
-      tokens.push({ type: "string", value: source.slice(index + 1, end - 1) })
-      previous = "string"
-      index = end
-      continue
-    }
-    if (char === "`") {
-      index = readTemplate(index)
-      previous = "template"
-      continue
-    }
-    if (char === "/" && !valueEnd.has(previous)) {
-      const end = readRegex(index)
-      if (end) {
-        previous = "regex"
-        index = end
-        continue
-      }
-    }
-    if (identifierChars.test(char)) {
-      let end = index
-      while (end < length && identifierChars.test(source[end])) end += 1
-      const value = source.slice(index, end)
-      tokens.push({ type: "word", value })
-      previous = regexKeywords.has(value) ? value : "word"
-      index = end
-      continue
-    }
-    if (punctuation.has(char)) {
-      tokens.push({ type: "punct", value: char })
-      previous = char
-      index += 1
-      continue
-    }
-    previous = "other"
-    index += 1
-  }
-  return tokens
-}
-
-function readSpecifiers(tokens) {
+function readSpecifiers(file, source) {
+  const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true)
   const specifiers = []
-  for (let index = 0; index < tokens.length; index += 1) {
-    const token = tokens[index]
-    if (token.type !== "word") continue
-    if (token.value !== "import" && token.value !== "export") continue
-    const next = tokens[index + 1]
-    if (!next) continue
-    if (token.value === "import") {
-      if (next.type === "punct" && next.value === "(") {
-        const argument = tokens[index + 2]
-        const closing = tokens[index + 3]
-        if (
-          argument?.type === "string" &&
-          closing?.type === "punct" &&
-          closing.value === ")"
-        )
-          specifiers.push({ specifier: argument.value, kind: "dynamic" })
-        continue
-      }
-      if (next.type === "string") {
-        specifiers.push({ specifier: next.value, kind: "static" })
-        continue
-      }
-      if (next.type === "punct" && next.value === ".") continue
-    }
-    for (let cursor = index + 1; cursor < tokens.length; cursor += 1) {
-      const current = tokens[cursor]
-      if (current.type === "punct") {
-        if (
-          current.value === ";" ||
-          current.value === "=" ||
-          current.value === "("
-        )
-          break
-        continue
-      }
-      if (current.type !== "word") continue
-      if (statementBoundaryWords.has(current.value)) break
-      if (current.value !== "from") continue
-      const literal = tokens[cursor + 1]
-      if (literal?.type === "string")
-        specifiers.push({ specifier: literal.value, kind: "static" })
-      break
-    }
+  const add = (literal, kind, runtime) => {
+    if (literal && ts.isStringLiteralLike(literal))
+      specifiers.push({ specifier: literal.text, kind, runtime })
   }
+  function visit(node) {
+    if (ts.isImportDeclaration(node)) {
+      add(node.moduleSpecifier, "static", !node.importClause?.isTypeOnly)
+    } else if (ts.isExportDeclaration(node)) {
+      add(node.moduleSpecifier, "static", !node.isTypeOnly)
+    } else if (ts.isImportEqualsDeclaration(node)) {
+      if (ts.isExternalModuleReference(node.moduleReference))
+        add(node.moduleReference.expression, "static", !node.isTypeOnly)
+    } else if (
+      ts.isImportTypeNode(node) &&
+      ts.isLiteralTypeNode(node.argument)
+    ) {
+      add(node.argument.literal, "dynamic", false)
+    } else if (
+      ts.isCallExpression(node) &&
+      node.expression.kind === ts.SyntaxKind.ImportKeyword
+    ) {
+      const argument = node.arguments[0]
+      if (argument && ts.isTemplateExpression(argument)) {
+        for (const specifier of resolveTemplateSpecifiers(
+          file,
+          argument.head.text
+        ))
+          specifiers.push({ specifier, kind: "dynamic", runtime: true })
+      } else {
+        add(argument, "dynamic", true)
+      }
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(tree)
   return specifiers
 }
 
 const files = await collectSource(sourceDir)
 const sourceFiles = new Set(files)
 
-function resolveSpecifier(importer, specifier) {
-  const base = specifier.startsWith("@/")
+function specifierPath(importer, specifier) {
+  return specifier.startsWith("@/")
     ? path.join(sourceDir, specifier.slice(2))
     : specifier.startsWith(".")
       ? path.resolve(path.dirname(importer), specifier)
       : null
+}
+
+function resolveTemplateSpecifiers(importer, prefix) {
+  const slash = prefix.lastIndexOf("/")
+  if (slash === -1) return []
+  const base = specifierPath(importer, prefix.slice(0, slash + 1))
+  if (!base) return []
+  const directory = path.resolve(base)
+  if (directory !== sourceDir && !directory.startsWith(sourceDir + path.sep))
+    return []
+  // 用静态前缀保守收集源文件，避免遗漏运行时依赖。
+  const candidatePrefix = directory + path.sep + prefix.slice(slash + 1)
+  return files
+    .filter((file) => file.startsWith(candidatePrefix))
+    .map((file) => `@/${relative(file).slice("src/".length)}`)
+}
+
+function resolveSpecifier(importer, specifier) {
+  const base = specifierPath(importer, specifier)
   if (!base) return null
   const candidates = [
     base,
+    ...(base.endsWith(".js")
+      ? extensions.map((extension) => base.slice(0, -3) + extension)
+      : []),
+    ...(base.endsWith(".jsx") ? [base.slice(0, -4) + ".tsx"] : []),
     ...extensions.map((extension) => base + extension),
     ...extensions.map((extension) => path.join(base, `index${extension}`)),
   ]
@@ -280,16 +122,17 @@ const specifiersByFile = new Map()
 for (const file of files) {
   const outgoing = new Map()
   edges.set(file, outgoing)
-  const specifiers = readSpecifiers(scan(await readFile(file, "utf8")))
+  const specifiers = readSpecifiers(file, await readFile(file, "utf8"))
   specifiersByFile.set(
     file,
     specifiers.map(({ specifier }) => specifier)
   )
-  for (const { specifier, kind } of specifiers) {
+  for (const { specifier, kind, runtime } of specifiers) {
     const target = resolveSpecifier(file, specifier)
     if (!target) continue
-    const edge = outgoing.get(target) ?? { static: false }
+    const edge = outgoing.get(target) ?? { static: false, runtime: false }
     edge.static ||= kind === "static"
+    edge.runtime ||= runtime
     outgoing.set(target, edge)
   }
 }
@@ -404,12 +247,6 @@ for (const [file, specifiers] of specifiersByFile) {
   const importer = relative(file)
   for (const specifier of specifiers) {
     const imported = resolveSpecifier(file, specifier)
-    if (
-      specifier === "@/i18n" ||
-      specifier.startsWith("@/i18n/") ||
-      (imported && area(imported) === "i18n")
-    )
-      storeViolations.push(`${importer} -> ${specifier}`)
     if (!imported || area(imported) !== "stores") continue
     const isHomeSliceComposition =
       (importer === "src/stores/home-settings-store.ts" ||
@@ -418,6 +255,40 @@ for (const [file, specifiers] of specifiersByFile) {
     if (!isHomeSliceComposition)
       storeViolations.push(`${importer} -> ${specifier}`)
   }
+}
+
+const uiStorageViolations = []
+for (const [file, specifiers] of specifiersByFile) {
+  if (area(file) !== "components" && area(file) !== "pages") continue
+  for (const specifier of specifiers) {
+    const imported = resolveSpecifier(file, specifier)
+    const target = imported
+      ? relative(imported)
+      : specifier.replace(/^@\//, "src/")
+    if (
+      /^src\/lib\/(?:storage(?:\.[cm]?[jt]sx?|$)|(?:data|migrations)(?:\/|$))/.test(
+        target
+      )
+    )
+      uiStorageViolations.push(`${relative(file)} -> ${specifier}`)
+  }
+}
+
+const storeLocalizationViolations = []
+for (const file of files) {
+  if (area(file) !== "stores") continue
+  const visited = new Set([file])
+  function findLocalizationPath(importer) {
+    for (const [target, edge] of edges.get(importer) ?? []) {
+      if (!edge.runtime || visited.has(target)) continue
+      if (area(target) === "i18n") return [importer, target]
+      visited.add(target)
+      const downstream = findLocalizationPath(target)
+      if (downstream) return [importer, ...downstream]
+    }
+  }
+  const route = findLocalizationPath(file)
+  if (route) storeLocalizationViolations.push(route.map(relative).join(" -> "))
 }
 
 let failed = false
@@ -437,10 +308,24 @@ if (dataLocalizationViolations.length) {
 }
 if (storeViolations.length) {
   failed = true
-  console.error(
-    "Stores must remain independent of translations and other stores:"
-  )
+  console.error("Stores must remain independent of other stores:")
   storeViolations.forEach((violation) => console.error(`  ${violation}`))
+}
+if (uiStorageViolations.length) {
+  failed = true
+  console.error(
+    "Components and pages must access storage through application APIs:"
+  )
+  uiStorageViolations.forEach((violation) => console.error(`  ${violation}`))
+}
+if (storeLocalizationViolations.length) {
+  failed = true
+  console.error(
+    "Stores must not load translations through runtime dependencies:"
+  )
+  storeLocalizationViolations.forEach((violation) =>
+    console.error(`  ${violation}`)
+  )
 }
 if (violations.length) {
   failed = true
@@ -461,6 +346,6 @@ if (failed) {
   process.exitCode = 1
 } else {
   console.log(
-    `PASS: ${files.length} modules respect the import directions and contain no static cycle.`
+    `PASS: ${files.length} modules, 0 architecture violations, 0 static cycles.`
   )
 }

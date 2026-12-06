@@ -33,6 +33,10 @@ export async function readMigrationReport(): Promise<MigrationReportEntry[]> {
   }
 }
 
+export function clearMigrationReport() {
+  return writeEntries({ [MIGRATION_REPORT_KEY]: null }, false)
+}
+
 // Append-only, newest first, capped: the report explains what degraded
 // reads dropped or salvaged, it is not an audit log.
 export async function appendMigrationReport(

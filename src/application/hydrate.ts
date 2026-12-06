@@ -1,4 +1,11 @@
-import { migrateStoredData } from "@/lib/migrations/storage"
+import {
+  localizeStorageError,
+  storageErrorMessage,
+} from "@/application/storage-messages"
+import {
+  migrateStoredData,
+  StoredMigrationError,
+} from "@/lib/migrations/storage"
 import { seedDemoData } from "@/application/demo-data"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
 import { useThemeStore } from "@/stores/theme-store"
@@ -24,20 +31,26 @@ import { documentKeys, DATA_KEYS, DEVICE_KEYS } from "@/lib/data/keys"
 import type { StorageErrorEvent } from "@/lib/data/write-coordinator"
 
 // 保留旧的 DOM 通知契约，数据层只发布结构化错误。
-function dispatchStorageError({ code, error }: StorageErrorEvent) {
+function dispatchStorageError({ error }: StorageErrorEvent) {
   const detail =
-    code === "LEGACY_CHANGED"
-      ? i18n.t("core.storage.legacyChanged")
-      : code === "UNSUPPORTED_VERSION"
-        ? i18n.t("core.storage.readOnly")
-        : code === "CONFLICT"
-          ? i18n.t("core.storage.staleWrite")
-          : error instanceof Error
-            ? error.message
-            : i18n.t("core.storage.saveFailed")
+    storageErrorMessage(error) ??
+    (error instanceof Error ? error.message : i18n.t("core.storage.saveFailed"))
   globalThis.window?.dispatchEvent(
     new CustomEvent("omt-storage-error", { detail })
   )
+}
+
+async function migrateData() {
+  try {
+    await migrateStoredData()
+  } catch (error) {
+    if (error instanceof StoredMigrationError) {
+      const localized = localizeStorageError(error.cause)
+      if (localized !== error.cause)
+        throw new StoredMigrationError(error.stage, localized)
+    }
+    throw error
+  }
 }
 
 let stopStorageErrorBridge: (() => void) | undefined
@@ -87,7 +100,7 @@ export function rehydrateData(keys?: string[]): Promise<void> {
     } catch {
       /* Re-read committed data after a failed write. */
     }
-    await migrateStoredData()
+    await migrateData()
     await rehydrateStores(pending === "all" ? undefined : pending)
     const issues = drainReadIssues()
     if (issues.length)
@@ -120,7 +133,7 @@ export async function prepareData() {
           Object.values(await readEntries(DATA_KEYS)).every(
             (value) => value === undefined
           ) && DATA_KEYS.every((key) => localStorage.getItem(key) === null)
-        await migrateStoredData()
+        await migrateData()
         const created = await workspace.initialize()
         stage = "rehydrateData"
         await rehydrateData()
@@ -131,7 +144,9 @@ export async function prepareData() {
         stage = "flushStorage"
         await flushStorage()
       } catch (cause) {
-        const detail = cause instanceof Error ? cause.message : String(cause)
+        const detail =
+          storageErrorMessage(cause) ??
+          (cause instanceof Error ? cause.message : String(cause))
         throw new Error(`[${stage}] ${detail}`, { cause })
       }
     })

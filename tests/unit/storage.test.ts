@@ -44,7 +44,7 @@ describe("storage (IndexedDB backend)", () => {
         { "omt.home-settings": "stale", "omt.theme-mode": "light" },
         revision
       )
-    ).rejects.toThrow(/更新/)
+    ).rejects.toMatchObject({ code: "CONFLICT" })
     expect(
       await storage.readEntries(["omt.home-settings", "omt.theme-mode"])
     ).toEqual({
@@ -67,7 +67,9 @@ describe("storage (IndexedDB backend)", () => {
     expect(
       (await storage.readEntries(["omt.home-settings"]))["omt.home-settings"]
     ).toBe("new")
-    await expect(storage.getAsset(id)).rejects.toThrow(/缺失/)
+    await expect(storage.getAsset(id)).rejects.toMatchObject({
+      code: "MISSING_ASSET",
+    })
   })
 })
 
@@ -135,7 +137,9 @@ describe("storage (extension origin)", () => {
       state: { theme: "dark" },
       version: 0,
     })
-    await expect(storage.flushStorage()).rejects.toThrow(/更新/)
+    await expect(storage.flushStorage()).rejects.toMatchObject({
+      code: "CONFLICT",
+    })
     expect(
       JSON.parse(
         (await storage.readEntries(["omt.theme-mode"]))[

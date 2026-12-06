@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest"
 import { zipSync, unzipSync, strToU8 } from "fflate"
+import { readBackup } from "@/application/backup"
+import { localizeStorageError } from "@/application/storage-messages"
+import { i18n } from "@/i18n"
 import { encodeBackup, decodeBackup } from "@/lib/backup-codec"
+import { DataError } from "@/lib/data/errors"
 
 describe("backup-codec", () => {
   it("preserves original image bytes and Unicode data", async () => {
@@ -62,6 +66,29 @@ describe("backup-codec", () => {
     })
     await expect(decodeBackup(new Blob([bomb]))).rejects.toThrow(/限制/)
     await expect(decodeBackup(new Blob(["broken"]))).rejects.toThrow()
+  })
+
+  it("keeps the backup-specific message when importing a version 3 ZIP", async () => {
+    const zip = new Blob([
+      zipSync({
+        "manifest.json": strToU8('{"format":"oh-my-tab","version":3}'),
+      }),
+    ])
+    await expect(
+      readBackup(zip).catch((error: unknown) => {
+        throw localizeStorageError(error)
+      })
+    ).rejects.toMatchObject({
+      message: i18n.t("settings.errors.unsupportedBackupVersion"),
+    })
+  })
+
+  it("localizes a code-only storage version error as read-only", () => {
+    expect(
+      localizeStorageError(new DataError("UNSUPPORTED_VERSION"))
+    ).toMatchObject({
+      message: i18n.t("core.storage.readOnly"),
+    })
   })
 
   it("rejects altered configuration even if the JSON remains valid", async () => {

@@ -5,7 +5,6 @@ import {
   verifyLegacySource,
 } from "@/lib/data/legacy-cutover"
 import { createWriteCoordinator } from "@/lib/data/write-coordinator"
-import { storageMessage } from "@/lib/storage-messages"
 import {
   DATA_KEYS,
   REVISION_KEY,
@@ -20,7 +19,6 @@ export { DATA_KEYS, DEVICE_KEYS } from "@/lib/data/keys"
 export { chromeStorage } from "@/lib/data/legacy-storage"
 
 export const repository = new DexieEntryRepository()
-export const storageLabel = () => storageMessage("indexedDbLabel")
 const listeners = new Set<(keys: string[]) => void>()
 let unsubscribeRepository: (() => void) | undefined
 
@@ -42,7 +40,7 @@ export const readEntries = (keys: readonly string[]) => repository.read(keys)
 export const allEntries = () => repository.read()
 
 const writes = createWriteCoordinator((error) =>
-  error instanceof Error ? error : new Error(storageMessage("persistFailed"))
+  error instanceof Error ? error : new DataError("WRITE_FAILED", error)
 )
 export const {
   drainWrites: flushStorage,
@@ -80,11 +78,7 @@ export function writeEntries(
           expected &&
           Object.keys(expected).some((key) => current[key] !== expected[key])
         )
-          throw new DataError(
-            "CONFLICT",
-            undefined,
-            storageMessage("staleWrite")
-          )
+          throw new DataError("CONFLICT")
         const updates = keys.some((key) =>
           (DATA_KEYS as readonly string[]).includes(key)
         )

@@ -3,9 +3,45 @@ import {
   workspaceRevision,
   dataError,
 } from "@/application/workspace"
-import { editStoredEntries } from "@/lib/storage"
+import {
+  allEntries,
+  clearAllData,
+  editStoredEntries,
+  flushStorage,
+  putAsset,
+} from "@/lib/storage"
+import { localizeStorageError } from "@/application/storage-messages"
 import { cacheDeletionPlan } from "@/lib/data/maintenance"
-import type { StorageCategory } from "@/lib/storage-usage"
+import { summarizeStorage, type StorageCategory } from "@/lib/storage-usage"
+
+export { localizeStorageError } from "@/application/storage-messages"
+export {
+  clearMigrationReport,
+  readMigrationReport,
+} from "@/lib/migration-report"
+
+export async function flushStorageWrites() {
+  await flushStorage().catch((error: unknown) => {
+    throw localizeStorageError(error)
+  })
+}
+
+export async function readStorageUsage() {
+  await flushStorageWrites()
+  return summarizeStorage(await allEntries())
+}
+
+export async function eraseLocalData() {
+  await clearAllData().catch((error: unknown) => {
+    throw localizeStorageError(error)
+  })
+}
+
+export function storeBackgroundImage(blob: Blob) {
+  return putAsset(blob).catch((error: unknown) => {
+    throw localizeStorageError(error)
+  })
+}
 
 export async function clearStorageCategories(categories: StorageCategory[]) {
   const business = categories.filter(
@@ -45,5 +81,7 @@ export async function clearStorageCategories(categories: StorageCategory[]) {
           : categories.includes("unused-images")
       ),
     }
+  }).catch((error: unknown) => {
+    throw localizeStorageError(error)
   })
 }

@@ -1,5 +1,6 @@
 import { beforeEach, expect, test } from "vitest"
-import { createCatalogComponent, createTabItem } from "@/lib/grid/factory"
+import { createCatalogComponent } from "@/application/grid-catalog"
+import { createTabItem } from "@/lib/grid/factory"
 import { applyUtilityConfiguration } from "@/lib/widgets/model"
 import { useTabGridStore } from "@/stores/tab-grid-store"
 import {

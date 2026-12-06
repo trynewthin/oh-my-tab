@@ -237,3 +237,57 @@ export function validTabAppearance(value: unknown): boolean {
       source[field] === undefined || source[field] === appearance[field]
   )
 }
+
+export const layoutKeys = [
+  "display",
+  "direction",
+  "justify",
+  "align",
+  "paddingX",
+  "paddingY",
+  "gap",
+] as const
+
+export const borderKeys = [
+  "borderStyle",
+  "borderWidth",
+  "borderColor",
+  "borderOpacity",
+  "shadow",
+] as const
+
+export const backgroundKeys = [
+  "backgroundMode",
+  "backgroundColor",
+  "backgroundEndColor",
+  "backgroundOpacity",
+  "gradientAngle",
+  "backgroundBlur",
+  "backgroundRotation",
+  "backgroundFlipX",
+  "backgroundFlipY",
+] as const
+
+export const textKeys = [
+  "fontFamily",
+  "fontSize",
+  "fontWeight",
+  "textColor",
+  "textOpacity",
+  "textAlign",
+  "lineHeight",
+  "letterSpacing",
+  "maxLines",
+  "textOverflow",
+] as const
+
+export const iconKeys = ["iconScale", "iconOpacity", "iconFit"] as const
+
+export function defaultsOf<K extends keyof TabAppearance>(
+  keys: readonly K[],
+  defaults: Readonly<TabAppearance>
+): Pick<TabAppearance, K> {
+  const patch = {} as Pick<TabAppearance, K>
+  for (const key of keys) patch[key] = defaults[key]
+  return patch
+}

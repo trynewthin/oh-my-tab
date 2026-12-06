@@ -1,12 +1,17 @@
 import { acquirePixiRenderer, presentPixi } from "@/lib/pixi/shared-renderer"
 import type { resolveFolderGlow } from "@/lib/folder-glow"
-import { subscribeBurningFrame } from "./burning-clock"
+import {
+  resolveBurningFrameScope,
+  subscribeBurningFrame,
+  type BurningFrameScope,
+} from "./burning-clock"
 
 export function mountPixiFolder(
   element: HTMLElement,
   color: string,
   animated: boolean,
-  glow: ReturnType<typeof resolveFolderGlow>
+  glow: ReturnType<typeof resolveFolderGlow>,
+  scope?: BurningFrameScope
 ) {
   const lease = acquirePixiRenderer()
   let stopped = false
@@ -76,7 +81,9 @@ export function mountPixiFolder(
         unsubscribe?.()
         unsubscribe = undefined
         if (entry.isIntersecting && animated)
-          unsubscribe = subscribeBurningFrame(paint, undefined, { element })
+          unsubscribe = subscribeBurningFrame(paint, undefined, {
+            scope: scope ?? resolveBurningFrameScope(element),
+          })
         else if (entry.isIntersecting) paint()
       })
       resize.observe(element)

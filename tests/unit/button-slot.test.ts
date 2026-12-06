@@ -1,9 +1,6 @@
+import { createCatalogComponent } from "@/application/grid-catalog"
 import { describe, expect, test } from "vitest"
-import {
-  createCatalogComponent,
-  createFolderItem,
-  createTabItem,
-} from "@/lib/grid/factory"
+import { createFolderItem, createTabItem } from "@/lib/grid/factory"
 import {
   acceptsButtonSlot,
   appendButtonSlotControl,

@@ -5,7 +5,7 @@ import {
   readBrowserBookmarks,
   supportsBrowserBookmarks,
 } from "@/lib/browser-bookmarks"
-import { flushStorage } from "@/lib/storage"
+import { flushStorageWrites } from "@/application/storage-management"
 import { rehydrateData } from "@/application/hydrate"
 import { importBookmarks } from "@/application/grid-actions"
 import { toast } from "@/stores/toast-store"
@@ -27,7 +27,7 @@ export default function BookmarkImport() {
       }
       await rehydrateData(["omt.tab-grid"])
       const result = importBookmarks(parsed.bookmarks)
-      await flushStorage()
+      await flushStorageWrites()
       toast(
         t("settings.bookmarkImport.success", {
           added: result.added,

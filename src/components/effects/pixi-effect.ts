@@ -1,20 +1,19 @@
+import { isDocumentHidden } from "@/lib/environment/visibility-motion"
 import { acquirePixiRenderer, presentPixi } from "@/lib/pixi/shared-renderer"
-import { createBurningTexture } from "./burning-texture"
-import { createParticleCell } from "./particle-texture"
+import { createBurningSampler } from "./burning-texture"
+import { createParticleSampler } from "./particle-texture"
 import {
   TEXTURE_CELL_SIZE,
   TEXTURE_STEP,
   type TextureGrid,
 } from "./texture-grid"
 
-type Point = { x: number; y: number } | null
 export type PixiEffect = {
   update: (color: string, grid: TextureGrid) => boolean
   paint: (
     time: number | undefined,
     visibility: number,
-    amplitude: number,
-    pointer?: Point
+    amplitude: number
   ) => boolean
   dispose: () => void
 }
@@ -40,14 +39,9 @@ export function createPixiEffect(
   let released = false
   let disposeScene: (() => void) | undefined
   let draw: (() => boolean) | undefined
-  let latest: [number | undefined, number, number, Point] = [
-    undefined,
-    1,
-    1,
-    null,
-  ]
+  let latest: [number | undefined, number, number] = [undefined, 1, 1]
   let { columns, rows } = geometry
-  let burning = createBurningTexture(color, seed, columns, fill)
+  let burning = createBurningSampler(seed, columns, fill)
   let updateScene:
     | ((previous: { color: string; columns: number; rows: number }) => void)
     | undefined
@@ -75,7 +69,7 @@ export function createPixiEffect(
     .then(([renderer, { Container, Sprite, Texture }]) => {
       if (stopped) return
       // Size can change while the renderer loads, before updateScene exists.
-      burning = createBurningTexture(color, seed, columns, fill)
+      burning = createBurningSampler(seed, columns, fill)
       const stage = new Container()
       const createCells = () =>
         Array.from({ length: rows * columns }, (_, index) => {
@@ -88,35 +82,23 @@ export function createPixiEffect(
             x,
             y,
             sprite,
-            sample: createParticleCell(
-              color,
-              seed,
-              x,
-              textureRow + y,
-              columns,
-              fill
-            ),
+            sample:
+              mode === "particles"
+                ? createParticleSampler(seed, x, textureRow + y, columns, fill)
+                : null,
           }
         })
       const cells = createCells()
       updateScene = (previous) => {
-        burning = createBurningTexture(color, seed, columns, fill)
         if (previous.columns !== columns || previous.rows !== rows) {
+          burning = createBurningSampler(seed, columns, fill)
           stage.removeChildren().forEach((child) => child.destroy())
           cells.splice(0, cells.length, ...createCells())
           return
         }
         if (previous.color !== color)
-          cells.forEach((entry) => {
-            entry.sprite.tint = color
-            entry.sample = createParticleCell(
-              color,
-              seed,
-              entry.x,
-              textureRow + entry.y,
-              columns,
-              fill
-            )
+          cells.forEach(({ sprite }) => {
+            sprite.tint = color
           })
       }
       region.append(canvas)
@@ -124,49 +106,23 @@ export function createPixiEffect(
       disposeScene = () => stage.destroy({ children: true })
       draw = () => {
         if (stopped || failed) return false
-        if (document.hidden) return true
-        const [time, visibility, amplitude, pointer] = latest
+        if (isDocumentHidden()) return true
+        const [time, visibility, amplitude] = latest
         for (const { x, y, sprite, sample } of cells) {
-          const value =
-            mode === "particles"
-              ? sample(time, visibility, amplitude, pointer)
-              : null
-          const fill =
-            value?.backgroundColor ??
-            burning(x, textureRow + y, time, visibility, amplitude)
-          const alpha = fill.match(/ ([\d.e-]+)%/)
-          sprite.visible = !!alpha
-          if (!alpha) continue
-          sprite.alpha = Math.min(1, Number(alpha[1]) / 100)
-          if (value) {
-            const transform = value.transform.match(
-              /translate\(([-\d.e]+)px, ([-\d.e]+)px\) scale\(([-\d.e]+)\)/
-            )
-            if (!transform) {
-              sprite.visible = false
-              continue
-            }
-            const scaled = TEXTURE_CELL_SIZE * Number(transform[3])
-            sprite.position.set(
-              geometry.left +
-                x * TEXTURE_STEP +
-                TEXTURE_CELL_SIZE / 2 +
-                Number(transform[1]) -
-                scaled / 2,
-              geometry.top +
-                y * TEXTURE_STEP +
-                TEXTURE_CELL_SIZE / 2 +
-                Number(transform[2]) -
-                scaled / 2
-            )
-            sprite.width = sprite.height = scaled
-          } else {
-            sprite.position.set(
-              geometry.left + x * TEXTURE_STEP,
-              geometry.top + y * TEXTURE_STEP
-            )
-            sprite.width = sprite.height = TEXTURE_CELL_SIZE
-          }
+          const { alpha, dx, dy, scale } = sample
+            ? sample(time, visibility, amplitude)
+            : burning(x, textureRow + y, time, visibility, amplitude)
+          sprite.visible = alpha > 0
+          if (!sprite.visible) continue
+          sprite.alpha = alpha
+          const scaled = TEXTURE_CELL_SIZE * scale
+          const left = geometry.left + x * TEXTURE_STEP
+          const top = geometry.top + y * TEXTURE_STEP
+          sprite.position.set(
+            sample ? left + TEXTURE_CELL_SIZE / 2 + dx - scaled / 2 : left,
+            sample ? top + TEXTURE_CELL_SIZE / 2 + dy - scaled / 2 : top
+          )
+          sprite.width = sprite.height = scaled
         }
         try {
           presentPixi(
@@ -195,13 +151,8 @@ export function createPixiEffect(
       updateScene?.(previous)
       return draw?.() ?? !failed
     },
-    paint(
-      time: number | undefined,
-      visibility: number,
-      amplitude: number,
-      pointer: Point = null
-    ) {
-      latest = [time, visibility, amplitude, pointer]
+    paint(time: number | undefined, visibility: number, amplitude: number) {
+      latest = [time, visibility, amplitude]
       return draw?.() ?? !failed
     },
     dispose() {

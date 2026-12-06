@@ -1,5 +1,5 @@
 import { useGridSelectionStore } from "@/stores/grid-selection-store"
-import { useSystemOverlayStore } from "@/stores/system-overlay-store"
+import { useGridEditingSession } from "./use-grid-editing-session"
 import ComponentEditPopover from "./component-edit-popover"
 import ButtonSlotAddDialog from "./button-slot-add-dialog"
 import ButtonSlotRemovePopover from "./button-slot-remove-popover"
@@ -13,20 +13,13 @@ import {
   positionsOnly,
   type GridPositions,
 } from "@/lib/grid/grid-layout"
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react"
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { DndContext, type DragMoveEvent } from "@dnd-kit/core"
 import { useTabGridStore } from "@/stores/tab-grid-store"
 import DraggableGridItem from "./draggable-grid-item"
 import CollectionExpansion from "./collection/expansion"
 import FolderExpandedGrid from "./folder-expanded-grid"
-import { componentLabel, getComponentDefinition } from "@/lib/grid/registry"
+import { componentLabel } from "@/lib/grid/registry"
 import type { GridItem } from "@/lib/grid/types"
 import { useTranslation } from "react-i18next"
 import { useBulkDrag } from "./use-bulk-drag"
@@ -58,61 +51,34 @@ export default function TabGrid({
   previewScale?: number
   fullViewport?: boolean
 } = {}) {
-  const selecting = useGridSelectionStore((state) => state.active) && !preview
-  const overlayActive = useSystemOverlayStore((state) => state.active)
-  const [editSession, setEditSession] = useState<{
-    id: string
-    viewport: HTMLElement | null
-    top: number
-    left: number
-  } | null>(null)
-  const editingItemId = editSession?.id
-  const [addingToDockId, setAddingToDockId] = useState<string | null>(null)
-  const [slotRemoval, setSlotRemoval] = useState<{
-    slotId: string
-    controlId: string
-    anchor: HTMLElement
-  } | null>(null)
-  const openSlotRemoval = useCallback(
-    (controlId: string, anchor: HTMLElement) => {
-      if (editingItemId)
-        setSlotRemoval({ slotId: editingItemId, controlId, anchor })
-    },
-    [editingItemId]
-  )
-  const openDockDialog = useCallback(() => {
-    setSlotRemoval(null)
-    if (editingItemId) setAddingToDockId(editingItemId)
-  }, [editingItemId])
-  const [editorAnchor, setEditorAnchor] = useState<HTMLElement | null>(null)
-  const resizeItem = useTabGridStore((state) => state.resizeItem)
-  const [resizePreview, setResizePreview] = useState<{
-    id: string
-    size: GridItem["size"]
-  } | null>(null)
   const { t } = useTranslation()
   const selectedIds = useGridSelectionStore((state) => state.ids)
   const toggleSelection = useGridSelectionStore((state) => state.toggle)
   const storeItems = useTabGridStore((state) => state.items)
   const savedItems = itemsOverride ?? storeItems
-  const editedItem =
-    !preview && !selecting && !overlayActive
-      ? savedItems.find((item) => item.id === editingItemId)
-      : undefined
-  const removingControl =
-    editedItem?.kind === "button-slot" && editedItem.id === slotRemoval?.slotId
-      ? editedItem.controls.find(
-          (control) => control.id === slotRemoval.controlId
-        )
-      : undefined
-  const items =
-    editedItem && resizePreview
-      ? savedItems.map((item) =>
-          item.id === resizePreview.id
-            ? ({ ...item, size: resizePreview.size } as GridItem)
-            : item
-        )
-      : savedItems
+  const resizeItem = useTabGridStore((state) => state.resizeItem)
+  const gridRef = useRef<HTMLDivElement>(null)
+  const {
+    selecting,
+    editedItem,
+    items,
+    folderId,
+    closeFolder,
+    openItem,
+    editItem,
+    editorAnchor,
+    setEditorAnchor,
+    addingToDockId,
+    closeDockDialog,
+    openDockDialog,
+    slotRemoval,
+    removingControl,
+    openSlotRemoval,
+    closeSlotRemoval,
+    resizePreview,
+    previewResize,
+    closeEditSession,
+  } = useGridEditingSession(savedItems, preview, gridRef)
   const layouts = useTabGridStore((state) => state.layouts)
   const ensureLayout = useTabGridStore((state) => state.ensureLayout)
   const wideGridColumns = useHomeSettingsStore((state) => state.wideGridColumns)
@@ -123,7 +89,6 @@ export default function TabGrid({
   const folderRadius = useHomeSettingsStore(
     (state) => state.tabAppearance.radius
   )
-  const gridRef = useRef<HTMLDivElement>(null)
   const measurementRef = useRef<HTMLDivElement>(null)
   const { pointer, measuredWidth } = useGridMeasurement({
     gridRef,
@@ -144,38 +109,6 @@ export default function TabGrid({
     : null
   const width =
     box?.width ?? (sourceWidth > 0 ? geometry.trackWidth : measuredWidth)
-  const [folderId, setFolderId] = useState<string | null>(null)
-  const editItem = useCallback((item: GridItem) => {
-    const viewport =
-      gridRef.current?.closest<HTMLElement>("[data-grid-scroll]") ?? null
-    setEditSession({
-      id: item.id,
-      viewport,
-      top: viewport?.scrollTop ?? 0,
-      left: viewport?.scrollLeft ?? 0,
-    })
-    setAddingToDockId(null)
-    setSlotRemoval(null)
-    setFolderId(null)
-  }, [])
-  const openItem = useCallback(
-    (item: GridItem) => {
-      const action = getComponentDefinition(item.kind).openAction
-      if (action === "edit") editItem(item)
-      if (action === "expand") setFolderId(item.id)
-    },
-    [editItem]
-  )
-  useLayoutEffect(() => {
-    // Restore only at the edit handoff, before paint; scrolling while editing remains free.
-    if (editSession?.viewport?.isConnected) {
-      editSession.viewport.scrollTo({
-        top: editSession.top,
-        left: editSession.left,
-        behavior: "instant",
-      })
-    }
-  }, [editSession])
   const widthColumns = area?.columns ?? metrics.columns
   const compactGrid = metrics.compact
   const gridGap = metrics.gap
@@ -193,25 +126,6 @@ export default function TabGrid({
       }
     | undefined
   >(undefined)
-  useEffect(() => {
-    const close = () => {
-      setEditSession(null)
-      setAddingToDockId(null)
-      setSlotRemoval(null)
-      setResizePreview(null)
-    }
-    const unsubscribeSelection = useGridSelectionStore.subscribe((state) => {
-      if (state.active) close()
-    })
-    const unsubscribeOverlay = useSystemOverlayStore.subscribe((state) => {
-      if (state.active) close()
-    })
-    return () => {
-      unsubscribeSelection()
-      unsubscribeOverlay()
-    }
-  }, [])
-
   // Previews keep placements in local state; the live grid reads the store.
   const [previewPlaced, setPreviewPlaced] = useState<GridPositions>(
     () => previewPositions ?? emptyPositions
@@ -232,7 +146,7 @@ export default function TabGrid({
     coordinateScale,
     gridRef,
     pointer,
-    closeFolder: () => setFolderId(null),
+    closeFolder,
     resolvePlacements: (columns) =>
       placeItems(
         items,
@@ -598,8 +512,7 @@ export default function TabGrid({
                         columns,
                         columnStep,
                         rowStep,
-                        onPreview: (id, size) =>
-                          setResizePreview(size === null ? null : { id, size }),
+                        onPreview: previewResize,
                         onCommit: (id, size) => {
                           const next = savedItems.map((entry) =>
                             entry.id === id
@@ -659,12 +572,7 @@ export default function TabGrid({
             childDialogOpen={
               addingToDockId === editedItem.id || !!removingControl
             }
-            onClose={() => {
-              setEditSession(null)
-              setAddingToDockId(null)
-              setSlotRemoval(null)
-              setResizePreview(null)
-            }}
+            onClose={closeEditSession}
           />
         )}
         {editedItem?.kind === "button-slot" &&
@@ -672,7 +580,7 @@ export default function TabGrid({
             <ButtonSlotAddDialog
               key={editedItem.id}
               item={editedItem}
-              onClose={() => setAddingToDockId(null)}
+              onClose={closeDockDialog}
               returnFocus={editorAnchor}
             />
           )}
@@ -684,7 +592,7 @@ export default function TabGrid({
             anchor={slotRemoval.anchor}
             columns={columns}
             returnFocus={editorAnchor}
-            onClose={() => setSlotRemoval(null)}
+            onClose={closeSlotRemoval}
           />
         )}
         {expandedFolder && (
@@ -697,7 +605,7 @@ export default function TabGrid({
               label: componentLabel("folder", t),
             })}
             suspended={dialogSuspended}
-            onClose={() => setFolderId(null)}
+            onClose={closeFolder}
           >
             {(expandedTabs ?? expandedFolder.tabs).length > 0 && (
               <FolderExpandedGrid folder={expandedFolder} tabs={expandedTabs} />

@@ -268,7 +268,7 @@ describe("transactional data invariants", () => {
         text: "EXTERNAL",
       })
       await expect(initializeLegacyStorage(repository)).rejects.toMatchObject({
-        cause: { code: "LEGACY_CHANGED" },
+        code: "LEGACY_CHANGED",
       })
       expect(await repository.read()).toEqual(before)
     })
@@ -306,7 +306,7 @@ describe("transactional data invariants", () => {
       })
       const changed = { ...source }
       await expect(initializeLegacyStorage(repository)).rejects.toMatchObject({
-        cause: { code: "LEGACY_CHANGED" },
+        code: "LEGACY_CHANGED",
       })
       expect(remove).toHaveBeenCalledOnce()
       expect(source).toEqual(changed)
@@ -459,7 +459,9 @@ it("bridges a storage conflict to the localized DOM event during startup", async
     .spyOn(startupRepository, "mutate")
     .mockRejectedValueOnce(new DataError("CONFLICT"))
   try {
-    await expect(prepareData()).rejects.toThrow("CONFLICT")
+    await expect(prepareData()).rejects.toThrow(
+      i18n.t("core.storage.staleWrite")
+    )
     expect(onError).toHaveBeenCalledOnce()
     expect(onError.mock.calls[0][0].detail).toBe(
       i18n.t("core.storage.staleWrite")

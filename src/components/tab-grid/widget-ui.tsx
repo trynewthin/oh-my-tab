@@ -1,3 +1,4 @@
+import type { BurningFrameScope } from "@/components/effects/burning-clock"
 import Todo from "./todo"
 import Calendar from "./calendar"
 import { canvasDimensions, resizeDots } from "@/lib/grid/dot-canvas-data"
@@ -16,7 +17,7 @@ import ActionButton from "./action-button"
 import ButtonSlot from "./button-slot"
 import UtilityWidgetTile from "./utility-widget-tile"
 import { isUtilityWidget } from "@/lib/grid/utility-types"
-import { createCatalogComponent } from "@/lib/grid/factory"
+import { createCatalogComponent } from "@/application/grid-catalog"
 import type { ReactNode } from "react"
 import {
   type CatalogComponentKind,
@@ -63,6 +64,7 @@ export function WidgetTile({
   item,
   onOpen,
   preview = false,
+  effectScope,
   sample = false,
   compactTab = false,
   folderTabs,
@@ -74,6 +76,7 @@ export function WidgetTile({
   item: GridItem
   onOpen: () => void
   preview?: boolean
+  effectScope?: BurningFrameScope
   sample?: boolean
   compactTab?: boolean
   folderTabs?: TabEntry[]
@@ -112,7 +115,14 @@ export function WidgetTile({
     case "calendar":
       return <Calendar item={item} preview={preview} />
     case "ecosystem":
-      return <Ecosystem item={item} preview={preview} onEdit={onOpen} />
+      return (
+        <Ecosystem
+          item={item}
+          preview={preview}
+          onEdit={onOpen}
+          scope={effectScope}
+        />
+      )
     case "template":
       return <TemplateTile item={item} preview={preview} />
     case "dot-canvas":
@@ -133,6 +143,7 @@ export function WidgetTile({
             item={item}
             animated={!!item.dynamicEffect}
             entrance={!preview}
+            scope={effectScope}
           />
           <TabUI item={item} preview={preview} />
         </TabSurface>
@@ -142,6 +153,7 @@ export function WidgetTile({
         <>
           <ComponentBackground
             applyFolderShadow
+            scope={effectScope}
             appearanceId={item.id}
             color={item.color}
             animated={!preview && !!item.dynamicEffect}

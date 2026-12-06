@@ -62,6 +62,7 @@ export default function EffectStylePicker({
                 onClick={() => onChange(style)}
               >
                 <EffectSurface
+                  scope="preview"
                   effectStyle={style}
                   color={color}
                   textureId={`effect-option-${style}`}

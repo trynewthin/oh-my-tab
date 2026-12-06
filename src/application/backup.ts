@@ -1,3 +1,4 @@
+import { localizeStorageError } from "@/application/storage-messages"
 import { readBackupSource, extractBackupImage } from "@/lib/migrations/backup"
 import { validateConfig, type Config } from "@/application/config-transfer"
 import { workspace, dataError } from "@/application/workspace"
@@ -32,7 +33,7 @@ export async function readBackupContents(file: Blob): Promise<BackupContents> {
   // Checksums are verified against the unmodified source, before migration.
   const sourceConfig = decoded.config
   const config = validateConfig(sourceConfig)
-  const image = extractBackupImage(config, decoded)
+  const image = readBackupImage(config, decoded)
   if (image) {
     const bitmap = await createImageBitmap(image)
     bitmap.close()
@@ -40,6 +41,16 @@ export async function readBackupContents(file: Blob): Promise<BackupContents> {
   return {
     backup: { config, image },
     sourceConfig,
+  }
+}
+function readBackupImage(
+  config: Config,
+  decoded: Awaited<ReturnType<typeof readBackupSource>>
+) {
+  try {
+    return extractBackupImage(config, decoded)
+  } catch (error) {
+    throw localizeStorageError(error)
   }
 }
 export async function readBackup(file: Blob): Promise<Backup> {

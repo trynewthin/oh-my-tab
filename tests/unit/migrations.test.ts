@@ -10,7 +10,7 @@ import * as conversions from "@/lib/migrations/steps/v1-to-v5"
 import { validateConfig, importConfig } from "@/application/config-transfer"
 import { snapshot } from "../helpers/config-projection"
 import { rehydrateData } from "@/application/hydrate"
-import { createCatalogComponent } from "@/lib/grid/factory"
+import { createCatalogComponent } from "@/application/grid-catalog"
 import { validGridItem } from "@/lib/grid/validation"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
 import { legacyLocalStorage } from "./setup"
@@ -530,7 +530,10 @@ describe("committed local migrations", () => {
         await original(...args)
       }
     )
-    await expect(migrateStoredData()).rejects.toThrow(/更新/)
+    await expect(migrateStoredData()).rejects.toMatchObject({
+      stage: "commit",
+      cause: { code: "CONFLICT" },
+    })
     expect(
       (await storage.readEntries(["omt.home-settings"]))["omt.home-settings"]
     ).toBe(concurrent)

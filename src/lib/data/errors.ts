@@ -1,4 +1,6 @@
 export type DataErrorCode =
+  | "STORAGE_PERMISSION"
+  | "WRITE_FAILED"
   | "VALIDATION"
   | "CONFLICT"
   | "UNSUPPORTED_VERSION"

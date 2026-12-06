@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { prepareData, rehydrateData } from "@/application/hydrate"
 import { saveGardenWidget } from "@/application/garden"
-import { createCatalogComponent } from "@/lib/grid/factory"
+import { createCatalogComponent } from "@/application/grid-catalog"
 import { localWorkspace } from "@/lib/data/local-workspace"
 import { clearAllData, flushStorage, writeEntries } from "@/lib/storage"
 import { defaultConfig } from "@/lib/data/config"

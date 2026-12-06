@@ -1,6 +1,11 @@
+import {
+  isDocumentHidden,
+  subscribeVisibility,
+} from "@/lib/environment/visibility-motion"
 import { useSyncExternalStore } from "react"
 
 let snapshot = Date.now()
+let stopVisibility: (() => void) | undefined
 let timer: ReturnType<typeof setInterval> | undefined
 const listeners = new Set<() => void>()
 const previewTime = Date.UTC(2026, 0, 15, 10, 8)
@@ -17,7 +22,7 @@ function tick() {
 function synchronize() {
   if (timer !== undefined) clearInterval(timer)
   timer = undefined
-  if (document.hidden || listeners.size === 0) return
+  if (isDocumentHidden() || listeners.size === 0) return
   tick()
   timer = setInterval(tick, 1000)
 }
@@ -26,7 +31,7 @@ function synchronize() {
 function subscribe(listener: () => void) {
   listeners.add(listener)
   if (listeners.size === 1) {
-    document.addEventListener("visibilitychange", synchronize)
+    stopVisibility = subscribeVisibility(synchronize)
     synchronize()
   }
   return () => {
@@ -34,7 +39,8 @@ function subscribe(listener: () => void) {
     if (listeners.size !== 0) return
     if (timer !== undefined) clearInterval(timer)
     timer = undefined
-    document.removeEventListener("visibilitychange", synchronize)
+    stopVisibility?.()
+    stopVisibility = undefined
   }
 }
 

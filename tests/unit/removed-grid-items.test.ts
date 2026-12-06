@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest"
 
 import { validateConfig } from "@/application/config-transfer"
 import { snapshot } from "../helpers/config-projection"
-import { createCatalogComponent } from "@/lib/grid/factory"
+import { createCatalogComponent } from "@/application/grid-catalog"
 import { dropRemovedGridItems } from "@/lib/migrations/removed-items"
 import { sanitizePersisted } from "@/lib/grid/persisted"
 import { migrateGrid } from "@/lib/migrations/v2"

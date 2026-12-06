@@ -9,7 +9,6 @@ import {
 } from "@/lib/data/legacy-storage"
 import type { Entries } from "@/lib/data/repository"
 import { withWriteLock } from "@/lib/data/write-coordinator"
-import { storageMessage } from "@/lib/storage-messages"
 
 export const LEGACY_IMPORT_VERSION = 1
 
@@ -64,28 +63,17 @@ async function completeLegacyClear(
 export async function initializeLegacyStorage(repository: CutoverRepository) {
   const chrome = chromeStorage()
   if (appEnvironment.platform === "chromium-extension" && !chrome)
-    throw new Error(storageMessage("permission"))
+    throw new DataError("STORAGE_PERMISSION")
   await chrome?.local.setAccessLevel?.({ accessLevel: "TRUSTED_CONTEXTS" })
-  try {
-    await withWriteLock(async () => {
-      const checkpoint = await repository.readLegacyClearCheckpoint()
-      if (checkpoint) {
-        await completeLegacyClear(repository, checkpoint)
-        return
-      }
-      await repository.importLegacy(
-        readLegacyEntries,
-        chrome ? "chrome" : "web"
-      )
-      await verifyLegacySource(repository)
-    })
-  } catch (error) {
-    if (error instanceof DataError && error.code === "MIGRATION_BLOCKED")
-      throw new Error(storageMessage("blocked"), { cause: error })
-    if (error instanceof DataError && error.code === "LEGACY_CHANGED")
-      throw new Error(storageMessage("legacyChanged"), { cause: error })
-    throw error
-  }
+  await withWriteLock(async () => {
+    const checkpoint = await repository.readLegacyClearCheckpoint()
+    if (checkpoint) {
+      await completeLegacyClear(repository, checkpoint)
+      return
+    }
+    await repository.importLegacy(readLegacyEntries, chrome ? "chrome" : "web")
+    await verifyLegacySource(repository)
+  })
 }
 
 export async function clearStorageData(
@@ -95,7 +83,7 @@ export async function clearStorageData(
   await withWriteLock(async () => {
     const chrome = chromeStorage()
     if (appEnvironment.platform === "chromium-extension" && !chrome)
-      throw new Error(storageMessage("permission"))
+      throw new DataError("STORAGE_PERMISSION")
     const checkpoint: LegacyClearCheckpoint = chrome
       ? {
           sourceHash: await legacySourceHash(

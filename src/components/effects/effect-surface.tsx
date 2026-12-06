@@ -8,7 +8,11 @@ import {
   burningCell,
   createBurningTexture,
 } from "./burning-texture"
-import { subscribeBurningFrame } from "./burning-clock"
+import {
+  resolveBurningFrameScope,
+  subscribeBurningFrame,
+  type BurningFrameScope,
+} from "./burning-clock"
 import type { EffectStyle } from "@/stores/home-settings-store"
 
 import { textureGrid, TEXTURE_CELL_SIZE, TEXTURE_GAP } from "./texture-grid"
@@ -25,6 +29,7 @@ export default function EffectSurface({
   entrance = false,
   glass = false,
   transparent = false,
+  scope,
 }: {
   color: string
   textureId: string
@@ -37,6 +42,7 @@ export default function EffectSurface({
   entrance?: boolean
   glass?: boolean
   transparent?: boolean
+  scope?: BurningFrameScope
 }) {
   const configuredEffectStyle = useHomeSettingsStore(
     (state) => state.tabTexture
@@ -152,7 +158,7 @@ export default function EffectSurface({
     const paint = (time?: number) => {
       const effect = pixi.current
       if (effect) {
-        if (effect.paint(time, reveal.current.value, amplitude, pointer)) return
+        if (effect.paint(time, reveal.current.value, amplitude)) return
         pixi.current = null
       }
       paintCells(time)
@@ -188,7 +194,9 @@ export default function EffectSurface({
         paint()
         return
       }
-      unsubscribe ??= subscribeBurningFrame(paint, undefined, { element })
+      unsubscribe ??= subscribeBurningFrame(paint, undefined, {
+        scope: scope ?? resolveBurningFrameScope(element),
+      })
     }
     const pause = () => {
       unsubscribe?.()
@@ -224,6 +232,7 @@ export default function EffectSurface({
     seed,
     reveal,
     fill,
+    scope,
   ])
 
   return (

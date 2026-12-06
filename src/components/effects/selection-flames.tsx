@@ -44,6 +44,7 @@ export default function SelectionFlames() {
           }}
         >
           <EffectSurface
+            scope="settings"
             color={color}
             textureId={`selection-edge-${edge.id}`}
             effectStyle="burning"

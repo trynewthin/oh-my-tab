@@ -1,7 +1,15 @@
+import {
+  isDocumentHidden,
+  subscribeVisibility,
+} from "@/lib/environment/visibility-motion"
 import { useEffect, useEffectEvent, useLayoutEffect, useRef } from "react"
 import { DEFAULT_STAR_TRAIL_SPEED } from "@/lib/material/star-trails"
 import { textureSeed } from "./burning-texture"
-import { subscribeBurningFrame } from "./burning-clock"
+import {
+  resolveBurningFrameScope,
+  subscribeBurningFrame,
+  type BurningFrameScope,
+} from "./burning-clock"
 import { createStarTrailsCanvas } from "./star-trails-canvas"
 import { useVisualTransition } from "./use-visual-transition"
 
@@ -15,6 +23,7 @@ export default function StarTrailsSurface({
   visible = true,
   entrance = false,
   transparent = false,
+  scope,
 }: {
   color: string
   textureId: string
@@ -25,6 +34,7 @@ export default function StarTrailsSurface({
   visible?: boolean
   entrance?: boolean
   transparent?: boolean
+  scope?: BurningFrameScope
 }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const colorProbe = useRef<HTMLSpanElement>(null)
@@ -111,7 +121,7 @@ export default function StarTrailsSurface({
       }
       unsubscribe ??= subscribeBurningFrame(onFrame, undefined, {
         smooth: true,
-        element,
+        scope: scope ?? resolveBurningFrameScope(element),
       })
       if (stationary && !transitioning && settled()) pause()
     }
@@ -123,17 +133,26 @@ export default function StarTrailsSurface({
       { rootMargin: "100px" }
     )
     const onVisibilityChange = () => {
-      if (document.hidden) effect.pause()
+      if (isDocumentHidden()) effect.pause()
     }
-    document.addEventListener("visibilitychange", onVisibilityChange)
+    const stopVisibility = subscribeVisibility(onVisibilityChange)
     observer.observe(element)
     resume()
     return () => {
       observer.disconnect()
-      document.removeEventListener("visibilitychange", onVisibilityChange)
+      stopVisibility()
       pause()
     }
-  }, [animated, speed, phase, transitioning, seed, staticFrame, holdTrails])
+  }, [
+    animated,
+    speed,
+    phase,
+    transitioning,
+    seed,
+    staticFrame,
+    holdTrails,
+    scope,
+  ])
 
   return (
     <div

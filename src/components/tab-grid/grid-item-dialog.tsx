@@ -29,7 +29,7 @@ import {
   type CatalogSection,
   type GridItemSize,
 } from "@/lib/grid/registry"
-import { createCatalogComponent } from "@/lib/grid/factory"
+import { createCatalogComponent } from "@/application/grid-catalog"
 import { useTranslation } from "react-i18next"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
 

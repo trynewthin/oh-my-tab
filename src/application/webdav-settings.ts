@@ -1,6 +1,7 @@
+import type { SyncProviderId } from "@/lib/sync/providers"
 import { readMigratedWebdavSettings } from "@/lib/migrations/webdav-settings"
 import { i18n } from "@/i18n"
-import { writeEntries } from "@/lib/storage"
+import { readEntries, subscribeStorage, writeEntries } from "@/lib/storage"
 import { validSnapshotLimit, type SyncBaseline } from "@/lib/webdav-sync"
 import { normalizeWebdav, testWebdav, type WebdavConnection } from "./webdav"
 
@@ -102,4 +103,24 @@ export async function removeWebdavSettings() {
   await navigator.locks.request("omt-webdav", () =>
     writeEntries({ [WEBDAV_KEY]: null })
   )
+}
+
+const SYNC_PROVIDER_KEY = "omt.sync-provider"
+const syncSettingsKeys = [WEBDAV_KEY, SYNC_PROVIDER_KEY]
+
+export async function readSyncSettings() {
+  const values = await readEntries(syncSettingsKeys)
+  const provider: SyncProviderId =
+    values[SYNC_PROVIDER_KEY] === "webdav" ? "webdav" : "local"
+  return { webdav: values[WEBDAV_KEY], provider }
+}
+
+export function subscribeSyncSettings(listener: () => void) {
+  return subscribeStorage((keys) => {
+    if (keys.some((key) => syncSettingsKeys.includes(key))) listener()
+  })
+}
+
+export function saveSyncProvider(provider: SyncProviderId) {
+  return writeEntries({ [SYNC_PROVIDER_KEY]: provider })
 }

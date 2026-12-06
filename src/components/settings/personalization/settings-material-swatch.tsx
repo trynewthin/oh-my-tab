@@ -158,6 +158,7 @@ export function SettingsMaterialSwatchGrid({
                   />
                 ) : (
                   <MaterialSurface
+                    scope="preview"
                     color={color}
                     textureId={`settings-material-swatch-${slot}-${item.value}`}
                     material={configs[item.value]}

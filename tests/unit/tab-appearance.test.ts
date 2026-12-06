@@ -7,6 +7,12 @@ import {
   DEFAULT_TAB_APPEARANCE,
   DEFAULT_SQUARE_TAB_APPEARANCE,
   sanitizeTabAppearance,
+  defaultsOf,
+  layoutKeys,
+  borderKeys,
+  backgroundKeys,
+  textKeys,
+  iconKeys,
 } from "@/lib/tab-appearance"
 import { sanitizeHomeSettings } from "@/lib/home-settings"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
@@ -63,6 +69,34 @@ test.each(["square-small", "square-medium", "square-large"] as const)(
 )
 
 describe("tab appearance model", () => {
+  test.each(
+    [layoutKeys, borderKeys, backgroundKeys, textKeys, iconKeys].map(
+      (keys) => ({ keys })
+    )
+  )("resets only the fields in the chosen group", ({ keys }) => {
+    const patch = defaultsOf(keys, DEFAULT_TAB_APPEARANCE)
+    expect(Object.keys(patch)).toEqual(keys)
+    for (const key of keys) expect(patch[key]).toBe(DEFAULT_TAB_APPEARANCE[key])
+  })
+
+  test("uses the supplied square defaults and preserves independently set fields", () => {
+    expect(defaultsOf(layoutKeys, DEFAULT_SQUARE_TAB_APPEARANCE)).toEqual({
+      display: "both",
+      direction: "top",
+      justify: "center",
+      align: "center",
+      paddingX: 8,
+      paddingY: 8,
+      gap: 6,
+    })
+    expect(defaultsOf(borderKeys, DEFAULT_TAB_APPEARANCE)).not.toHaveProperty(
+      "radius"
+    )
+    expect(defaultsOf(iconKeys, DEFAULT_TAB_APPEARANCE)).not.toHaveProperty(
+      "iconRadius"
+    )
+  })
+
   test("distinguishes border presets, hidden strokes and existing custom values", () => {
     for (const level of tileAppearanceLevels) {
       const stroke = tileBorderStroke(level, "dashed")

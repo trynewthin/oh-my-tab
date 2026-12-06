@@ -1,5 +1,5 @@
 import { upsertBookmark } from "@/application/grid-actions"
-import { flushStorage } from "@/lib/storage"
+import { flushStorageWrites } from "@/application/storage-management"
 import { rehydrateData } from "@/application/hydrate"
 import { findBookmarkByUrl } from "@/lib/bookmark-lookup"
 import PopupSurface from "@/components/popup/popup-surface"
@@ -86,7 +86,7 @@ export default function Popup() {
     try {
       await rehydrateData(["omt.tab-grid"])
       upsertBookmark(name, address)
-      await flushStorage()
+      await flushStorageWrites()
       setSuccess(true)
     } catch {
       setError("saveFailed")

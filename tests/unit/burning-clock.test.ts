@@ -7,7 +7,7 @@ import {
 let frameId = 0
 let frames: Map<number, FrameRequestCallback>
 let media: EventTarget & { matches: boolean }
-let page: EventTarget & { hidden: boolean }
+let page: EventTarget & { visibilityState: DocumentVisibilityState }
 let cleanup: (() => void)[]
 
 beforeEach(() => {
@@ -16,7 +16,9 @@ beforeEach(() => {
   frames = new Map()
   cleanup = []
   media = Object.assign(new EventTarget(), { matches: false })
-  page = Object.assign(new EventTarget(), { hidden: false })
+  page = Object.assign(new EventTarget(), {
+    visibilityState: "visible" as const,
+  })
   vi.stubGlobal(
     "window",
     Object.assign(new EventTarget(), { matchMedia: () => media })
@@ -102,14 +104,14 @@ describe("shared effect clock", () => {
     const paint = vi.fn()
     cleanup.push(subscribeBurningFrame(paint, undefined, { smooth: true }))
     nextFrame()
-    page.hidden = true
+    page.visibilityState = "hidden"
     page.dispatchEvent(new Event("visibilitychange"))
     expect(frames.size).toBe(0)
     const count = paint.mock.calls.length
     vi.advanceTimersByTime(1000)
     expect(paint).toHaveBeenCalledTimes(count)
 
-    page.hidden = false
+    page.visibilityState = "visible"
     page.dispatchEvent(new Event("visibilitychange"))
     expect(frames.size).toBe(1)
     media.matches = true

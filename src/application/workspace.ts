@@ -1,3 +1,4 @@
+import { storageErrorMessage } from "@/application/storage-messages"
 import { flushStorage } from "@/lib/storage"
 import { workspaceClient } from "@/lib/data/service-client"
 export { workspaceClient as workspace } from "@/lib/data/service-client"
@@ -8,18 +9,15 @@ import { i18n } from "@/i18n"
 export function dataError(error: unknown): Error {
   if (!(error instanceof DataError))
     return error instanceof Error ? error : new Error(String(error))
-  const key =
-    error.code === "LEGACY_CHANGED"
-      ? "core.storage.legacyChanged"
-      : error.code === "UNSUPPORTED_VERSION"
-        ? "core.storage.readOnly"
-        : error.code === "CONFLICT"
-          ? "core.storage.staleWrite"
-          : error.code === "MISSING_ASSET"
-            ? "core.storage.missingAsset"
-            : "settings.errors.invalidContentOrSettings"
-  return new Error(i18n.t(key), { cause: error })
+  return new Error(
+    storageErrorMessage(error) ??
+      i18n.t("settings.errors.invalidContentOrSettings"),
+    { cause: error }
+  )
 }
+
+export const isWorkspaceConflict = (error: unknown) =>
+  error instanceof DataError && error.code === "CONFLICT"
 
 export async function workspaceRevision() {
   await flushStorage()

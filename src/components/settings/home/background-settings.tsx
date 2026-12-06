@@ -3,7 +3,7 @@ import {
   settingsControlClassName,
   settingsControlSurface,
 } from "../shared/control-styles"
-import { putAsset } from "@/lib/storage"
+import { storeBackgroundImage } from "@/application/storage-management"
 import { useImageAsset } from "@/lib/use-image-asset"
 import { useState } from "react"
 import { i18n } from "@/i18n"
@@ -30,7 +30,7 @@ async function prepareImage(file: File) {
     throw new Error(i18n.t("settings.background.tooLarge"))
   const bitmap = await createImageBitmap(file)
   bitmap.close()
-  return putAsset(file)
+  return storeBackgroundImage(file)
 }
 
 function ImageBackgroundPicker() {

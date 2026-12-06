@@ -49,6 +49,7 @@ export default function PopupSurface({
           className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
         >
           <EffectSurface
+            scope="settings"
             color={appearance.color ?? color}
             effectStyle={effect}
             textureId="popup-background"

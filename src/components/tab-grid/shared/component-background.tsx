@@ -1,3 +1,4 @@
+import type { BurningFrameScope } from "@/components/effects/burning-clock"
 import { useEffect, useId, useMemo, useRef, type CSSProperties } from "react"
 import { resolveFolderGlow } from "@/lib/folder-glow"
 import { mountPixiFolder } from "@/components/effects/pixi-folder"
@@ -8,11 +9,13 @@ export default function ComponentBackground({
   color,
   appearanceId,
   animated = false,
+  scope,
   applyFolderShadow = false,
 }: {
   color: string
   appearanceId?: string
   animated?: boolean
+  scope?: BurningFrameScope
   applyFolderShadow?: boolean
 }) {
   const folderStyle = useHomeSettingsStore((state) => state.folderStyle)
@@ -27,8 +30,8 @@ export default function ComponentBackground({
   const glow = useMemo(() => resolveFolderGlow(glowId), [glowId])
   useEffect(() => {
     if (folderStyle !== "classic" || !ref.current) return
-    return mountPixiFolder(ref.current, color, animated, glow)
-  }, [folderStyle, color, animated, glow])
+    return mountPixiFolder(ref.current, color, animated, glow, scope)
+  }, [folderStyle, color, animated, glow, scope])
 
   return (
     <div

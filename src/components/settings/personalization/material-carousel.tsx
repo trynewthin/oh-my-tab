@@ -145,6 +145,7 @@ export default function MaterialCarousel({
                       />
                     ) : (
                       <MaterialSurface
+                        scope="preview"
                         color={color}
                         textureId={`settings-material-thumbnail-${style}`}
                         material={materials[style]}

@@ -29,6 +29,7 @@ export default function LiquidGlassThumbnail({
         )}
       >
         <MaterialSurface
+          scope="preview"
           material={material}
           color={color}
           textureId={textureId}

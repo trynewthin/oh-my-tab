@@ -7,18 +7,19 @@
 - `tests/unit/`：存储、备份、导入、领域计算和缓存的纯逻辑测试（Vitest，`*.test.ts`）。
 - `tests/e2e/`：新标签页、设置、搜索、组件和拖拽的浏览器交互测试（Playwright，`*.spec.ts`）。
 - `tests/helpers/`：测试共用的模块加载与存储辅助代码。
+- `tests/fixtures/`：版本迁移黄金样本等固定测试数据。
 - `tests/results/`：Playwright、WebDAV 等运行产物，已加入 Git 忽略。
 
 截图、失败现场和验证 JSON 必须写入 `tests/results/`，不在根目录创建 `artifacts`、`test-results` 或 `playwright-report`。
 
 ## 命令
 
-- `npm run check`：格式、Lint、类型、架构、单元测试和官网构建。
+- `npm run check`：格式、Lint、类型、架构检查及单元测试。
 - `npm run build`：类型检查并构建扩展。
 - `npm test`：基于已有构建运行 Playwright 端到端测试。
 - `npm run test:extension`：在真实扩展环境验证入口、语言、浏览器 API 和 CSP。
 - `npm run test:webdav`：验证 WebDAV 连接、上传、恢复和并发保护。
-- `npm run dev` / `npm run website:dev`：开发服务器与官网开发服务器。
+- `npm run dev`：启动开发服务器。
 
 端到端测试使用 `vite preview`，源码变化后先构建。
 
@@ -35,5 +36,3 @@ WebDAV 验证需要 Docker。先在一个终端运行 `npm run dev`，再在另�
 3. 共用准备逻辑放 `tests/helpers/`，不在多个测试文件复制存储初始化。
 4. 截图使用 `testInfo.outputPath()`，结果自动进入统一目录；成功运行不生成长期维护的素材。
 5. 持久化、布局、权限或注册表变更需补回归覆盖。
-
-浏览器与端到端验证的逐次授权要求以仓库 `AGENTS.md` 为准。

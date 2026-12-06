@@ -1,6 +1,6 @@
 import { useState } from "react"
 import CatalogComponentPreview from "./catalog-component-preview"
-import { useTabGridStore } from "@/stores/tab-grid-store"
+import { saveItem } from "@/application/grid-actions"
 import {
   CalendarCheck,
   DotsNine,
@@ -40,7 +40,6 @@ export default function GridItemDialog({ onClose }: { onClose: () => void }) {
   const [confirmSize, setConfirmSize] = useState<GridItemSize | false>(false)
   const [route, setRoute] = useState<CatalogRoute>("common")
   const { t } = useTranslation()
-  const saveItem = useTabGridStore((state) => state.saveItem)
   const accentColor = useHomeSettingsStore((state) => state.color)
   const navigation: ApplicationNavigationGroup<CatalogRoute>[] = [
     {

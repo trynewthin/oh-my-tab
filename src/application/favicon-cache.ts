@@ -6,7 +6,7 @@ import {
   dataUrlToBlob,
   subscribeStorage,
 } from "@/lib/storage"
-import { networkAllowed } from "@/stores/privacy-store"
+import { networkAllowed } from "@/application/privacy"
 import { appEnvironment } from "@/lib/app-environment"
 const RETRY_DELAY = 15 * 60 * 1000
 const MAX_BYTES = 2 * 1024 * 1024

@@ -26,7 +26,7 @@ import {
   systemActionIdsFor,
   systemActionRegistry,
 } from "@/lib/system-actions"
-import { updateGridItem } from "@/stores/widget-actions"
+import { updateGridItem } from "@/application/widget-actions"
 import { useTabGridStore } from "@/stores/tab-grid-store"
 import ItemEditPopover from "./item-edit-popover"
 import TabIconControls from "./tab-icon-controls"

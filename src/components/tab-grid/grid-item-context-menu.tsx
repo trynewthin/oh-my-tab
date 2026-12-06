@@ -9,7 +9,7 @@ import {
   ContextMenuTrigger,
 } from "@/components/ui/context-menu"
 import type { GridItem } from "@/lib/grid/types"
-import { useTabGridStore } from "@/stores/tab-grid-store"
+import { removeItem } from "@/application/grid-actions"
 import { useTranslation } from "react-i18next"
 
 export default function GridItemContextMenu({
@@ -24,7 +24,6 @@ export default function GridItemContextMenu({
   const { t } = useTranslation()
   const [confirmDelete, setConfirmDelete] = useState(false)
   const openingEditor = useRef(false)
-  const removeItem = useTabGridStore((state) => state.removeItem)
   return (
     <ContextMenu
       onOpenChange={(open) => {

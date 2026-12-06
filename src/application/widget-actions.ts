@@ -3,7 +3,7 @@ import {
   type UtilityWidgetItem,
 } from "@/lib/grid/utility-types"
 import { validGridItem } from "@/lib/grid/validation"
-import { useTabGridStore } from "./tab-grid-store"
+import { useTabGridStore } from "@/stores/tab-grid-store"
 import type { ButtonSlotControl, GridItem } from "@/lib/grid/types"
 import { appendButtonSlotControl } from "@/lib/grid/button-slot"
 

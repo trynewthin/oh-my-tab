@@ -20,7 +20,7 @@ vi.mock("@/lib/storage", async (importOriginal) => {
   }
 })
 
-vi.mock("@/stores/privacy-store", () => ({
+vi.mock("@/application/privacy", () => ({
   networkAllowed: async () => state.consent,
 }))
 

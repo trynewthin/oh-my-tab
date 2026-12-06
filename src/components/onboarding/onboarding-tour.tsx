@@ -1,4 +1,5 @@
-import { applyNetworkChoices, usePrivacyStore } from "@/stores/privacy-store"
+import { applyNetworkChoices } from "@/application/privacy"
+import { usePrivacyStore } from "@/stores/privacy-store"
 import { reloadVisibleFavicons } from "@/application/favicon-cache"
 import { toast } from "@/stores/toast-store"
 import PrivacySettings from "@/components/settings/about/privacy-settings"

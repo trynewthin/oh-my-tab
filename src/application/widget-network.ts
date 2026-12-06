@@ -4,7 +4,7 @@ import {
   widgetRequestUrl,
   WidgetNetworkError,
 } from "@/lib/widgets/network"
-import { requestWidgetOrigin } from "@/stores/privacy-store"
+import { requestWidgetOrigin } from "@/application/privacy"
 
 /** Call from a click: the permission request needs user activation. */
 export async function loadRemoteWidget(

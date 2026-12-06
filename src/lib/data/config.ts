@@ -5,102 +5,28 @@ import {
   uiDepthOptions,
   uiRadiusOptions,
 } from "@/lib/ui-appearance"
-import { isBackgroundPaletteId } from "@/lib/background-palette-model"
-import { sanitizeFolderBorder, validFolderBorder } from "@/lib/folder-border"
-import { folderShadowOptions } from "@/lib/tile-appearance"
-import {
-  homeMaterialSchema,
-  materialAmplitudeSchema,
-  materialRegistry,
-} from "@/lib/material/registry"
-import {
-  defaultPopupAppearance,
-  popupAppearanceSchema,
-} from "@/lib/popup-appearance"
-import {
-  clampGridScale,
-  GRID_COLUMNS,
-  isGridComponentColumnCount,
-  itemWidth,
-} from "@/lib/grid/grid-layout"
+import { sanitizeFolderBorder } from "@/lib/folder-border"
+import { defaultPopupAppearance } from "@/lib/popup-appearance"
+import { GRID_COLUMNS, itemWidth } from "@/lib/grid/grid-layout"
 import { validGridItem } from "@/lib/grid/validation"
 import { type GridItem } from "@/lib/grid/types"
 import {
-  DEFAULT_TAB_EFFECT_COVERAGE,
-  MAX_FOLDER_RADIUS,
-  MAX_TAB_EFFECT_COVERAGE,
-  MIN_TAB_EFFECT_COVERAGE,
+  defaultHomeSettings,
+  homeFieldShapes,
   normalizeHomeTabAppearance,
-  sanitizeHomeSettings,
 } from "@/lib/home-settings"
-import { isTraditionalTopSpacing } from "@/lib/home-top-spacing"
-import { isMatrixPet } from "@/lib/matrix-pets"
-import { validQuickBarConfig } from "@/lib/quick-bar"
-import { defaultSearchEngines, isSearchUrl } from "@/lib/search-engines"
-import { validSearchShortcuts } from "@/lib/search-shortcuts"
-import { validSharedGarden, type SharedGarden } from "@/lib/shared-garden"
+import { sanitizeDotMatrixText } from "@/lib/home/dot-matrix-settings"
+import { defaultFolderStyle } from "@/lib/home/folder-settings"
 import {
-  sanitizeSquareTabAppearance,
-  validTabAppearance,
-  type TabAppearance,
-} from "@/lib/tab-appearance"
+  DEFAULT_TAB_EFFECT_COVERAGE,
+  DEFAULT_TAB_TEXTURE,
+  syncTabRadius,
+} from "@/lib/home/tab-style-settings"
+import { defaultSearchEngines, isSearchUrl } from "@/lib/search-engines"
+import { validSharedGarden, type SharedGarden } from "@/lib/shared-garden"
+import { sanitizeSquareTabAppearance } from "@/lib/tab-appearance"
 
-const color = z.string().regex(/^#[0-9a-f]{6}$/i)
-const coverage = z
-  .number()
-  .min(MIN_TAB_EFFECT_COVERAGE)
-  .max(MAX_TAB_EFFECT_COVERAGE)
-
-const homeFields = z.object({
-  layoutMode: z.enum(["traditional", "free"]),
-  quickBar:
-    z.custom<ReturnType<typeof sanitizeHomeSettings>["quickBar"]>(
-      validQuickBarConfig
-    ),
-  wideGridColumns: z.custom<
-    ReturnType<typeof sanitizeHomeSettings>["wideGridColumns"]
-  >(isGridComponentColumnCount),
-  narrowGridColumns: z.custom<
-    ReturnType<typeof sanitizeHomeSettings>["narrowGridColumns"]
-  >(isGridComponentColumnCount),
-  gridScale: z.number().refine((value) => clampGridScale(value) !== null),
-  backgroundType: z.enum(["solid", "image"]),
-  backgroundImage: z.string().nullable(),
-  backgroundPalette: z.custom<
-    ReturnType<typeof sanitizeHomeSettings>["backgroundPalette"]
-  >(isBackgroundPaletteId),
-  searchBoxStyle: z.enum(["full", "minimal"]),
-  searchShortcuts:
-    z.custom<ReturnType<typeof sanitizeHomeSettings>["searchShortcuts"]>(
-      validSearchShortcuts
-    ),
-  folderStyle: z.enum(["classic", "noise", "none"]),
-  folderRadius: z.number().min(0).max(MAX_FOLDER_RADIUS).optional(),
-  folderBorder: z
-    .custom<Parameters<typeof sanitizeFolderBorder>[0]>(validFolderBorder)
-    .optional(),
-  folderShadow: z.enum(folderShadowOptions).optional(),
-  tabTexture: homeMaterialSchema,
-  tabEffectCoverage: coverage,
-  newTabsDynamicEffect: z.boolean(),
-  topComponent: z.enum(["none", "dot-matrix"]),
-  traditionalTopSpacing: z.custom<
-    ReturnType<typeof sanitizeHomeSettings>["traditionalTopSpacing"]
-  >(isTraditionalTopSpacing),
-  content: z.enum(["time", "text", "pet", "breathing"]),
-  text: z.string().max(80),
-  pet: z.custom<ReturnType<typeof sanitizeHomeSettings>["pet"]>(isMatrixPet),
-  color,
-  burningAmplitude: materialAmplitudeSchema,
-  fairIsle: materialRegistry["fair-isle"].schema.optional(),
-  liquidGlass: materialRegistry["liquid-glass"].schema.optional(),
-  popupAppearance: popupAppearanceSchema.optional(),
-  transitionsEnabled: z.boolean(),
-  tabAppearance: z.custom<TabAppearance>(validTabAppearance).optional(),
-  squareTabAppearance: z.custom<TabAppearance>(validTabAppearance).optional(),
-  squareTabTexture: homeMaterialSchema.optional(),
-  squareTabEffectCoverage: coverage.optional(),
-})
+export const homeFields = z.object(homeFieldShapes)
 
 export const homeSchema = homeFields
   .refine((home) => home.narrowGridColumns <= home.wideGridColumns, {
@@ -115,17 +41,17 @@ export const homeSchema = homeFields
       ...home,
       popupAppearance: home.popupAppearance ?? { ...defaultPopupAppearance },
       tabAppearance,
-      squareTabAppearance: {
-        ...sanitizeSquareTabAppearance(home.squareTabAppearance),
-        radius: tabAppearance.radius,
-      },
+      squareTabAppearance: syncTabRadius(
+        sanitizeSquareTabAppearance(home.squareTabAppearance),
+        tabAppearance.radius
+      ),
       folderRadius: tabAppearance.radius,
       folderBorder: sanitizeFolderBorder(home.folderBorder),
-      folderShadow: home.folderShadow ?? ("auto" as const),
-      squareTabTexture: home.squareTabTexture ?? ("burning" as const),
+      folderShadow: home.folderShadow ?? defaultFolderStyle.folderShadow,
+      squareTabTexture: home.squareTabTexture ?? DEFAULT_TAB_TEXTURE,
       squareTabEffectCoverage:
         home.squareTabEffectCoverage ?? DEFAULT_TAB_EFFECT_COVERAGE,
-      text: home.text.replace(/[^\x20-\x7e]/g, ""),
+      text: sanitizeDotMatrixText(home.text),
     }
   })
 
@@ -259,7 +185,7 @@ export function defaultConfig(now = Date.now()): Config {
     version: CONFIG_VERSION,
     onboarding: { seen: false },
     garden: defaultGarden(now),
-    home: sanitizeHomeSettings(null),
+    home: defaultHomeSettings(),
     theme: { theme: "light" },
     search: defaultSearch(),
     grid: { items: [], layouts: {}, mockDataVersion: 0 },

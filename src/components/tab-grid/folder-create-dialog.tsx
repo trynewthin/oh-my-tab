@@ -3,7 +3,7 @@ import { useState } from "react"
 import SettingItem from "@/components/settings/shared/setting-item"
 import ColorPicker from "@/components/ui/color-picker"
 import { Input } from "@/components/ui/input"
-import { useTabGridStore } from "@/stores/tab-grid-store"
+import { saveItem } from "@/application/grid-actions"
 import type { FolderItem } from "@/lib/grid/types"
 import {
   componentDefaultName,
@@ -38,7 +38,6 @@ export default function FolderCreateDialog({
   const [name, setName] = useState("")
   const [size, setSize] = useState<GridItemSize>(definition.defaultSize)
   const [color, setColor] = useState(definition.defaultColor)
-  const saveItem = useTabGridStore((state) => state.saveItem)
   const sizeOptions = getComponentSizeOptions("folder", "editor")
   const current = getComponentSize("folder", size) ?? definition.sizes[0]
   const resolvedSize = (

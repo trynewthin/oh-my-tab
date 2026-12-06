@@ -3,7 +3,7 @@ import { fetchWidgetText, WIDGET_RESPONSE_LIMIT } from "@/lib/widgets/network"
 import type { RemoteWidgetItem } from "@/lib/grid/utility-types"
 
 const requestOrigin = vi.hoisted(() => vi.fn())
-vi.mock("@/stores/privacy-store", () => ({
+vi.mock("@/application/privacy", () => ({
   requestWidgetOrigin: requestOrigin,
 }))
 import { loadRemoteWidget } from "@/application/widget-network"

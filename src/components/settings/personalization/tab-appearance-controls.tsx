@@ -292,6 +292,7 @@ export default function TabAppearanceControls({
   preview,
   backgroundControls,
   onResetBackground,
+  onResetStyle,
   value: tabAppearance,
   onChange: setTabAppearance,
   defaults = DEFAULT_TAB_APPEARANCE,
@@ -299,6 +300,7 @@ export default function TabAppearanceControls({
   preview: ReactNode
   backgroundControls: ReactNode
   onResetBackground: () => void
+  onResetStyle: () => void
   value: TabAppearance
   onChange: (patch: Partial<TabAppearance>) => void
   defaults?: TabAppearance
@@ -370,12 +372,7 @@ export default function TabAppearanceControls({
                 <Button
                   type="button"
                   onClick={() => {
-                    setTabAppearance({
-                      ...defaults,
-                      radius: tabAppearance.radius,
-                      iconRadius: tabAppearance.iconRadius,
-                    })
-                    onResetBackground()
+                    onResetStyle()
                     setResetOpen(false)
                   }}
                 >

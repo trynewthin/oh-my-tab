@@ -13,6 +13,11 @@ import {
   type SavedWebdav,
 } from "@/application/webdav-settings"
 import { useTabGridStore } from "@/stores/tab-grid-store"
+import { i18n } from "@/i18n"
+import { mockGridItems } from "@/lib/grid/mock-data"
+import { MOCK_DATA_VERSION } from "@/lib/grid/mock-version"
+
+const demoItems = import.meta.env.DEV ? mockGridItems((key) => i18n.t(key)) : []
 
 /**
  * Restore the complete demo dataset: showcase grid plus factory defaults for
@@ -23,11 +28,10 @@ export async function resetDemoData() {
   await flushStorage()
   const { revision } = await workspace.readSections([])
   const config = defaultConfig()
-  const initial = useTabGridStore.getInitialState()
   config.grid = {
-    items: initial.items,
-    layouts: initial.layouts,
-    mockDataVersion: initial.mockDataVersion,
+    items: demoItems,
+    layouts: {},
+    mockDataVersion: MOCK_DATA_VERSION,
   }
   config.onboarding.seen = true
   try {

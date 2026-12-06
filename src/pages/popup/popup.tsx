@@ -1,3 +1,4 @@
+import { upsertBookmark } from "@/application/grid-actions"
 import { flushStorage } from "@/lib/storage"
 import { rehydrateData } from "@/application/hydrate"
 import { findBookmarkByUrl } from "@/lib/bookmark-lookup"
@@ -84,7 +85,7 @@ export default function Popup() {
     setError("")
     try {
       await rehydrateData(["omt.tab-grid"])
-      useTabGridStore.getState().upsertBookmark(name, address)
+      upsertBookmark(name, address)
       await flushStorage()
       setSuccess(true)
     } catch {

@@ -32,7 +32,7 @@ import {
   systemActionRegistry,
   type SystemActionId,
 } from "@/lib/system-actions"
-import { addButtonSlotControl } from "@/stores/widget-actions"
+import { addButtonSlotControl } from "@/application/widget-actions"
 
 const actions = systemActionIdsFor("quick-bar")
 

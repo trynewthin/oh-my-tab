@@ -23,6 +23,9 @@ const previewTiles = [
 export default function SquareTabsPane() {
   const color = useHomeSettingsStore((state) => state.color)
   const animated = useHomeSettingsStore((state) => state.newTabsDynamicEffect)
+  const resetSquareTabStyle = useHomeSettingsStore(
+    (state) => state.resetSquareTabStyle
+  )
   const appearance = useHomeSettingsStore((state) => state.squareTabAppearance)
   const setAppearance = useHomeSettingsStore(
     (state) => state.setSquareTabAppearance
@@ -56,6 +59,7 @@ export default function SquareTabsPane() {
       value={appearance}
       defaults={DEFAULT_SQUARE_TAB_APPEARANCE}
       onChange={setAppearance}
+      onResetStyle={resetSquareTabStyle}
       onResetBackground={() => {
         const defaults = useHomeSettingsStore.getInitialState()
         setTexture(defaults.squareTabTexture)

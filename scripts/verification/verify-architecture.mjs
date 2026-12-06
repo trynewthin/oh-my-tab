@@ -375,11 +375,13 @@ function visitDomain(file) {
   for (const target of edges.get(file)?.keys() ?? []) visitDomain(target)
 }
 domainRoots.forEach(visitDomain)
+for (const file of files)
+  if (relative(file).startsWith("src/lib/home/")) visitDomain(file)
 const domainViolations = []
 for (const file of domainFiles) {
   for (const specifier of specifiersByFile.get(file) ?? [])
     if (
-      /^(?:react(?:-dom)?|zustand|dexie)(?:\/|$)/.test(specifier) ||
+      /^(?:react(?:-dom|-i18next)?|zustand|dexie)(?:\/|$)/.test(specifier) ||
       specifier.startsWith("@/i18n") ||
       /\/(?:i18n|stores|application|components|pages)(?:\/|\.)/.test(specifier)
     )
@@ -393,6 +395,28 @@ for (const [file, specifiers] of specifiersByFile) {
     const imported = resolveSpecifier(file, specifier)
     if (imported && area(imported) === "i18n")
       dataLocalizationViolations.push(`${relative(file)} -> ${specifier}`)
+  }
+}
+
+const storeViolations = []
+for (const [file, specifiers] of specifiersByFile) {
+  if (area(file) !== "stores") continue
+  const importer = relative(file)
+  for (const specifier of specifiers) {
+    const imported = resolveSpecifier(file, specifier)
+    if (
+      specifier === "@/i18n" ||
+      specifier.startsWith("@/i18n/") ||
+      (imported && area(imported) === "i18n")
+    )
+      storeViolations.push(`${importer} -> ${specifier}`)
+    if (!imported || area(imported) !== "stores") continue
+    const isHomeSliceComposition =
+      (importer === "src/stores/home-settings-store.ts" ||
+        importer.startsWith("src/stores/home/")) &&
+      relative(imported).startsWith("src/stores/home/")
+    if (!isHomeSliceComposition)
+      storeViolations.push(`${importer} -> ${specifier}`)
   }
 }
 
@@ -410,6 +434,13 @@ if (dataLocalizationViolations.length) {
   dataLocalizationViolations.forEach((violation) =>
     console.error(`  ${violation}`)
   )
+}
+if (storeViolations.length) {
+  failed = true
+  console.error(
+    "Stores must remain independent of translations and other stores:"
+  )
+  storeViolations.forEach((violation) => console.error(`  ${violation}`))
 }
 if (violations.length) {
   failed = true

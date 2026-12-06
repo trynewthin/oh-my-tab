@@ -1,5 +1,4 @@
 import { project } from "@/lib/data/projection"
-import { usePrivacyStore } from "./privacy-store"
 import { create } from "zustand"
 
 import {
@@ -28,14 +27,12 @@ export const useSearchEngineStore = create<SearchEngineState>()(
       ),
       selectedId: "google",
       openInNewTab: true,
-      selectEngine: (id) => {
-        usePrivacyStore.getState().setBrowserSearch(false)
+      selectEngine: (id) =>
         set((state) =>
           state.engines.some((engine) => engine.id === id)
             ? { selectedId: id }
             : state
-        )
-      },
+        ),
       setOpenInNewTab: (openInNewTab) => set({ openInNewTab }),
       addPreset: (id) =>
         set((state) => {

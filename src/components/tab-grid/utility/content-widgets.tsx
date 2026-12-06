@@ -2,7 +2,7 @@ import { ImageSquare, PencilSimple } from "@phosphor-icons/react"
 import { useTranslation } from "react-i18next"
 import type { UtilityWidgetItem } from "@/lib/grid/utility-types"
 import { NOTE_MAX_LENGTH } from "@/lib/widgets/model"
-import { updateUtilityWidget } from "@/stores/widget-actions"
+import { updateUtilityWidget } from "@/application/widget-actions"
 import { WidgetEmpty, WidgetSurface, type WidgetProps } from "./surface"
 
 type KindProps<K extends UtilityWidgetItem["kind"]> = WidgetProps<

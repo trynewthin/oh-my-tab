@@ -1,7 +1,7 @@
 import DotImageCrop from "./dot-image-crop"
 import { useEffect, useRef, useState, type PointerEvent } from "react"
 import { Button } from "@/components/ui/button"
-import { updateGridItem } from "@/stores/widget-actions"
+import { updateGridItem } from "@/application/widget-actions"
 import { toast } from "@/stores/toast-store"
 import DotArt from "./dot-art"
 import {

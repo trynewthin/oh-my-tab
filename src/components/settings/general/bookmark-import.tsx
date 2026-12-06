@@ -7,7 +7,7 @@ import {
 } from "@/lib/browser-bookmarks"
 import { flushStorage } from "@/lib/storage"
 import { rehydrateData } from "@/application/hydrate"
-import { useTabGridStore } from "@/stores/tab-grid-store"
+import { importBookmarks } from "@/application/grid-actions"
 import { toast } from "@/stores/toast-store"
 import { settingsControlClassName } from "../shared/control-styles"
 import SettingItem from "../shared/setting-item"
@@ -16,7 +16,7 @@ export default function BookmarkImport() {
   const { t } = useTranslation()
   const [busy, setBusy] = useState(false)
   const supported = supportsBrowserBookmarks()
-  async function importBookmarks() {
+  async function importBrowserBookmarks() {
     if (busy) return
     setBusy(true)
     try {
@@ -26,9 +26,7 @@ export default function BookmarkImport() {
         return
       }
       await rehydrateData(["omt.tab-grid"])
-      const result = useTabGridStore
-        .getState()
-        .importBookmarks(parsed.bookmarks)
+      const result = importBookmarks(parsed.bookmarks)
       await flushStorage()
       toast(
         t("settings.bookmarkImport.success", {
@@ -62,7 +60,7 @@ export default function BookmarkImport() {
         variant="outline"
         className={settingsControlClassName}
         disabled={busy || !supported}
-        onClick={() => void importBookmarks()}
+        onClick={() => void importBrowserBookmarks()}
       >
         {busy
           ? t("settings.bookmarkImport.importing")

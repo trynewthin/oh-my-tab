@@ -1,4 +1,6 @@
-import { canSelectBrowserSearch, usePrivacyStore } from "@/stores/privacy-store"
+import { selectSearchEngine } from "@/application/home-search"
+import { canSelectBrowserSearch } from "@/application/privacy"
+import { usePrivacyStore } from "@/stores/privacy-store"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import {
@@ -36,7 +38,6 @@ export default function SearchEngineSettings() {
   const engines = useSearchEngineStore((state) => state.engines)
   const selectedId = useSearchEngineStore((state) => state.selectedId)
   const openInNewTab = useSearchEngineStore((state) => state.openInNewTab)
-  const selectEngine = useSearchEngineStore((state) => state.selectEngine)
   const setOpenInNewTab = useSearchEngineStore((state) => state.setOpenInNewTab)
   const removeEngine = useSearchEngineStore((state) => state.removeEngine)
   const addPreset = useSearchEngineStore((state) => state.addPreset)
@@ -98,7 +99,7 @@ export default function SearchEngineSettings() {
                   name: searchEngineLabel(engine, t),
                 })}
                 aria-pressed={!browserSearch && selectedId === engine.id}
-                onClick={() => selectEngine(engine.id)}
+                onClick={() => selectSearchEngine(engine.id)}
               >
                 <Check />
               </Button>

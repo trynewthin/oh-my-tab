@@ -1,11 +1,8 @@
 import { reloadVisibleFavicons } from "@/application/favicon-cache"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
-import {
-  setNetworkFeature,
-  usePrivacyStore,
-  type NetworkFeature,
-} from "@/stores/privacy-store"
+import { setNetworkFeature } from "@/application/privacy"
+import { usePrivacyStore, type NetworkFeature } from "@/stores/privacy-store"
 import { toast } from "@/stores/toast-store"
 import { Checkbox } from "@/components/ui/checkbox"
 import { cn } from "@/lib/utils"

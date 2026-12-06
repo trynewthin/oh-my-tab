@@ -28,7 +28,7 @@ import {
 } from "@/lib/widgets/model"
 import { prepareWidgetPhoto } from "@/lib/widgets/photo"
 import { useTabGridStore } from "@/stores/tab-grid-store"
-import { updateUtilityWidget } from "@/stores/widget-actions"
+import { updateUtilityWidget } from "@/application/widget-actions"
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (

@@ -1,4 +1,6 @@
-import { canSelectBrowserSearch, usePrivacyStore } from "@/stores/privacy-store"
+import { selectSearchEngine } from "@/application/home-search"
+import { canSelectBrowserSearch } from "@/application/privacy"
+import { usePrivacyStore } from "@/stores/privacy-store"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { CaretDown, Check, Plus, Globe } from "@phosphor-icons/react"
@@ -29,7 +31,6 @@ export default function SearchEngineSelect({
   const [open, setOpen] = useState(false)
   const searchEngines = useSearchEngineStore((state) => state.engines)
   const searchEngine = useSearchEngineStore((state) => state.selectedId)
-  const setSearchEngine = useSearchEngineStore((state) => state.selectEngine)
   const selectedEngine = browserSearch
     ? undefined
     : searchEngines.find((item) => item.id === searchEngine)
@@ -83,8 +84,7 @@ export default function SearchEngineSelect({
             className="w-full justify-start"
             aria-pressed={!browserSearch && engine.id === searchEngine}
             onClick={() => {
-              usePrivacyStore.getState().setBrowserSearch(false)
-              setSearchEngine(engine.id)
+              selectSearchEngine(engine.id)
               setOpen(false)
             }}
           >

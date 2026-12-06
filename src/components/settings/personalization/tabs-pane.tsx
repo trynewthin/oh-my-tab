@@ -39,6 +39,7 @@ export default function TabsPane() {
   const newTabsDynamicEffect = useHomeSettingsStore(
     (state) => state.newTabsDynamicEffect
   )
+  const resetTabStyle = useHomeSettingsStore((state) => state.resetTabStyle)
   const appearance = useHomeSettingsStore((state) => state.tabAppearance)
   const setAppearance = useHomeSettingsStore((state) => state.setTabAppearance)
   const [medium, newTab, extensions] = useMemo(
@@ -75,6 +76,7 @@ export default function TabsPane() {
             />
           </AppearancePreviewStage>
         }
+        onResetStyle={resetTabStyle}
         onResetBackground={() => {
           const defaults = useHomeSettingsStore.getInitialState()
           setTabTexture(defaults.tabTexture)

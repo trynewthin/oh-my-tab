@@ -1,3 +1,11 @@
+import {
+  addFolderTab,
+  groupItems,
+  importBookmarks,
+  removeItems,
+  saveItem,
+  upsertBookmark,
+} from "@/application/grid-actions"
 import { describe, expect, it, beforeEach } from "vitest"
 import { useTabGridStore } from "@/stores/tab-grid-store"
 import { useToastStore } from "@/stores/toast-store"
@@ -26,7 +34,7 @@ function reset(items: GridItem[] = []) {
 
 beforeEach(() => reset())
 
-describe("tab-grid-store", () => {
+describe("grid actions", () => {
   it("groups tabs into a new folder", () => {
     const [a, b] = [tab(), tab()]
     reset([a, b])
@@ -34,9 +42,7 @@ describe("tab-grid-store", () => {
       lastLayoutColumns: 24,
       layouts: { 24: { [a.id]: { x: 0, y: 0 }, [b.id]: { x: 4, y: 0 } } },
     })
-    expect(useTabGridStore.getState().groupItems([a.id, b.id], "工作")).toBe(
-      true
-    )
+    expect(groupItems([a.id, b.id], "工作")).toBe(true)
     const items = useTabGridStore.getState().items
     expect(items).toHaveLength(1)
     expect(items[0].kind).toBe("folder")
@@ -51,7 +57,7 @@ describe("tab-grid-store", () => {
       lastLayoutColumns: 24,
       layouts: { 24: { [a.id]: { x: 0, y: 0 }, [b.id]: { x: 4, y: 0 } } },
     })
-    useTabGridStore.getState().removeItems([a.id])
+    removeItems([a.id])
     let items = useTabGridStore.getState().items
     expect(items.map((i) => i.id)).toEqual([b.id])
     expect(useTabGridStore.getState().layouts[24][a.id]).toBeUndefined()
@@ -81,7 +87,7 @@ describe("tab-grid-store", () => {
         },
       },
     })
-    useTabGridStore.getState().removeItems([b.id])
+    removeItems([b.id])
     useToastStore.getState().messages.at(-1)!.action!.run()
     expect(useTabGridStore.getState().items.map((i) => i.id)).toEqual([
       a.id,
@@ -97,7 +103,7 @@ describe("tab-grid-store", () => {
   it("deduplicates bookmark imports by URL", () => {
     const existing = tab({ url: "https://dup.example/" })
     reset([existing])
-    const result = useTabGridStore.getState().importBookmarks([
+    const result = importBookmarks([
       { name: "dup", url: "https://dup.example/", folder: "" },
       { name: "new", url: "https://new.example/", folder: "" },
     ])
@@ -108,7 +114,7 @@ describe("tab-grid-store", () => {
   it("upserts a bookmark by URL and normalizes the address", () => {
     const existing = tab({ url: "https://site.example/", name: "old" })
     reset([existing])
-    useTabGridStore.getState().upsertBookmark("renamed", "site.example")
+    upsertBookmark("renamed", "site.example")
     const items = useTabGridStore.getState().items
     expect(items).toHaveLength(1)
     expect(items[0].name).toBe("renamed")
@@ -117,7 +123,7 @@ describe("tab-grid-store", () => {
 
   it("creates a bookmark when no URL match exists", () => {
     reset()
-    useTabGridStore.getState().upsertBookmark("new", "https://fresh.example/")
+    upsertBookmark("new", "https://fresh.example/")
     const items = useTabGridStore.getState().items
     expect(items).toHaveLength(1)
     expect(items[0].name).toBe("new")
@@ -125,15 +131,15 @@ describe("tab-grid-store", () => {
 
   it("applies the new-tab dynamic effect default across creation paths", () => {
     useHomeSettingsStore.setState({ newTabsDynamicEffect: true })
-    useTabGridStore.getState().upsertBookmark("new", "https://fresh.example/")
-    useTabGridStore.getState().importBookmarks([
+    upsertBookmark("new", "https://fresh.example/")
+    importBookmarks([
       {
         name: "Imported",
         url: "https://imported.example/",
         folder: "",
       },
     ])
-    useTabGridStore.getState().saveItem(tab({ dynamicEffect: false }))
+    saveItem(tab({ dynamicEffect: false }))
     const folder = {
       id: "folder",
       kind: "folder",
@@ -142,8 +148,8 @@ describe("tab-grid-store", () => {
       color: "#6c8bd4",
       tabs: [],
     } satisfies FolderItem
-    useTabGridStore.getState().saveItem(folder)
-    useTabGridStore.getState().addFolderTab("folder", {
+    saveItem(folder)
+    addFolderTab("folder", {
       id: "nested",
       name: "Nested",
       url: "https://nested.example/",
@@ -189,11 +195,9 @@ describe("tab-grid-store", () => {
   })
 
   it("rejects bookmark upserts with empty name or invalid URL", () => {
-    expect(() =>
-      useTabGridStore.getState().upsertBookmark(" ", "https://x.example")
-    ).toThrow(/名称和有效网址/)
-    expect(() =>
-      useTabGridStore.getState().upsertBookmark("x", "not a url")
-    ).toThrow(/名称和有效网址/)
+    expect(() => upsertBookmark(" ", "https://x.example")).toThrow(
+      /名称和有效网址/
+    )
+    expect(() => upsertBookmark("x", "not a url")).toThrow(/名称和有效网址/)
   })
 })

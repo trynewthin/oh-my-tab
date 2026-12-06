@@ -1,8 +1,8 @@
 import { suggestionUrl } from "@/lib/search-suggestions"
 import { appEnvironment } from "@/lib/app-environment"
 import { useSearchEngineStore } from "@/stores/search-engine-store"
-import { canSelectBrowserSearch } from "@/stores/privacy-store"
-import { networkAllowed, usePrivacyStore } from "@/stores/privacy-store"
+import { canSelectBrowserSearch, networkAllowed } from "@/application/privacy"
+import { usePrivacyStore } from "@/stores/privacy-store"
 import { useEffect, useState } from "react"
 
 export function useSearchSuggestions(query: string, enabled: boolean) {

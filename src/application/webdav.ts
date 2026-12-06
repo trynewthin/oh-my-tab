@@ -1,4 +1,4 @@
-import { extensionApi } from "@/stores/privacy-store"
+import { extensionApi } from "@/application/privacy"
 import { i18n } from "@/i18n"
 import { MAX_BACKUP_BYTES } from "@/lib/backup-codec"
 

@@ -1,11 +1,6 @@
-import { i18n } from "@/i18n"
 import type { GridItem, TabEntry, TodoTask } from "./types"
 import type { GridPositions } from "./grid-layout"
-import {
-  componentLabel,
-  getItemResizeOptions,
-  supportsComponentAction,
-} from "./registry"
+import { getItemResizeOptions, supportsComponentAction } from "./registry"
 import { createTabItem } from "@/lib/grid/factory"
 import { findBookmarkByUrl } from "@/lib/bookmark-lookup"
 import { normalizeTabUrl } from "./types"
@@ -202,16 +197,6 @@ export function restoreItems(
     }
   }
   return { items, layouts }
-}
-
-export function describeRemoval(removed: GridItem[]): string {
-  if (removed.length !== 1)
-    return i18n.t("grid.notify.removedCount", { count: removed.length })
-  const [item] = removed
-  return i18n.t("grid.notify.removedItem", {
-    label: componentLabel(item.kind, (key) => i18n.t(key)),
-    name: item.name,
-  })
 }
 
 export type UpsertBookmarkResult =

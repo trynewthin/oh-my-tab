@@ -34,7 +34,7 @@ import {
   countdownFontSize,
   timerProgress,
 } from "@/lib/widgets/presentation"
-import { updateUtilityWidget } from "@/stores/widget-actions"
+import { updateUtilityWidget } from "@/application/widget-actions"
 import {
   CollectionGrid,
   CollectionRow,

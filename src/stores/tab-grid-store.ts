@@ -1,34 +1,25 @@
 import { project } from "@/lib/data/projection"
-import { groupComponents, resolveGroupAction } from "@/lib/grid/grid-operations"
+import { groupComponents } from "@/lib/grid/grid-operations"
 import { mergeBookmarks, type ImportedBookmark } from "@/lib/bookmark-import"
 import { ensureLayoutColumns } from "@/lib/grid/grid-layout"
-import { toast } from "@/stores/toast-store"
 import { create } from "zustand"
 import { type GridItem, type TabEntry, type TodoTask } from "@/lib/grid/types"
 import { sanitizePersisted } from "@/lib/grid/persisted"
 import { createFolderItem, createTabItem } from "@/lib/grid/factory"
 import {
   addFolderTab,
-  describeRemoval,
   randomizeItemColor,
   removeFolderTab,
   removeItems,
   resizeItem,
-  restoreItems,
   setItemDynamicEffect,
   setAllTabDynamicEffects,
   updateFolderTab,
   updateTodoTasks,
   upsertBookmark,
   upsertItem,
+  type UpsertBookmarkResult,
 } from "@/lib/grid/operations"
-
-import { MOCK_DATA_VERSION } from "@/lib/grid/mock-version"
-import { mockGridItems } from "@/lib/grid/mock-data"
-
-// Function form keeps the mock list tree-shakeable in production builds.
-const devInitialItems = (): GridItem[] =>
-  import.meta.env.DEV ? mockGridItems((key) => i18n.t(key)) : []
 
 import type { GridPositions } from "@/lib/grid/grid-layout"
 
@@ -41,8 +32,6 @@ import {
 } from "@/lib/grid/button-slot"
 
 import { randomComponentColor } from "@/lib/component-colors"
-import { i18n } from "@/i18n"
-import { useHomeSettingsStore } from "@/stores/home-settings-store"
 
 type TabGridState = {
   updateTodoTasks: (
@@ -63,28 +52,38 @@ type TabGridState = {
   setAllTabDynamicEffects: (enabled: boolean) => void
   randomizeItemColor: (id: string) => void
   resizeItem: (id: string, size: GridItem["size"]) => void
-  removeItem: (id: string) => void
-  removeItems: (ids: string[]) => void
+  removeItems: (ids: string[]) => GridItem[] | undefined
   groupItems: (ids: string[], name?: string) => boolean
-  importBookmarks: (bookmarks: ImportedBookmark[]) => {
+  importBookmarks: (
+    bookmarks: ImportedBookmark[],
+    defaultDynamicEffect?: boolean
+  ) => {
     added: number
     duplicates: number
   }
-  saveItem: (item: GridItem) => void
-  upsertBookmark: (name: string, url: string) => void
+  saveItem: (item: GridItem, defaultDynamicEffect?: boolean) => void
+  upsertBookmark: (
+    name: string,
+    url: string,
+    defaultDynamicEffect?: boolean
+  ) => UpsertBookmarkResult
   updateFolderTab: (
     folderId: string,
     tabId: string,
     changes: Pick<TabEntry, "name" | "url"> & { icon?: string }
   ) => void
-  addFolderTab: (folderId: string, tab: TabEntry) => void
+  addFolderTab: (
+    folderId: string,
+    tab: TabEntry,
+    defaultDynamicEffect?: boolean
+  ) => void
   removeFolderTab: (folderId: string, tabId: string) => void
 }
 
 export const useTabGridStore = create<TabGridState>()(
   project(
     (set, get) => ({
-      mockDataVersion: import.meta.env.DEV ? MOCK_DATA_VERSION : 0,
+      mockDataVersion: 0,
       layouts: {},
       ensureLayout: (columns) =>
         set((state) => ensureLayoutColumns(state, columns) ?? state),
@@ -93,7 +92,7 @@ export const useTabGridStore = create<TabGridState>()(
           layouts: { ...state.layouts, [columns]: positions },
           lastLayoutColumns: columns,
         })),
-      items: devInitialItems(),
+      items: [],
       updateTodoTasks: (id, change) =>
         set((state) => ({ items: updateTodoTasks(state.items, id, change) })),
       transferTab: (move) => set((state) => transferTab(state, move)),
@@ -123,53 +122,19 @@ export const useTabGridStore = create<TabGridState>()(
         })),
       resizeItem: (id, size) =>
         set((state) => ({ items: resizeItem(state.items, id, size) })),
-      removeItem: (id) => get().removeItems([id]),
       removeItems: (ids) => {
-        const before = get()
-        const result = removeItems(before, ids)
+        const result = removeItems(get(), ids)
         if (!result) return
-        const previous = { items: before.items, layouts: before.layouts }
-        const removed = result.removed
         set({ items: result.items, layouts: result.layouts })
-        toast(describeRemoval(removed), "warning", {
-          label: i18n.t("grid.notify.undo"),
-          run: () => {
-            set((state) => restoreItems(state, removed, previous))
-            toast(
-              i18n.t("grid.notify.restoredCount", { count: removed.length }),
-              "success"
-            )
-          },
-        })
+        return result.removed
       },
       groupItems: (ids, name) => {
-        const state = get()
-        const selected = state.items.filter((item) => ids.includes(item.id))
-        const action = resolveGroupAction(selected)
-        const next = groupComponents(state, ids, name)
+        const next = groupComponents(get(), ids, name)
         if (!next) return false
         set(next)
-        if (action.kind === "move") {
-          const folder = selected.find((item) => item.id === action.folderId)
-          toast(
-            i18n.t("grid.notify.movedIntoFolder", {
-              name:
-                folder && folder.kind === "folder"
-                  ? folder.name
-                  : i18n.t("grid.component.folder.label"),
-            }),
-            "success"
-          )
-        } else
-          toast(
-            i18n.t("grid.notify.createdFolder", { name: (name ?? "").trim() }),
-            "success"
-          )
         return true
       },
-      importBookmarks: (bookmarks) => {
-        const dynamicEffect =
-          useHomeSettingsStore.getState().newTabsDynamicEffect
+      importBookmarks: (bookmarks, dynamicEffect = false) => {
         const result = mergeBookmarks(get().items, bookmarks, {
           createTab: (input) => createTabItem({ ...input, dynamicEffect }),
           createFolder: (input) =>
@@ -178,24 +143,21 @@ export const useTabGridStore = create<TabGridState>()(
         if (result.added) set({ items: result.items })
         return { added: result.added, duplicates: result.duplicates }
       },
-      upsertBookmark: (name, url) => {
+      upsertBookmark: (name, url, dynamicEffect) => {
         const { items, result } = upsertBookmark(
           get().items,
           name,
           url,
-          useHomeSettingsStore.getState().newTabsDynamicEffect
+          dynamicEffect
         )
-        if (result.kind === "invalid")
-          throw new Error(i18n.t("grid.notify.invalidBookmark"))
-        set({ items })
+        if (result.kind !== "invalid") set({ items })
+        return result
       },
-      saveItem: (item) =>
+      saveItem: (item, dynamicEffect = false) =>
         set((state) => {
           const isNew = !state.items.some((existing) => existing.id === item.id)
           const next =
-            isNew &&
-            item.kind === "tab" &&
-            useHomeSettingsStore.getState().newTabsDynamicEffect
+            isNew && item.kind === "tab" && dynamicEffect
               ? { ...item, dynamicEffect: true }
               : item
           return { items: upsertItem(state.items, next) }
@@ -204,10 +166,8 @@ export const useTabGridStore = create<TabGridState>()(
         set((state) => ({
           items: updateFolderTab(state.items, folderId, tabId, changes),
         })),
-      addFolderTab: (folderId, tab) =>
+      addFolderTab: (folderId, tab, dynamicEffect = false) =>
         set((state) => {
-          const dynamicEffect =
-            useHomeSettingsStore.getState().newTabsDynamicEffect
           const items = addFolderTab(state.items, folderId, tab)
           return {
             items: dynamicEffect
@@ -231,7 +191,7 @@ export const useTabGridStore = create<TabGridState>()(
       }),
       merge: (persisted, current) => {
         if (persisted == null) return current
-        // Startup and reset seed demo data; rehydration must preserve backups.
+        // 演示数据由应用启动流程写入，恢复时只读取已保存的数据。
         return {
           ...current,
           ...sanitizePersisted(persisted),

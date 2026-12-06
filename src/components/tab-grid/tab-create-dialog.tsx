@@ -3,7 +3,7 @@ import { useState } from "react"
 import SettingItem from "@/components/settings/shared/setting-item"
 import ColorPicker from "@/components/ui/color-picker"
 import { Input } from "@/components/ui/input"
-import { useTabGridStore } from "@/stores/tab-grid-store"
+import { saveItem } from "@/application/grid-actions"
 import { normalizeTabUrl, type TabItem } from "@/lib/grid/types"
 import {
   componentDefaultName,
@@ -37,7 +37,6 @@ export default function TabCreateDialog({
   const [size, setSize] = useState<GridItemSize>(definition.defaultSize)
   const [color, setColor] = useState(definition.defaultColor)
   const [icon, setIcon] = useState<string | undefined>()
-  const saveItem = useTabGridStore((state) => state.saveItem)
   const sizeOptions = getComponentSizeOptions("tab", "editor")
   const current = getComponentSize("tab", size) ?? definition.sizes[0]
   const resolvedSize = (

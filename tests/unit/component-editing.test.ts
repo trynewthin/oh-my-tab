@@ -2,7 +2,10 @@ import { beforeEach, expect, test } from "vitest"
 import { createCatalogComponent, createTabItem } from "@/lib/grid/factory"
 import { applyUtilityConfiguration } from "@/lib/widgets/model"
 import { useTabGridStore } from "@/stores/tab-grid-store"
-import { updateGridItem, updateUtilityWidget } from "@/stores/widget-actions"
+import {
+  updateGridItem,
+  updateUtilityWidget,
+} from "@/application/widget-actions"
 
 beforeEach(() => useTabGridStore.setState({ items: [], layouts: {} }))
 

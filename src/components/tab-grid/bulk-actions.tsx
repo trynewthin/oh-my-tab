@@ -14,6 +14,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog"
 import { useGridSelectionStore } from "@/stores/grid-selection-store"
+import { groupItems, removeItems } from "@/application/grid-actions"
 import { useTabGridStore } from "@/stores/tab-grid-store"
 import { resolveGroupAction } from "@/lib/grid/grid-operations"
 import { useTranslation } from "react-i18next"
@@ -99,7 +100,7 @@ export default function BulkActions() {
             onClick={() => {
               const keys = selected.map((item) => item.id)
               if (groupAction.kind === "move") {
-                if (useTabGridStore.getState().groupItems(keys)) finish()
+                if (groupItems(keys)) finish()
                 return
               }
               setName(t("grid.component.folder.defaultName"))
@@ -157,8 +158,8 @@ export default function BulkActions() {
               event.preventDefault()
               const keys = selected.map((item) => item.id)
               if (dialog === "group") {
-                if (!useTabGridStore.getState().groupItems(keys, name)) return
-              } else useTabGridStore.getState().removeItems(keys)
+                if (!groupItems(keys, name)) return
+              } else removeItems(keys)
               setDialog(null)
               finish()
             }}

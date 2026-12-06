@@ -1,11 +1,13 @@
 import { buildSearchUrl } from "@/lib/search-engines"
-import {
-  canSelectBrowserSearch,
-  extensionApi,
-  usePrivacyStore,
-} from "@/stores/privacy-store"
+import { canSelectBrowserSearch, extensionApi } from "@/application/privacy"
+import { usePrivacyStore } from "@/stores/privacy-store"
 import { useSearchEngineStore } from "@/stores/search-engine-store"
 import { toast } from "@/stores/toast-store"
+
+export function selectSearchEngine(id: string) {
+  usePrivacyStore.getState().setBrowserSearch(false)
+  useSearchEngineStore.getState().selectEngine(id)
+}
 
 export function runHomeSearch(query: string, t: (key: string) => string) {
   const { engines, selectedId, openInNewTab } = useSearchEngineStore.getState()

@@ -3,7 +3,6 @@ import { useId } from "react"
 import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
 import { useThemeStore } from "@/stores/theme-store"
-import { settingsControlClassName } from "../shared/control-styles"
 import SettingSection from "../shared/setting-section"
 import UiAppearanceControls from "./ui-appearance-controls"
 import UiAppearancePreview from "./ui-appearance-preview"
@@ -31,12 +30,10 @@ export default function SettingsAppearance() {
       <SettingSection
         title={t("settings.uiAppearance.basicStyles")}
         icon={<SlidersHorizontal />}
-        className="gap-3"
         actions={
           <Button
             type="button"
             variant="outline"
-            className={settingsControlClassName}
             disabled={!hasOverrides}
             onClick={() =>
               update({

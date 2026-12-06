@@ -3,7 +3,6 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import SettingItem from "../shared/setting-item"
-import { settingsControlClassName } from "../shared/control-styles"
 import type { DataSettingsState } from "./use-data-settings"
 
 export default function WebdavDialog({ state }: { state: DataSettingsState }) {
@@ -33,7 +32,6 @@ export default function WebdavDialog({ state }: { state: DataSettingsState }) {
             <SettingItem label={t("settings.webdav.url")} htmlFor="webdav-url">
               <Input
                 id="webdav-url"
-                className={settingsControlClassName}
                 type="url"
                 placeholder="https://dav.example.com/oh-my-tab/"
                 value={connection.url}
@@ -46,7 +44,6 @@ export default function WebdavDialog({ state }: { state: DataSettingsState }) {
             >
               <Input
                 id="webdav-user"
-                className={settingsControlClassName}
                 autoComplete="off"
                 value={connection.username}
                 onChange={(e) => updateConnection({ username: e.target.value })}
@@ -59,7 +56,6 @@ export default function WebdavDialog({ state }: { state: DataSettingsState }) {
             >
               <Input
                 id="webdav-password"
-                className={settingsControlClassName}
                 type="password"
                 autoComplete="off"
                 value={connection.password}
@@ -73,7 +69,6 @@ export default function WebdavDialog({ state }: { state: DataSettingsState }) {
             >
               <Input
                 id="webdav-snapshot-limit"
-                className={settingsControlClassName}
                 type="number"
                 min={1}
                 max={100}
@@ -90,7 +85,6 @@ export default function WebdavDialog({ state }: { state: DataSettingsState }) {
           <div className="flex justify-end">
             <Button
               variant="outline"
-              className={settingsControlClassName}
               disabled={busy || !ready}
               onClick={() => void run(connect)}
             >

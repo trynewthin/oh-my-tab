@@ -9,7 +9,6 @@ import { flushStorageWrites } from "@/application/storage-management"
 import { rehydrateData } from "@/application/hydrate"
 import { importBookmarks } from "@/application/grid-actions"
 import { toast } from "@/stores/toast-store"
-import { settingsControlClassName } from "../shared/control-styles"
 import SettingItem from "../shared/setting-item"
 
 export default function BookmarkImport() {
@@ -58,7 +57,6 @@ export default function BookmarkImport() {
     >
       <Button
         variant="outline"
-        className={settingsControlClassName}
         disabled={busy || !supported}
         onClick={() => void importBrowserBookmarks()}
       >

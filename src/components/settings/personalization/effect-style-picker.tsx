@@ -1,4 +1,3 @@
-import { settingsControlClassName } from "../shared/control-styles"
 import { CaretDown, Check } from "@phosphor-icons/react"
 import EffectSurface from "@/components/effects/effect-surface"
 import { Button } from "@/components/ui/button"
@@ -35,7 +34,7 @@ export default function EffectStylePicker({
         render={
           <Button
             variant="outline"
-            className={`w-full min-w-0 justify-between ${settingsControlClassName}`}
+            className="w-full min-w-0 justify-between"
           />
         }
       >

@@ -271,6 +271,27 @@
   --ui-shadow-button: 0 0 transparent;
 }
 
+[data-surface="window"] {
+  --surface-control-bg: var(--muted);
+  --surface-control-hover-bg: var(--muted);
+  --surface-control-border: var(--ui-border-field);
+  --surface-control-clip: padding-box;
+  --surface-control-hover-color: var(--foreground);
+  --surface-control-focus-border: var(--ring);
+  --surface-control-focus-ring-width: 0px;
+}
+
+/* 隔离预览及其浮层恢复控件默认外观。 */
+[data-surface-isolated] {
+  --surface-control-bg: initial;
+  --surface-control-hover-bg: initial;
+  --surface-control-border: initial;
+  --surface-control-clip: initial;
+  --surface-control-hover-color: initial;
+  --surface-control-focus-border: initial;
+  --surface-control-focus-ring-width: initial;
+}
+
 /* 表面填充：颜色混合只在这里定义一次，透明度与模糊来自作用域变量。 */
 :root,
 [data-surface] {
@@ -388,6 +409,80 @@
 }
 
 @layer components {
+  /* 默认表面放在组件层，调用方的颜色工具类可以直接覆盖。 */
+  :where(.surface-button) {
+    border-color: transparent;
+  }
+
+  :where(.surface-button-outline) {
+    --control-bg: var(--background);
+    --control-hover-bg: var(--muted);
+    --control-border: var(--ui-border-control);
+
+    @variant dark {
+      --control-bg: transparent;
+      @variant hover {
+        --control-hover-bg: color-mix(in oklab, var(--input) 30%, transparent);
+      }
+    }
+
+    &:focus:not([aria-invalid="true"]) {
+      border-color: var(
+        --surface-control-focus-border,
+        var(--surface-control-border, var(--control-border))
+      );
+    }
+  }
+
+  :where(.surface-color-picker-trigger) {
+    --control-bg: var(--popover);
+
+    @variant dark {
+      --control-bg: var(--popover);
+      @variant hover {
+        --control-hover-bg: var(--muted);
+      }
+    }
+  }
+
+  :where(
+    [data-slot="select-trigger"],
+    [data-slot="input"],
+    [data-slot="textarea"]
+  ) {
+    --control-bg: color-mix(in oklab, var(--input) 50%, transparent);
+    --control-hover-bg: var(--control-bg);
+    --control-border: var(--ui-border-field);
+  }
+
+  :where(
+    .surface-button-outline,
+    [data-slot="select-trigger"],
+    [data-slot="input"],
+    [data-slot="textarea"],
+    .segmented-control
+  ) {
+    background-color: var(--surface-control-bg, var(--control-bg));
+    background-clip: var(--surface-control-clip, border-box);
+    border-color: var(--surface-control-border, var(--control-border));
+
+    &:where([aria-expanded="true"]) {
+      background-color: var(
+        --surface-control-hover-bg,
+        var(--control-hover-bg, var(--control-bg))
+      );
+      color: var(--surface-control-hover-color, revert-layer);
+    }
+
+    @variant hover {
+      background-color: var(
+        --surface-control-hover-bg,
+        var(--control-hover-bg, var(--control-bg))
+      );
+      color: var(--surface-control-hover-color, revert-layer);
+    }
+  }
+
   /* 控件材质只在挂载了控件材质的作用域内生效；隔离作用域把变量重置为 none。 */
   [data-surface-control-material]
     :where(
@@ -407,11 +502,88 @@
   }
 
   .segmented-control {
+    --control-bg: var(--muted);
+    --control-hover-bg: var(--control-bg);
+    --control-border: var(--ui-border-control);
+    border-width: 1px;
     /* Match the inner arc plus the track's padding and border, even at zero. */
     border-radius: min(
       calc(var(--ui-radius-control) * 2),
       calc(var(--ui-radius-control) + var(--spacing) * 0.5 + 1px)
     );
     corner-shape: round;
+  }
+
+  /* 应用侧边栏切换右侧内容时的柔和错峰入场，结束后不保留 transform 以免干扰 backdrop-filter。 */
+  @keyframes app-route-fade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes app-route-stagger-forward {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 6px, 0) scale(0.994);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+  }
+
+  @keyframes app-route-stagger-backward {
+    from {
+      opacity: 0;
+      transform: translate3d(0, -6px, 0) scale(0.994);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+  }
+
+  .app-route-enter-forward,
+  .app-route-enter-backward {
+    animation: app-route-fade 180ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+
+  .app-route-enter-forward :is(section[aria-labelledby], footer) {
+    transform-origin: 50% 0%;
+    animation: app-route-stagger-forward 320ms cubic-bezier(0.16, 1, 0.3, 1)
+      backwards;
+  }
+
+  .app-route-enter-backward :is(section[aria-labelledby], footer) {
+    transform-origin: 50% 100%;
+    animation: app-route-stagger-backward 320ms cubic-bezier(0.16, 1, 0.3, 1)
+      backwards;
+  }
+
+  :is(.app-route-enter-forward, .app-route-enter-backward)
+    :is(section[aria-labelledby], footer):nth-of-type(2) {
+    animation-delay: 45ms;
+  }
+
+  :is(.app-route-enter-forward, .app-route-enter-backward)
+    :is(section[aria-labelledby], footer):nth-of-type(3) {
+    animation-delay: 90ms;
+  }
+
+  :is(.app-route-enter-forward, .app-route-enter-backward)
+    :is(section[aria-labelledby], footer):nth-of-type(n + 4) {
+    animation-delay: 125ms;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .app-route-enter-forward,
+    .app-route-enter-backward,
+    .app-route-enter-forward :is(section[aria-labelledby], footer),
+    .app-route-enter-backward :is(section[aria-labelledby], footer) {
+      animation: none;
+    }
   }
 }

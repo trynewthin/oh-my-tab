@@ -1,5 +1,4 @@
 import SettingItem from "../shared/setting-item"
-import { settingsControlSurface } from "../shared/control-styles"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
 import { useTranslation } from "react-i18next"
@@ -30,7 +29,6 @@ export default function LayoutPane() {
     >
       <ToggleGroup
         aria-labelledby="home-layout-label"
-        className={settingsControlSurface}
         value={[layoutMode]}
         onValueChange={(values) => {
           const value = values[0]

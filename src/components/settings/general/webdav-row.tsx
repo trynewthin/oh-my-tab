@@ -2,7 +2,6 @@ import { useTranslation } from "react-i18next"
 import { ArrowsClockwise, Trash } from "@phosphor-icons/react"
 import { Button } from "@/components/ui/button"
 import SettingItem from "../shared/setting-item"
-import { settingsControlClassName } from "../shared/control-styles"
 import type { DataSettingsState } from "./use-data-settings"
 
 export default function WebdavRow({ state }: { state: DataSettingsState }) {
@@ -47,7 +46,6 @@ export default function WebdavRow({ state }: { state: DataSettingsState }) {
           <Button
             variant="outline"
             size="icon"
-            className={settingsControlClassName}
             disabled={disabled}
             aria-label={t("settings.webdav.connectionSettings", {
               status: connectionLabel,
@@ -65,7 +63,7 @@ export default function WebdavRow({ state }: { state: DataSettingsState }) {
           </Button>
           <Button
             variant="outline"
-            className={`min-w-0 gap-1 px-1 ${settingsControlClassName}`}
+            className="min-w-0 gap-1 px-1"
             disabled={disabled}
             aria-label={t("settings.webdav.syncNow")}
             title={t("settings.webdav.syncNow")}
@@ -76,7 +74,7 @@ export default function WebdavRow({ state }: { state: DataSettingsState }) {
           </Button>
           <Button
             variant="outline"
-            className={`min-w-0 gap-1 px-1 ${settingsControlClassName}`}
+            className="min-w-0 gap-1 px-1"
             disabled={disabled}
             aria-label={t("settings.webdav.remove")}
             title={t("settings.webdav.remove")}
@@ -89,7 +87,6 @@ export default function WebdavRow({ state }: { state: DataSettingsState }) {
       ) : (
         <Button
           variant="outline"
-          className={settingsControlClassName}
           disabled={disabled}
           onClick={() => setWebdavOpen(true)}
         >

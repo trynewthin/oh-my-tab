@@ -22,7 +22,6 @@ import SettingItem from "@/components/settings/shared/setting-item"
 import RangeField from "@/components/settings/shared/setting-range"
 import ColorPicker from "@/components/ui/color-picker"
 import { Switch } from "@/components/ui/switch"
-import { settingsControlClassName } from "@/components/settings/shared/control-styles"
 import type { ReactNode } from "react"
 
 const backgroundModeOptions: readonly Option<
@@ -77,10 +76,7 @@ export default function BackgroundSection({
               setTabAppearance({ backgroundRotation: rotation })
           }}
         >
-          <SelectTrigger
-            id="tab-background-rotation"
-            className={`w-full ${settingsControlClassName}`}
-          >
+          <SelectTrigger id="tab-background-rotation" className="w-full">
             <SelectValue>{tabAppearance.backgroundRotation}°</SelectValue>
           </SelectTrigger>
           <SelectContent>
@@ -164,7 +160,6 @@ export default function BackgroundSection({
               onChange={(backgroundEndColor) =>
                 setTabAppearance({ backgroundEndColor })
               }
-              className={settingsControlClassName}
             />
           </SettingItem>
           <SettingItem

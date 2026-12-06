@@ -40,7 +40,6 @@ import {
 } from "@/lib/ui-appearance"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
 import { useThemeStore } from "@/stores/theme-store"
-import { settingsControlClassName } from "../shared/control-styles"
 import SettingItem from "../shared/setting-item"
 import SettingRange from "../shared/setting-range"
 import SettingSection from "../shared/setting-section"
@@ -179,13 +178,7 @@ export default function SettingsMaterialOptions() {
         <Popover open={resetOpen} onOpenChange={setResetOpen}>
           <PopoverTrigger
             disabled={!hasOverrides}
-            render={
-              <Button
-                type="button"
-                variant="outline"
-                className={settingsControlClassName}
-              />
-            }
+            render={<Button type="button" variant="outline" />}
           >
             <ArrowCounterClockwise aria-hidden="true" />
             {t("settings.material.reset")}
@@ -360,7 +353,6 @@ export default function SettingsMaterialOptions() {
                 type="button"
                 variant="outline"
                 size="sm"
-                className={settingsControlClassName}
                 onClick={() => setActiveSurface("panel")}
               >
                 {t("settings.material.editSettingsPanel")}

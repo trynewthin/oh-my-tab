@@ -48,7 +48,6 @@ export default function SearchEngineSettings() {
     <SettingSection
       title={t("settings.nav.search")}
       icon={<MagnifyingGlass />}
-      className="gap-5"
       headerClassName="sr-only sm:not-sr-only"
       actions={
         <ApplicationHeaderActions>

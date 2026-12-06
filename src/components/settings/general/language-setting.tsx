@@ -10,7 +10,6 @@ import {
 import { LANGUAGE_PREFERENCES, isLanguagePreference } from "@/i18n/language"
 import { useLocaleStore } from "@/stores/locale-store"
 import SettingItem from "../shared/setting-item"
-import { settingsControlClassName } from "../shared/control-styles"
 
 export default function LanguageSetting() {
   const { t } = useTranslation()
@@ -31,10 +30,7 @@ export default function LanguageSetting() {
           if (isLanguagePreference(value)) setPreference(value)
         }}
       >
-        <SelectTrigger
-          id="language"
-          className={`w-full ${settingsControlClassName}`}
-        >
+        <SelectTrigger id="language" className="w-full">
           <SelectValue>{labels[preference]}</SelectValue>
         </SelectTrigger>
         <SelectContent>

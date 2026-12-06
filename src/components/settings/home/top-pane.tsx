@@ -10,7 +10,6 @@ import {
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
 import { isTraditionalTopSpacing } from "@/lib/home-top-spacing"
 import { useTranslation } from "react-i18next"
-import { settingsControlClassName } from "../shared/control-styles"
 import SettingItem from "../shared/setting-item"
 
 const contentLabels = {
@@ -55,10 +54,7 @@ export default function TopPane() {
             if (isTraditionalTopSpacing(value)) setTraditionalTopSpacing(value)
           }}
         >
-          <SelectTrigger
-            id="home-top-spacing"
-            className={`w-full min-w-0 ${settingsControlClassName}`}
-          >
+          <SelectTrigger id="home-top-spacing" className="w-full min-w-0">
             <SelectValue>
               {t(topSpacingLabels[traditionalTopSpacing])}
             </SelectValue>
@@ -83,10 +79,7 @@ export default function TopPane() {
               setTopComponent(value)
           }}
         >
-          <SelectTrigger
-            id="home-top-component"
-            className={`w-full min-w-0 ${settingsControlClassName}`}
-          >
+          <SelectTrigger id="home-top-component" className="w-full min-w-0">
             <SelectValue>
               {topComponent === "none"
                 ? t("settings.home.topNone")
@@ -119,10 +112,7 @@ export default function TopPane() {
                   setContent(value)
               }}
             >
-              <SelectTrigger
-                id="matrix-content"
-                className={`w-full min-w-0 ${settingsControlClassName}`}
-              >
+              <SelectTrigger id="matrix-content" className="w-full min-w-0">
                 <SelectValue>{t(contentLabels[content])}</SelectValue>
               </SelectTrigger>
               <SelectContent>
@@ -148,7 +138,7 @@ export default function TopPane() {
             >
               <Input
                 id="matrix-text"
-                className={`min-w-0 ${settingsControlClassName}`}
+                className="min-w-0"
                 value={text}
                 maxLength={80}
                 placeholder={t("settings.home.matrixTextPlaceholder")}
@@ -164,10 +154,7 @@ export default function TopPane() {
                   if (isMatrixPet(value)) setPet(value)
                 }}
               >
-                <SelectTrigger
-                  id="matrix-pet"
-                  className={`w-full min-w-0 ${settingsControlClassName}`}
-                >
+                <SelectTrigger id="matrix-pet" className="w-full min-w-0">
                   <SelectValue>
                     {t(matrixPets.find((item) => item.id === pet)!.labelKey)}
                   </SelectValue>

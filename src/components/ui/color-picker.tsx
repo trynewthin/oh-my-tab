@@ -52,7 +52,7 @@ export default function ColorPicker({
           <Button
             variant="outline"
             className={cn(
-              "w-full min-w-0 justify-between bg-popover pr-3 pl-2 dark:bg-popover dark:hover:bg-muted",
+              "surface-color-picker-trigger w-full min-w-0 justify-between pr-3 pl-2",
               className
             )}
           />

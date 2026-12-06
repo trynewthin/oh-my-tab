@@ -14,7 +14,6 @@ import { Button } from "@/components/ui/button"
 import { eraseLocalData } from "@/application/storage-management"
 import { toast } from "@/stores/toast-store"
 import SettingItem from "../shared/setting-item"
-import { settingsControlClassName } from "../shared/control-styles"
 
 export default function EraseData({
   busy,
@@ -28,8 +27,8 @@ export default function EraseData({
   return (
     <SettingItem label={t("settings.data.erase")}>
       <Button
-        variant="destructive"
-        className={"w-full " + settingsControlClassName}
+        variant="outline"
+        className="w-full text-destructive"
         disabled={busy || pending}
         onClick={() => setConfirming(true)}
       >

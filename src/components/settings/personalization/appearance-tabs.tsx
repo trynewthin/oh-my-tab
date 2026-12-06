@@ -2,7 +2,6 @@ import { Tabs } from "@base-ui/react/tabs"
 import { useId } from "react"
 import { useTranslation } from "react-i18next"
 import SettingItem from "../shared/setting-item"
-import { settingsControlSurface } from "../shared/control-styles"
 
 export default function AppearanceTabs<T extends string>({
   label,
@@ -38,7 +37,7 @@ export default function AppearanceTabs<T extends string>({
       >
         <Tabs.List
           aria-labelledby={id}
-          className={`segmented-control flex min-w-0 p-0.5 ${settingsControlSurface}`}
+          className="segmented-control flex min-w-0 p-0.5"
         >
           {options.map((option) => (
             <Tabs.Tab

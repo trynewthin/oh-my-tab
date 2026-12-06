@@ -42,7 +42,6 @@ import {
 import AppearanceTabs from "./appearance-tabs"
 import SettingItem from "../shared/setting-item"
 import SettingRange from "../shared/setting-range"
-import { settingsControlClassName } from "../shared/control-styles"
 import { exportFairIsle, type FairIsleExportFormat } from "./fair-isle-export"
 
 type PreviewOptions = {
@@ -71,10 +70,7 @@ function FairIsleSelect<T extends string>({
         if (selected !== undefined) onChange(selected)
       }}
     >
-      <SelectTrigger
-        id={id}
-        className={`w-full min-w-0 ${settingsControlClassName}`}
-      >
+      <SelectTrigger id={id} className="w-full min-w-0">
         <SelectValue>{label(value)}</SelectValue>
       </SelectTrigger>
       <SelectContent>

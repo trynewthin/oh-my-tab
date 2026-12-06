@@ -21,7 +21,6 @@ import {
 } from "@/lib/system-actions"
 import type { QuickBarControl, QuickBarSide } from "@/lib/quick-bar"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
-import { settingsControlClassName } from "../shared/control-styles"
 import SettingItem from "../shared/setting-item"
 
 const quickBarActions = systemActionIdsFor("quick-bar")
@@ -163,7 +162,7 @@ export function QuickBarSideEditor({
           >
             <SelectTrigger
               aria-label={t("settings.home.quickBarSystemAction")}
-              className={`w-full min-w-0 ${settingsControlClassName}`}
+              className="w-full min-w-0"
             >
               <SelectValue>
                 {t(systemActionRegistry[action].labelKey)}
@@ -222,10 +221,7 @@ export default function QuickBarPane() {
             if (value === "text") setCenter({ kind: value, text: "" })
           }}
         >
-          <SelectTrigger
-            id="home-quick-bar-center"
-            className={`w-full min-w-0 ${settingsControlClassName}`}
-          >
+          <SelectTrigger id="home-quick-bar-center" className="w-full min-w-0">
             <SelectValue>{t(centerLabel[center.kind])}</SelectValue>
           </SelectTrigger>
           <SelectContent>
@@ -248,7 +244,7 @@ export default function QuickBarPane() {
         >
           <Input
             id="home-quick-bar-text"
-            className={`min-w-0 ${settingsControlClassName}`}
+            className="min-w-0"
             maxLength={80}
             value={center.text}
             onChange={(event) =>

@@ -1,9 +1,5 @@
 import SettingItem from "../shared/setting-item"
 import SettingSection from "../shared/setting-section"
-import {
-  settingsControlClassName,
-  settingsControlSurface,
-} from "../shared/control-styles"
 import ColorPicker from "@/components/ui/color-picker"
 import UiAppearanceSettings from "./ui-appearance-settings"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
@@ -41,7 +37,6 @@ export default function BasicPane() {
             label={t("settings.appearance.accentColor")}
             value={color}
             onChange={setColor}
-            className={settingsControlClassName}
           />
         </SettingItem>
         <SettingItem
@@ -50,7 +45,6 @@ export default function BasicPane() {
         >
           <ToggleGroup
             aria-labelledby="theme-mode-label"
-            className={settingsControlSurface}
             value={[theme]}
             onValueChange={(values) => {
               const value = values[0]

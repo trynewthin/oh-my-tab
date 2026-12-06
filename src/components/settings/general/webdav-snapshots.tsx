@@ -26,7 +26,6 @@ import {
 import { webdavSnapshotName } from "@/lib/webdav-sync"
 import { toast } from "@/stores/toast-store"
 import SettingItem from "../shared/setting-item"
-import { settingsControlClassName } from "../shared/control-styles"
 import WebdavSnapshotList from "./webdav-snapshot-list"
 import type { DataSettingsState } from "./use-data-settings"
 
@@ -126,7 +125,6 @@ export default function WebdavSnapshots({
       >
         <Button
           variant="outline"
-          className={settingsControlClassName}
           aria-label={t("settings.webdav.manageSnapshots")}
           disabled={disabled}
           onClick={() => {
@@ -203,11 +201,7 @@ export default function WebdavSnapshots({
               {t("settings.webdav.loadingSnapshots")}
             </p>
           ) : (
-            <Button
-              variant="outline"
-              className={settingsControlClassName}
-              onClick={() => void run(refresh)}
-            >
+            <Button variant="outline" onClick={() => void run(refresh)}>
               {t("settings.webdav.reloadSnapshots")}
             </Button>
           )}
@@ -228,7 +222,6 @@ export default function WebdavSnapshots({
           >
             <Input
               id="webdav-snapshot-name"
-              className={settingsControlClassName}
               maxLength={80}
               value={name}
               disabled={busy}
@@ -238,7 +231,6 @@ export default function WebdavSnapshots({
           <div className="flex justify-end gap-2">
             <Button
               variant="outline"
-              className={settingsControlClassName}
               disabled={busy}
               onClick={() => setEditing(null)}
             >

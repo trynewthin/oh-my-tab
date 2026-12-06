@@ -3,6 +3,8 @@ import {
   createContext,
   useContext,
   useEffect,
+  useLayoutEffect,
+  useRef,
   useState,
   type CSSProperties,
   type ReactNode,
@@ -95,12 +97,14 @@ function NavigationEntry<RouteId extends string>({
   onRouteChange,
   surface,
   nested = false,
+  glidingIndicator = false,
 }: {
   item: ApplicationNavigationItem<RouteId>
   activeRoute: RouteId
   onRouteChange: (route: RouteId) => void
   surface: NavigationSurface
   nested?: boolean
+  glidingIndicator?: boolean
 }) {
   const children = item.children
   const activeChild = children?.length
@@ -125,12 +129,13 @@ function NavigationEntry<RouteId extends string>({
     <div>
       <Button
         variant="ghost"
-        className={`relative w-full justify-start text-sm hover:z-30 hover:bg-[color-mix(in_srgb,var(--application-accent)_12%,var(--popover))] ${padding} ${selected ? "z-30" : ""} ${surface === "sidebar" ? "rounded-none rounded-r-(--ui-radius-control) bg-clip-border" : "rounded-(--ui-radius-control)"}`}
+        className={`relative z-10 w-full justify-start text-sm transition-colors duration-200 hover:z-30 hover:bg-[color-mix(in_srgb,var(--application-accent)_12%,transparent)] ${padding} ${selected ? "z-30 font-medium" : ""} ${surface === "sidebar" ? "rounded-none rounded-r-(--ui-radius-control) bg-clip-border" : "rounded-(--ui-radius-control)"}`}
         style={
           selected
             ? {
-                backgroundColor:
-                  "color-mix(in srgb, var(--application-accent) 22%, var(--popover))",
+                backgroundColor: glidingIndicator
+                  ? "transparent"
+                  : "color-mix(in srgb, var(--application-accent) 20%, var(--popover))",
                 color: "var(--application-accent)",
               }
             : undefined
@@ -147,7 +152,7 @@ function NavigationEntry<RouteId extends string>({
         {item.label}
         {!!children?.length && (
           <CaretRight
-            className={`ml-auto size-3 shrink-0 transition-transform ${expanded ? "rotate-90" : ""}`}
+            className={`ml-auto size-3 shrink-0 transition-transform duration-200 ${expanded ? "rotate-90" : ""}`}
           />
         )}
       </Button>
@@ -161,6 +166,7 @@ function NavigationEntry<RouteId extends string>({
               onRouteChange={onRouteChange}
               surface={surface}
               nested
+              glidingIndicator={glidingIndicator}
             />
           ))}
         </div>
@@ -184,18 +190,79 @@ function ApplicationNavigation<RouteId extends string>({
   accentColor: string
   surface?: NavigationSurface
 }) {
+  const navRef = useRef<HTMLElement>(null)
+  const [indicator, setIndicator] = useState<{
+    top: number
+    left: number
+    width: number
+    height: number
+    visible: boolean
+    ready: boolean
+  }>({ top: 0, left: 0, width: 0, height: 0, visible: false, ready: false })
+
+  useLayoutEffect(() => {
+    const nav = navRef.current
+    if (!nav) return
+    const update = (animate: boolean) => {
+      const current = nav.querySelector<HTMLElement>('[aria-current="page"]')
+      if (!current) {
+        setIndicator((prev) =>
+          prev.visible ? { ...prev, visible: false } : prev
+        )
+        return
+      }
+      const navRect = nav.getBoundingClientRect()
+      const itemRect = current.getBoundingClientRect()
+      const next = {
+        top: itemRect.top - navRect.top,
+        left: itemRect.left - navRect.left,
+        width: itemRect.width,
+        height: itemRect.height,
+        visible: true,
+      }
+      setIndicator((prev) => ({
+        ...next,
+        ready: animate ? prev.visible || prev.ready : false,
+      }))
+    }
+    update(true)
+    const observer = new ResizeObserver(() => update(false))
+    observer.observe(nav)
+    return () => observer.disconnect()
+  }, [activeRoute, groups])
+
   return (
     <nav
+      ref={navRef}
       aria-label={ariaLabel}
-      className={surface === "menu" ? "space-y-3" : "space-y-4"}
+      className={`relative ${surface === "menu" ? "space-y-3" : "space-y-4"}`}
       style={{ "--application-accent": accentColor } as CSSProperties}
     >
+      <div
+        aria-hidden="true"
+        className={cn(
+          "pointer-events-none absolute top-0 left-0 z-0",
+          surface === "sidebar"
+            ? "rounded-none rounded-r-(--ui-radius-control)"
+            : "rounded-(--ui-radius-control)",
+          indicator.ready &&
+            "transition-[transform,width,height,opacity] duration-260 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+        )}
+        style={{
+          width: indicator.width,
+          height: indicator.height,
+          transform: `translate3d(${indicator.left}px, ${indicator.top}px, 0)`,
+          opacity: indicator.visible ? 1 : 0,
+          backgroundColor:
+            "color-mix(in srgb, var(--application-accent) 20%, var(--popover))",
+        }}
+      />
       {groups.map((group) => (
         <div
           key={group.id}
           role="group"
           aria-label={group.label}
-          className="space-y-1"
+          className="relative z-10 space-y-1"
         >
           {group.label && (
             <div
@@ -211,6 +278,7 @@ function ApplicationNavigation<RouteId extends string>({
               activeRoute={activeRoute}
               onRouteChange={onRouteChange}
               surface={surface}
+              glidingIndicator
             />
           ))}
         </div>
@@ -363,6 +431,10 @@ export default function AppSidebarLayout<RouteId extends string>({
 }) {
   const [mobileActionsNode, setMobileActionsNode] =
     useState<HTMLDivElement | null>(null)
+  const [routeMotion, setRouteMotion] = useState<
+    "none" | "forward" | "backward"
+  >("none")
+  const contentRef = useRef<HTMLElement>(null)
   const panelSidebar = sidebarStyle === "panel"
   const pinnedItem = panelSidebar ? sidebarFooter : undefined
   const sidebarNavigation = pinnedItem
@@ -379,9 +451,24 @@ export default function AppSidebarLayout<RouteId extends string>({
         ]
       })
     : navigation
-  const activeItem = navigation
-    .flatMap((group) => navigationLeaves(group.items))
-    .find((item) => item.id === activeRoute)
+  const routeOrder = [
+    ...sidebarNavigation.flatMap((group) => navigationLeaves(group.items)),
+    ...(pinnedItem ? [pinnedItem] : []),
+  ]
+  const activeIndex = routeOrder.findIndex((item) => item.id === activeRoute)
+  const activeItem = routeOrder[activeIndex]
+
+  function handleRouteChange(nextRoute: RouteId) {
+    if (nextRoute === activeRoute) return
+    const nextIndex = routeOrder.findIndex((item) => item.id === nextRoute)
+    setRouteMotion(
+      nextIndex !== -1 && activeIndex !== -1 && nextIndex < activeIndex
+        ? "backward"
+        : "forward"
+    )
+    contentRef.current?.scrollTo({ top: 0 })
+    onRouteChange(nextRoute)
+  }
 
   return (
     <AppWindowFrame
@@ -403,7 +490,7 @@ export default function AppSidebarLayout<RouteId extends string>({
             <ApplicationNavigationMenu
               groups={navigation}
               activeRoute={activeRoute}
-              onRouteChange={onRouteChange}
+              onRouteChange={handleRouteChange}
               ariaLabel={navigationAriaLabel}
               title={title}
               accentColor={accentColor}
@@ -492,7 +579,7 @@ export default function AppSidebarLayout<RouteId extends string>({
               <ApplicationNavigation
                 groups={sidebarNavigation}
                 activeRoute={activeRoute}
-                onRouteChange={onRouteChange}
+                onRouteChange={handleRouteChange}
                 ariaLabel={navigationAriaLabel}
                 accentColor={accentColor}
                 surface={panelSidebar ? "panel" : "sidebar"}
@@ -511,7 +598,7 @@ export default function AppSidebarLayout<RouteId extends string>({
                   <NavigationEntry
                     item={pinnedItem}
                     activeRoute={activeRoute}
-                    onRouteChange={onRouteChange}
+                    onRouteChange={handleRouteChange}
                     surface="panel"
                   />
                 </div>
@@ -538,6 +625,7 @@ export default function AppSidebarLayout<RouteId extends string>({
             )}
           </aside>
           <section
+            ref={contentRef}
             aria-label={activeItem?.label}
             data-application-content
             className={cn(
@@ -549,7 +637,17 @@ export default function AppSidebarLayout<RouteId extends string>({
                 (panelSidebar ? "pb-5" : "pb-5 sm:pb-(--ui-padding-window)")
             )}
           >
-            {children}
+            <div
+              key={activeRoute}
+              data-route-transition={routeMotion}
+              className={cn(
+                contentFlushBottom ? "h-full" : "min-h-full",
+                routeMotion === "forward" && "app-route-enter-forward",
+                routeMotion === "backward" && "app-route-enter-backward"
+              )}
+            >
+              {children}
+            </div>
           </section>
         </div>
       </ApplicationHeaderActionsContext.Provider>

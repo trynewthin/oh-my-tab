@@ -16,7 +16,6 @@ import {
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
 import { useTranslation } from "react-i18next"
 import SettingItem from "../shared/setting-item"
-import { settingsControlClassName } from "../shared/control-styles"
 import SettingRange from "../shared/setting-range"
 import SettingSection from "../shared/setting-section"
 
@@ -88,10 +87,7 @@ export default function GridPane() {
               if (isGridComponentColumnCount(columns)) setting.setValue(columns)
             }}
           >
-            <SelectTrigger
-              id={setting.id}
-              className={`w-full min-w-0 ${settingsControlClassName}`}
-            >
+            <SelectTrigger id={setting.id} className="w-full min-w-0">
               <SelectValue>
                 {t("settings.home.gridColumns", {
                   count: setting.value,

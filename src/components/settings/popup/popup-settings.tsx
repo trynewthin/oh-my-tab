@@ -24,7 +24,6 @@ import { AppearancePreviewFrame } from "../personalization/appearance-preview-st
 import AppearanceResetButton from "../personalization/appearance-reset-button"
 import SettingItem from "../shared/setting-item"
 import SettingRange from "../shared/setting-range"
-import { settingsControlClassName } from "../shared/control-styles"
 
 const sizeFields = ["width", "padding"] as const
 const effectLabels = {
@@ -100,10 +99,7 @@ export default function PopupSettings() {
               if (value !== null) update({ effect: value })
             }}
           >
-            <SelectTrigger
-              id={`${id}-background`}
-              className={`w-full min-w-0 ${settingsControlClassName}`}
-            >
+            <SelectTrigger id={`${id}-background`} className="w-full min-w-0">
               <SelectValue>{t(effectLabels[appearance.effect])}</SelectValue>
             </SelectTrigger>
             <SelectContent>
@@ -122,7 +118,7 @@ export default function PopupSettings() {
               value={appearance.color ?? color}
               disabled={!hasEffect}
               onChange={(value) => update({ color: value })}
-              className={`flex-1 ${settingsControlClassName}`}
+              className="flex-1"
             />
             <Button
               type="button"

@@ -7,7 +7,6 @@ import {
 } from "@/components/ui/select"
 import { useTranslation } from "react-i18next"
 import SettingItem from "../shared/setting-item"
-import { settingsControlClassName } from "../shared/control-styles"
 import { isSyncProviderId } from "@/lib/sync/providers"
 import type { Pending } from "./data-settings-types"
 import type { SyncProvider } from "./use-data-settings"
@@ -40,10 +39,7 @@ export default function SyncProviderSelect({
           void onSelect(value)
         }}
       >
-        <SelectTrigger
-          id="sync-provider"
-          className={`w-full ${settingsControlClassName}`}
-        >
+        <SelectTrigger id="sync-provider" className="w-full">
           <SelectValue>
             {provider === "webdav" ? "WebDAV" : t("settings.sync.off")}
           </SelectValue>

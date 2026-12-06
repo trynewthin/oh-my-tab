@@ -10,7 +10,6 @@ import {
 } from "@/components/ui/popover"
 import { DEFAULT_TAB_APPEARANCE } from "@/lib/tab-appearance"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
-import { settingsControlClassName } from "../shared/control-styles"
 import SettingItem from "../shared/setting-item"
 import SettingRange from "../shared/setting-range"
 import SettingSection from "../shared/setting-section"
@@ -43,14 +42,7 @@ export default function HomeAppearanceSettings() {
           />
           <Popover open={resetRadiusOpen} onOpenChange={setResetRadiusOpen}>
             <PopoverTrigger
-              render={
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon"
-                  className={settingsControlClassName}
-                />
-              }
+              render={<Button type="button" variant="outline" size="icon" />}
               aria-label={resetRadiusLabel}
               title={resetRadiusLabel}
             >

@@ -6,10 +6,7 @@ function ToggleGroup({ className, ...props }: ToggleGroupPrimitive.Props) {
   return (
     <ToggleGroupPrimitive
       data-slot="toggle-group"
-      className={cn(
-        "segmented-control flex border border-ui-border-control bg-muted p-0.5",
-        className
-      )}
+      className={cn("segmented-control flex p-0.5", className)}
       {...props}
     />
   )

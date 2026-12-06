@@ -5,7 +5,6 @@ import { toast } from "@/stores/toast-store"
 import { createBackup, readBackup, downloadBackup } from "@/application/backup"
 import { workspaceRevision } from "@/application/workspace"
 import SettingItem from "../shared/setting-item"
-import { settingsControlClassName } from "../shared/control-styles"
 import type { Pending } from "./data-settings-types"
 
 export default function LocalBackup({
@@ -27,7 +26,6 @@ export default function LocalBackup({
         <div className="grid grid-cols-2 gap-2">
           <Button
             variant="outline"
-            className={settingsControlClassName}
             disabled={busy || !!pending}
             onClick={() =>
               void run(async () => {
@@ -40,7 +38,6 @@ export default function LocalBackup({
           </Button>
           <Button
             variant="outline"
-            className={settingsControlClassName}
             disabled={busy || !!pending}
             onClick={() => input.current?.click()}
           >

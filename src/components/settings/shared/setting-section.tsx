@@ -28,7 +28,7 @@ export default function SettingSection({
     >
       <div
         className={cn(
-          "flex items-center justify-between gap-3",
+          "flex min-h-8 items-center justify-between gap-3",
           headerClassName
         )}
       >

@@ -10,7 +10,6 @@ import WebdavRemoveDialog from "./webdav-remove-dialog"
 import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
 import SettingItem from "../shared/setting-item"
-import { settingsControlClassName } from "../shared/control-styles"
 import { resetDemoData } from "@/application/demo-data"
 import { useDataSettingsState } from "./use-data-settings"
 
@@ -43,11 +42,7 @@ export default function DataSettings() {
             count: state.migrationIssues,
           })}
         >
-          <Button
-            variant="outline"
-            className={settingsControlClassName}
-            onClick={state.dismissMigrationReport}
-          >
+          <Button variant="outline" onClick={state.dismissMigrationReport}>
             {t("settings.data.dismissReport")}
           </Button>
         </SettingItem>
@@ -87,7 +82,6 @@ export default function DataSettings() {
         >
           <Button
             variant="outline"
-            className={settingsControlClassName}
             disabled={busy}
             onClick={() => void state.run(resetDemoData)}
           >

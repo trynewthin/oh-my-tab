@@ -1,8 +1,4 @@
 import SettingItem from "../shared/setting-item"
-import {
-  settingsControlClassName,
-  settingsControlSurface,
-} from "../shared/control-styles"
 import { storeBackgroundImage } from "@/application/storage-management"
 import { useImageAsset } from "@/lib/use-image-asset"
 import { useState } from "react"
@@ -44,7 +40,7 @@ function ImageBackgroundPicker() {
     <Button
       variant="outline"
       render={<label />}
-      className={`relative w-full cursor-pointer justify-between overflow-hidden ${settingsControlClassName}`}
+      className="relative w-full cursor-pointer justify-between overflow-hidden"
       aria-disabled={busy}
     >
       {image ? (
@@ -111,7 +107,6 @@ export default function BackgroundSettings() {
       >
         <ToggleGroup
           aria-labelledby="background-type-label"
-          className={settingsControlSurface}
           value={[backgroundType]}
           onValueChange={(values) => {
             const value = values[0] as BackgroundType | undefined
@@ -133,7 +128,7 @@ export default function BackgroundSettings() {
         >
           <ToggleGroup
             aria-labelledby="background-color-label"
-            className={`justify-between gap-1 p-1 ${settingsControlSurface}`}
+            className="justify-between gap-1 p-1"
             value={[backgroundPalette]}
             onValueChange={(values) => {
               const value = values[0]

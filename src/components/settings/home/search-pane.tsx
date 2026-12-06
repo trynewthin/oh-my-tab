@@ -8,7 +8,6 @@ import {
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
 import { useTranslation } from "react-i18next"
 import SettingItem from "../shared/setting-item"
-import { settingsControlClassName } from "../shared/control-styles"
 
 export default function SearchPane() {
   const { t } = useTranslation()
@@ -28,10 +27,7 @@ export default function SearchPane() {
           if (value === "full" || value === "minimal") setSearchBoxStyle(value)
         }}
       >
-        <SelectTrigger
-          id="search-box-style"
-          className={`w-full min-w-0 ${settingsControlClassName}`}
-        >
+        <SelectTrigger id="search-box-style" className="w-full min-w-0">
           <SelectValue>
             {searchBoxStyle === "minimal"
               ? t("settings.home.searchBoxMinimal")

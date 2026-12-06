@@ -14,7 +14,6 @@ import {
 import AppearanceTabs from "./appearance-tabs"
 import SettingItem from "../shared/setting-item"
 import SettingRange from "../shared/setting-range"
-import { settingsControlClassName } from "../shared/control-styles"
 
 export default function LiquidGlassSettingsFields({
   color,
@@ -92,7 +91,6 @@ export default function LiquidGlassSettingsFields({
             selected: value.tint === null,
             onSelect: () => onChange({ tint: null }),
           }}
-          className={settingsControlClassName}
           onChange={(tint) => onChange({ tint })}
         />
       </SettingItem>

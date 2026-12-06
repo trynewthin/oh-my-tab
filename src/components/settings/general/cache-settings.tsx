@@ -2,7 +2,6 @@ import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
 import SettingItem from "../shared/setting-item"
-import { settingsControlClassName } from "../shared/control-styles"
 import CacheDialog from "./cache-dialog"
 
 export default function CacheSettings() {
@@ -12,11 +11,7 @@ export default function CacheSettings() {
   return (
     <>
       <SettingItem label={t("settings.cache.title")}>
-        <Button
-          variant="outline"
-          className={settingsControlClassName}
-          onClick={() => setOpen(true)}
-        >
+        <Button variant="outline" onClick={() => setOpen(true)}>
           {t("settings.common.manage")}
         </Button>
       </SettingItem>

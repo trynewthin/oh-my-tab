@@ -11,7 +11,6 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { DEFAULT_TAB_APPEARANCE } from "@/lib/tab-appearance"
-import { settingsControlClassName } from "@/components/settings/shared/control-styles"
 
 export type Option<T extends string = string> = { value: T; labelKey: string }
 
@@ -37,10 +36,7 @@ export function SelectField<T extends string>({
         if (option) onChange(option.value)
       }}
     >
-      <SelectTrigger
-        id={id}
-        className={`w-full min-w-0 ${settingsControlClassName}`}
-      >
+      <SelectTrigger id={id} className="w-full min-w-0">
         <SelectValue>{selected ? t(selected.labelKey) : value}</SelectValue>
       </SelectTrigger>
       <SelectContent>
@@ -82,10 +78,7 @@ export function ColorModeField({
           else if (next === inheritValue) onChange(inheritValue)
         }}
       >
-        <SelectTrigger
-          id={id}
-          className={`w-full min-w-0 ${settingsControlClassName}`}
-        >
+        <SelectTrigger id={id} className="w-full min-w-0">
           <SelectValue>
             {custom
               ? t("settings.tabs.appearance.colorCustom")
@@ -100,12 +93,7 @@ export function ColorModeField({
         </SelectContent>
       </Select>
       {custom && (
-        <ColorPicker
-          label={label}
-          value={value}
-          onChange={onChange}
-          className={settingsControlClassName}
-        />
+        <ColorPicker label={label} value={value} onChange={onChange} />
       )}
     </div>
   )

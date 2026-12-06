@@ -11,7 +11,6 @@ import { createFolderItem } from "@/lib/grid/factory"
 import type { TabEntry } from "@/lib/grid/types"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
 import SettingItem from "../shared/setting-item"
-import { settingsControlClassName } from "../shared/control-styles"
 import AppearancePreviewStage from "./appearance-preview-stage"
 import AppearancePreviewTile from "./appearance-preview-tile"
 import AppearanceResetButton from "./appearance-reset-button"
@@ -96,10 +95,7 @@ export default function FolderPane() {
               setFolderStyle(value)
           }}
         >
-          <SelectTrigger
-            id="folder-style"
-            className={`w-full ${settingsControlClassName}`}
-          >
+          <SelectTrigger id="folder-style" className="w-full">
             <SelectValue>{t(folderStyleKeys[folderStyle])}</SelectValue>
           </SelectTrigger>
           <SelectContent>
@@ -129,10 +125,7 @@ export default function FolderPane() {
                   setBorder({ style: value })
               }}
             >
-              <SelectTrigger
-                id="folder-border-style"
-                className={`w-full ${settingsControlClassName}`}
-              >
+              <SelectTrigger id="folder-border-style" className="w-full">
                 <SelectValue>
                   {t(`settings.folders.borderStyles.${border.style}`)}
                 </SelectValue>
@@ -159,10 +152,7 @@ export default function FolderPane() {
                     setBorder({ color: "#808080" })
                 }}
               >
-                <SelectTrigger
-                  id="folder-border-color"
-                  className={`w-full ${settingsControlClassName}`}
-                >
+                <SelectTrigger id="folder-border-color" className="w-full">
                   <SelectValue>
                     {t(
                       border.color === "theme"
@@ -184,7 +174,6 @@ export default function FolderPane() {
                 <ColorPicker
                   label={t("settings.tabs.appearance.borderColor")}
                   value={border.color}
-                  className={settingsControlClassName}
                   onChange={(color) => setBorder({ color })}
                 />
               )}

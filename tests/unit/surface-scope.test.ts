@@ -1,6 +1,8 @@
+import { readFileSync } from "node:fs"
 import { createElement, type ReactNode } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { expect, test } from "vitest"
+import { Button } from "@/components/ui/button"
 import SurfaceScope from "@/components/ui/surface-scope"
 import {
   mergeSurfaceStyle,
@@ -157,6 +159,43 @@ function PortalProbe() {
 function render(node: ReactNode) {
   return renderToStaticMarkup(node)
 }
+
+test("window control tokens reset at isolated surface boundaries", () => {
+  const css = readFileSync(
+    new URL("../../src/index.css", import.meta.url),
+    "utf8"
+  )
+  const windowRule = css.match(/\[data-surface="window"\]\s*\{([^}]+)\}/)?.[1]
+  const isolatedRule = css.match(/\[data-surface-isolated\]\s*\{([^}]+)\}/)?.[1]
+  for (const [token, value] of Object.entries({
+    bg: "var(--muted)",
+    "hover-bg": "var(--muted)",
+    border: "var(--ui-border-field)",
+    clip: "padding-box",
+    "hover-color": "var(--foreground)",
+    "focus-border": "var(--ring)",
+    "focus-ring-width": "0px",
+  })) {
+    expect(windowRule).toContain(`--surface-control-${token}: ${value};`)
+    expect(isolatedRule).toContain(`--surface-control-${token}: initial;`)
+  }
+  expect(css.indexOf(isolatedRule!)).toBeGreaterThan(css.indexOf(windowRule!))
+})
+
+test("outline buttons inherit window control styling through the standard variant", () => {
+  const html = render(
+    createElement(
+      SurfaceScope,
+      { surface: "window" },
+      createElement(Button, { variant: "outline" }, "Add"),
+      createElement(PortalProbe)
+    )
+  )
+  expect(html).toMatch(
+    /^<div data-surface="window"><button[^>]+class="[^"<>]*\bsurface-button-outline\b/
+  )
+  expect(html).toContain('<i data-probe="" data-surface="window"></i>')
+})
 
 test("nested isolated scopes override the window and feed their portals", () => {
   const html = render(

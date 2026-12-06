@@ -1,7 +1,6 @@
 import { Database, Gear } from "@phosphor-icons/react"
 import SettingItem from "../shared/setting-item"
 import SettingSection from "../shared/setting-section"
-import { settingsControlClassName } from "../shared/control-styles"
 import CacheSettings from "./cache-settings"
 import BookmarkImport from "./bookmark-import"
 import LanguageSetting from "./language-setting"
@@ -20,7 +19,6 @@ export default function GeneralSettings() {
         <SettingItem label={t("settings.general.onboarding")}>
           <Button
             variant="outline"
-            className={settingsControlClassName}
             onClick={() => {
               useSystemOverlayStore.getState().close("settings")
               useOnboardingStore.getState().start()

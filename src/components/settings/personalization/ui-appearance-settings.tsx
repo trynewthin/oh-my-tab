@@ -26,7 +26,6 @@ export default function UiAppearanceSettings() {
       <SettingSection
         title={t("settings.uiAppearance.globalBasicStyles")}
         icon={<GlobeSimple />}
-        className="gap-3"
       >
         <UiAppearanceControls
           appearance={{ radius, border, shadow }}

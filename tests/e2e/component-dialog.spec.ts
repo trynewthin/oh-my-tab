@@ -183,6 +183,38 @@ test("home context menu creates folders on mobile", async ({ page }) => {
   ).toBeVisible()
 })
 
+test("home context menu creates tabs on mobile", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page
+    .locator("[data-grid-scroll]")
+    .click({ button: "right", position: { x: 4, y: 4 } })
+  await page.getByRole("menuitem", { name: "添加标签", exact: true }).click()
+  const creation = page.getByRole("dialog", { name: "配置标签", exact: true })
+  await expect(creation).toBeVisible()
+  await creation.getByLabel("名称", { exact: true }).fill("右键书签")
+  await creation
+    .getByLabel("网址", { exact: true })
+    .fill("https://example.com/context")
+  await creation.getByRole("button", { name: "确认添加", exact: true }).click()
+  await expect(page.getByRole("dialog")).toHaveCount(0)
+  await expect(
+    page.getByRole("link", { name: "右键书签", exact: true })
+  ).toBeVisible()
+  await expect
+    .poll(async () => {
+      const state = await readStoredState<{
+        items: { name: string; url?: string }[]
+      }>(page, "omt.tab-grid")
+      const item = state.items.find((item) => item.name === "右键书签")
+      return item?.url
+    })
+    .toBe("https://example.com/context")
+  await page.reload()
+  await expect(
+    page.getByRole("link", { name: "右键书签", exact: true })
+  ).toBeVisible()
+})
+
 test("dot canvas catalog preview keeps square proportions", async ({
   page,
 }) => {

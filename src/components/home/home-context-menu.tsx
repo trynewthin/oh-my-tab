@@ -1,6 +1,6 @@
 import type { ReactElement } from "react"
 import { useTranslation } from "react-i18next"
-import { FolderPlus, Gear, Plus } from "@phosphor-icons/react"
+import { BookmarkSimple, FolderPlus, Gear, Plus } from "@phosphor-icons/react"
 import { runSystemAction } from "@/application/system-actions"
 import { useSystemOverlayStore } from "@/stores/system-overlay-store"
 import {
@@ -31,6 +31,10 @@ export default function HomeContextMenu({
         }}
       />
       <ContextMenuContent>
+        <ContextMenuItem onClick={() => runSystemAction("add-tab")}>
+          <BookmarkSimple />
+          {t("shell.systemActions.addTab")}
+        </ContextMenuItem>
         <ContextMenuItem onClick={() => runSystemAction("open-components")}>
           <Plus />
           {t("grid.chrome.addComponent")}

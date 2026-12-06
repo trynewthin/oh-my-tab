@@ -43,19 +43,9 @@
           "requires": "toolbarPopup"
         },
         {
-          "id": "tabs",
+          "id": "personalization-tabs",
           "labelKey": "settings.nav.personalizationTabs",
-          "icon": "tabs",
-          "children": [
-            {
-              "id": "personalization-tabs",
-              "labelKey": "settings.nav.tabsStrip"
-            },
-            {
-              "id": "personalization-tabs-square",
-              "labelKey": "settings.nav.tabsSquare"
-            }
-          ]
+          "icon": "cards"
         },
         {
           "id": "personalization-folders",

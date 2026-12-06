@@ -61,6 +61,23 @@ describe("settings nav routes", () => {
     expect(isSettingsRouteId("personalization-material")).toBe(true)
   })
 
+  test("tabs settings is a single direct leaf under personalization", () => {
+    expect(isSettingsSection("personalization-tabs-square")).toBe(false)
+    expect(isSettingsRouteId("personalization-tabs-square")).toBe(false)
+    const personalization = settingsNav.find(
+      (node) => node.id === "personalization"
+    )
+    const tabsNode = personalization?.children?.find(
+      (node) => node.id === "personalization-tabs"
+    )
+    expect(tabsNode).toMatchObject({
+      id: "personalization-tabs",
+      labelKey: "settings.nav.personalizationTabs",
+      icon: "cards",
+    })
+    expect(tabsNode?.children).toBeUndefined()
+  })
+
   test("nav icons are registered", () => {
     const visit = (node: (typeof settingsNav)[number]) => {
       if (node.icon) expect(node.icon in settingsIcons).toBe(true)

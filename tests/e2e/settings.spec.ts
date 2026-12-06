@@ -299,37 +299,31 @@ test("appearance previews use full-size samples and keep settings navigation ava
   )
 
   await openStripTabSettings(dialog)
+  await expect(preview.locator("[data-appearance-preview-size]")).toHaveCount(4)
   await expect(
     preview.locator('[data-appearance-preview-size="medium"]')
   ).toHaveCSS("height", "135px")
   await expect(
     preview.locator('[data-appearance-preview-size="small"]')
-  ).toHaveCount(2)
-  await dialog.getByRole("button", { name: "方形标签", exact: true }).click()
-  await expect(preview.locator("[data-appearance-preview-size]")).toHaveCount(3)
-  await expect(
-    preview.locator('[data-appearance-preview-size="square-large"]')
-  ).toHaveCSS("width", "286px")
+  ).toHaveCount(1)
   await expect(
     preview.locator('[data-appearance-preview-size="square-medium"]')
   ).toHaveCSS("width", "135px")
   await expect(
     preview.locator('[data-appearance-preview-size="square-small"]')
   ).toHaveCSS("width", "59.5px")
-  await dialog.getByRole("tab", { name: "边框与阴影", exact: true }).click()
   await dialog
     .getByRole("tablist", { name: "阴影", exact: true })
     .getByRole("tab", { name: "中", exact: true })
     .click()
-  const squareSurface = preview.locator("[data-tab-surface]").first()
-  await expect(squareSurface).not.toHaveCSS("box-shadow", "none")
-
-  await openStripTabSettings(dialog)
-  await expect(preview.locator("[data-tab-surface]").first()).toHaveCSS(
-    "box-shadow",
-    "none"
+  const stripSurface = preview.locator(
+    '[data-appearance-preview-size="medium"] [data-tab-surface]'
   )
-  await dialog.getByRole("tab", { name: "背景", exact: true }).click()
+  const squareSurface = preview.locator(
+    '[data-appearance-preview-size="square-medium"] [data-tab-surface]'
+  )
+  await expect(stripSurface).not.toHaveCSS("box-shadow", "none")
+  await expect(squareSurface).not.toHaveCSS("box-shadow", "none")
   await expect(dialog).toBeVisible()
   await expect(
     dialog.getByRole("button", { name: "选择背景样式", exact: true })

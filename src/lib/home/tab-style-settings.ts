@@ -134,3 +134,42 @@ export function resetSquareTabStyle(state: TabAppearances) {
     squareTabEffectCoverage: DEFAULT_TAB_EFFECT_COVERAGE,
   }
 }
+
+/** 原子更新条形与方形标签外观，并保持共享圆角一致。 */
+export function patchUnifiedTabAppearance(
+  state: TabAppearances,
+  patch: {
+    strip: Partial<TabAppearance>
+    square: Partial<TabAppearance>
+  }
+) {
+  const tabAppearance = sanitizeTabAppearance({
+    ...state.tabAppearance,
+    ...patch.strip,
+  })
+  return {
+    tabAppearance,
+    folderRadius: tabAppearance.radius,
+    squareTabAppearance: syncTabRadius(
+      sanitizeSquareTabAppearance({
+        ...state.squareTabAppearance,
+        ...patch.square,
+      }),
+      tabAppearance.radius
+    ),
+  }
+}
+
+/** 原子重置条形与方形标签的全部样式与纹理，保留共享组件圆角。 */
+export function resetAllTabStyles(state: TabAppearances) {
+  const radius = state.tabAppearance.radius
+  return {
+    tabAppearance: { ...DEFAULT_TAB_APPEARANCE, radius },
+    folderRadius: radius,
+    squareTabAppearance: { ...DEFAULT_SQUARE_TAB_APPEARANCE, radius },
+    tabTexture: DEFAULT_TAB_TEXTURE,
+    squareTabTexture: DEFAULT_TAB_TEXTURE,
+    tabEffectCoverage: DEFAULT_TAB_EFFECT_COVERAGE,
+    squareTabEffectCoverage: DEFAULT_TAB_EFFECT_COVERAGE,
+  }
+}

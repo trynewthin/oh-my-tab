@@ -25,9 +25,6 @@ export const settingsViews: Record<SettingsSection, () => ReactElement> = {
   ),
   "personalization-material": () => <MaterialPane />,
   "personalization-tabs": () => <PersonalizationSettings pane="tabs" />,
-  "personalization-tabs-square": () => (
-    <PersonalizationSettings pane="tabs-square" />
-  ),
   "personalization-folders": () => <PersonalizationSettings pane="folders" />,
   about: () => <AboutSettings />,
 }

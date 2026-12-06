@@ -276,12 +276,11 @@ test("particle style switches across surfaces and persists", async ({
   const dialog = page.getByRole("dialog", { name: "设置", exact: true })
   await openStripTabSettings(dialog)
   const preview = dialog.locator("[data-appearance-preview]")
-  await dialog.getByRole("tab", { name: "背景", exact: true }).click()
   await dialog.getByRole("button", { name: "选择背景样式" }).click()
   await page.getByRole("radio", { name: "浮游点阵", exact: true }).click()
   await page.keyboard.press("Escape")
   const surfaces = preview.locator('[data-effect-style="particles"]')
-  await expect(surfaces).toHaveCount(3)
+  await expect(surfaces).toHaveCount(4)
   await expect(surfaces.first()).toHaveAttribute("data-effect-phase", "visible")
   await expect(
     surfaces.first().locator("canvas[data-particle-canvas]")
@@ -303,7 +302,6 @@ test("particle style switches across surfaces and persists", async ({
   await page.reload()
   await page.getByRole("button", { name: "打开设置", exact: true }).click()
   await openStripTabSettings(dialog)
-  await dialog.getByRole("tab", { name: "背景", exact: true }).click()
   await expect(
     dialog.getByRole("button", { name: "选择背景样式" })
   ).toContainText("浮游点阵")
@@ -312,7 +310,6 @@ test("particle style switches across surfaces and persists", async ({
     "0"
   )
   await openStripTabSettings(dialog)
-  await dialog.getByRole("tab", { name: "背景", exact: true }).click()
   await dialog.getByRole("button", { name: "选择背景样式" }).click()
   await page.getByRole("radio", { name: "像素火焰", exact: true }).click()
   await page.keyboard.press("Escape")

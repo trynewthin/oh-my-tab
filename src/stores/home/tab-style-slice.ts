@@ -2,6 +2,8 @@ import type { HomeSettings } from "@/lib/home-settings"
 import {
   clampTabEffectCoverage,
   patchTabAppearance,
+  patchUnifiedTabAppearance,
+  resetAllTabStyles,
   resetSquareTabStyle,
   resetTabStyle,
 } from "@/lib/home/tab-style-settings"
@@ -60,5 +62,17 @@ export function createTabStyleSlice(set: SetHomeSettings) {
     },
     resetTabStyle: () => set(resetTabStyle),
     resetSquareTabStyle: () => set(resetSquareTabStyle),
+    applyUnifiedTabAppearance: (patch: {
+      strip: Partial<TabAppearance>
+      square: Partial<TabAppearance>
+    }) => set((state) => patchUnifiedTabAppearance(state, patch)),
+    setUnifiedTabTexture: (texture: HomeSettings["tabTexture"]) =>
+      set({ tabTexture: texture, squareTabTexture: texture }),
+    setUnifiedTabEffectCoverage: (value: number) => {
+      const coverage = clampTabEffectCoverage(value)
+      if (coverage !== undefined)
+        set({ tabEffectCoverage: coverage, squareTabEffectCoverage: coverage })
+    },
+    resetAllTabStyles: () => set(resetAllTabStyles),
   }
 }

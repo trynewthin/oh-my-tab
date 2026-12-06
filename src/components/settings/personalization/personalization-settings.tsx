@@ -1,12 +1,10 @@
 import BasicPane from "./basic-pane"
 import FolderPane from "./folder-pane"
 import TabsPane from "./tabs-pane"
-import SquareTabsPane from "./square-tabs-pane"
 
 const panes = {
   appearance: BasicPane,
   tabs: TabsPane,
-  "tabs-square": SquareTabsPane,
   folders: FolderPane,
 } as const
 
@@ -17,13 +15,7 @@ export default function PersonalizationSettings({
 }) {
   const Pane = panes[pane]
   return (
-    <section
-      className={
-        pane === "tabs" || pane === "tabs-square"
-          ? "relative isolate h-full min-h-0"
-          : "relative isolate min-h-full space-y-4"
-      }
-    >
+    <section className="relative isolate min-h-full space-y-4">
       <Pane />
     </section>
   )

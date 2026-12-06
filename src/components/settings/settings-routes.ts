@@ -1,5 +1,6 @@
 import {
   AppWindow,
+  Cards,
   FolderSimple,
   Gear,
   House,
@@ -8,7 +9,6 @@ import {
   Palette,
   SquaresFour,
   Stack,
-  Tabs,
 } from "@phosphor-icons/react"
 import { appEnvironment } from "@/lib/app-environment"
 import {
@@ -53,6 +53,7 @@ export function resolveSettingsSection(
 
 export const settingsIcons = {
   "app-window": AppWindow,
+  cards: Cards,
   "folder-simple": FolderSimple,
   gear: Gear,
   house: House,
@@ -61,7 +62,6 @@ export const settingsIcons = {
   palette: Palette,
   "squares-four": SquaresFour,
   stack: Stack,
-  tabs: Tabs,
 } as const
 
 export type SettingsIconName = keyof typeof settingsIcons

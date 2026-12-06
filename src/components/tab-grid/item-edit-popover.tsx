@@ -170,7 +170,7 @@ export default function ItemEditPopover({
         onPositioned={focusEditor}
         finalFocus={false}
         layer={layer}
-        className="relative max-h-[min(36rem,var(--available-height))] w-80 max-w-[calc(100vw-2rem)] gap-4 overflow-x-hidden overflow-y-auto data-open:animate-none data-closed:animate-[item-edit-exit_100ms_ease-in_both] motion-reduce:data-closed:animate-none [&_[data-slot=select-trigger]]:rounded-xl [&_[data-slot=select-trigger]]:bg-muted [&_input:not([type=file]):not([type=color])]:rounded-xl [&_input:not([type=file]):not([type=color])]:bg-muted [&_textarea]:rounded-xl [&_textarea]:bg-muted"
+        className="relative max-h-[min(36rem,var(--available-height))] w-80 max-w-[calc(100vw-2rem)] gap-4 overflow-x-hidden overflow-y-auto data-open:animate-none data-closed:animate-[item-edit-exit_100ms_ease-in_both] motion-reduce:data-closed:animate-none [&_[data-slot=select-trigger]]:bg-muted [&_input:not([type=file]):not([type=color])]:bg-muted [&_textarea]:bg-muted"
       >
         <div className="flex items-center justify-between gap-3">
           <PopoverTitle>{title}</PopoverTitle>

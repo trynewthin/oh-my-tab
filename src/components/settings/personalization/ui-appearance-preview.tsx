@@ -5,7 +5,6 @@ import CloseIcon from "@/components/ui/close-icon"
 import SettingsMaterialSurface from "../settings-material-surface"
 import {
   settingsPanelMaterial,
-  uiAppearanceAttributes,
   type SettingsAppearance,
   type UiAppearanceOverrides,
 } from "@/lib/ui-appearance"
@@ -34,10 +33,12 @@ export default function UiAppearancePreview({
       id={id}
       role="tabpanel"
       aria-label={t("settings.uiAppearance.preview")}
-      data-global-ui-preview={appearance ? "" : undefined}
-      {...uiAppearanceAttributes(appearance)}
     >
-      <AppearancePreviewStage>
+      {/* 全局样式预览隔离设置窗的材质；设置样式预览直接反映设置窗本身。 */}
+      <AppearancePreviewStage
+        isolated={appearance !== undefined}
+        appearance={appearance}
+      >
         <div
           className={`${previewCardClassName} top-[17%] right-[27%] left-[7%] -rotate-4 rounded-(--ui-radius-window) border-ui-border-window bg-card shadow-(--ui-shadow-window)`}
         >
@@ -79,8 +80,6 @@ export default function UiAppearancePreview({
               placement="sidebar"
               material={sidebar}
               parameters={settingsMaterials?.materialParameters?.sidebar}
-              panelOpacity={settingsMaterials?.panelOpacity}
-              panelBlur={settingsMaterials?.panelBlur}
             />
           )}
           <div className="relative flex items-center justify-between gap-2">

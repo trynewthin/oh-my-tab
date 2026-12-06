@@ -8,6 +8,7 @@ import SettingsApplication from "@/components/settings/settings-application"
 import { resolveMaterials } from "@/lib/material/config"
 import { materialPreviewPresets } from "@/lib/material/preview"
 import { materialRegistry, type MaterialConfig } from "@/lib/material/registry"
+import type { SurfaceOverrides } from "@/lib/surface/surface-scope"
 import {
   hasSettingsMaterialOverrides,
   hasSettingsPanelOverrides,
@@ -38,26 +39,30 @@ vi.mock("@/stores/system-overlay-store", async (importOriginal) => {
   }
 })
 
-vi.mock("@/components/application/app-sidebar-layout", () => ({
-  default: ({
-    background,
-    sidebarBackground,
-    windowStyle,
-    children,
-  }: {
-    background?: ReactNode
-    sidebarBackground?: ReactNode
-    windowStyle?: React.CSSProperties
-    children?: ReactNode
-  }) =>
-    createElement(
-      "div",
-      { style: windowStyle },
-      createElement("div", { "data-shell-background": true }, background),
-      createElement("aside", null, sidebarBackground),
-      children
-    ),
-}))
+vi.mock("@/components/application/app-sidebar-layout", async () => {
+  const { default: SurfaceScope } =
+    await import("@/components/ui/surface-scope")
+  return {
+    default: ({
+      background,
+      sidebarBackground,
+      surface,
+      children,
+    }: {
+      background?: ReactNode
+      sidebarBackground?: ReactNode
+      surface?: SurfaceOverrides
+      children?: ReactNode
+    }) =>
+      createElement(
+        SurfaceScope,
+        { surface: "window", ...surface },
+        createElement("div", { "data-shell-background": true }, background),
+        createElement("aside", null, sidebarBackground),
+        children
+      ),
+  }
+})
 
 vi.mock("@/stores/theme-store", async (importOriginal) => {
   const { useThemeStore } =
@@ -155,11 +160,13 @@ test("renders assigned materials on the settings window outside the material pag
   expect(html).toContain(
     'data-settings-material-surface="sidebar" data-material="liquid-glass"'
   )
-  expect(html).toContain("--settings-control-image:url(")
-  expect(html).toContain("--settings-panel-opacity:0%")
-  expect(html).toContain("--settings-panel-blur:blur(12px)")
-  expect(html).toContain("--settings-title-panel-opacity:65%")
-  expect(html).toContain('data-settings-title-panels=""')
+  expect(html).toContain('data-surface="window"')
+  expect(html).toContain('data-surface-control-material=""')
+  expect(html).toContain("--surface-control-image:url(")
+  expect(html).toContain("--surface-panel-opacity:0%")
+  expect(html).toContain("--surface-panel-blur:blur(12px)")
+  expect(html).toContain("--surface-title-panel-opacity:65%")
+  expect(html).toContain('data-surface-title-panels=""')
   expect(html).toContain("var(--popover) 60%, transparent")
   expect(html).not.toContain("backdrop-filter:")
 })
@@ -178,9 +185,14 @@ test("renders the side panel with the settings panel opacity and blur when follo
   expect(html).toContain(
     'data-settings-material-surface="sidebar" data-material="settings-panel"'
   )
-  expect(html).toContain("var(--muted) 24%, transparent")
-  expect(html).toContain("backdrop-filter:blur(9px)")
-  expect(html).not.toContain("data-settings-title-panels")
+  // 侧栏面板材质复用作用域的面板填充，不再内联拼接颜色与模糊。
+  expect(html).toMatch(
+    /<div aria-hidden="true" data-settings-material-surface="sidebar" data-material="settings-panel" class="[^"]*\bsurface-panel\b/
+  )
+  expect(html).toContain("--surface-panel-opacity:24%")
+  expect(html).toContain("--surface-panel-blur:blur(9px)")
+  expect(html).not.toContain("color-mix(in oklab, var(--muted)")
+  expect(html).not.toContain("data-surface-title-panels")
 })
 
 test("renders a blur-only background mask without tinting the material", () => {
@@ -219,7 +231,8 @@ test("applies independent parameters for the same material on different surfaces
   expect(html).toContain(
     'data-texture="settings-sidebar" data-amplitude="0" data-animated="false"'
   )
-  expect(html).not.toContain("--settings-control-image")
+  expect(html).not.toContain("--surface-control-image")
+  expect(html).not.toContain("data-surface-control-material")
 })
 
 test("ui-appearance material helpers detect overrides and clean parameter patches", () => {
@@ -363,7 +376,7 @@ test("SettingsMaterialParametersFields gates Fair Isle and Liquid Glass reset on
   ).not.toContain('disabled=""')
 })
 
-test("MaterialPlacementPreview keeps control glass outside dt and MaterialCarousel blocks control image inheritance", () => {
+test("MaterialPlacementPreview keeps control glass outside dt and material previews isolate the control image", () => {
   const previewHtml = renderToStaticMarkup(
     createElement(MaterialPlacementPreview, {
       scene: materialPreviewPresets["liquid-glass"],
@@ -406,5 +419,11 @@ test("MaterialPlacementPreview keeps control glass outside dt and MaterialCarous
   const paneHtml = renderToStaticMarkup(
     createElement(SettingsApplication, props)
   )
-  expect(paneHtml).toContain("[--settings-control-image:none]")
+  // 预览舞台与材质目录都是隔离作用域，不再依赖手写的 bg-none 或变量豁免。
+  expect(
+    paneHtml.match(
+      /data-surface="preview" data-surface-isolated="" style="[^"]*--surface-control-image:none(?:;|")/g
+    )
+  ).toHaveLength(2)
+  expect(paneHtml).not.toContain("bg-none")
 })

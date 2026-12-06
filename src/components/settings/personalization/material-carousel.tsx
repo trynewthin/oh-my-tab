@@ -12,13 +12,14 @@ import MaterialSurface, {
   type FairIslePreview,
 } from "@/components/effects/material-surface"
 import { Button } from "@/components/ui/button"
+import SurfaceScope from "@/components/ui/surface-scope"
 import {
   materialRegistry,
   materialStyles,
   type MaterialStyle,
   type MaterialConfigs,
 } from "@/lib/material/registry"
-import "./glass-preview-backdrop.css"
+import LiquidGlassThumbnail from "./liquid-glass-thumbnail"
 
 const arrowClassName =
   "absolute left-1/2 z-10 grid h-6 w-10 -translate-x-1/2 cursor-pointer place-items-center rounded-(--ui-radius-button) text-foreground/80 transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
@@ -97,11 +98,14 @@ export default function MaterialCarousel({
   }, [carousel])
 
   return (
-    <div
+    // 材质目录是预览舞台的一部分：隔离设置窗的控件材质，按钮只显示自身缩略图。
+    <SurfaceScope
+      surface="preview"
+      isolated
       ref={catalogRef}
       role="group"
       aria-label={t("settings.material.catalog")}
-      className="relative isolate h-full min-w-0 [--settings-control-image:none]"
+      className="relative isolate h-full min-w-0"
     >
       <button
         type="button"
@@ -124,7 +128,7 @@ export default function MaterialCarousel({
                 variant="outline"
                 aria-pressed={style === value}
                 aria-controls={configurationId}
-                className="relative isolate flex h-[clamp(3rem,10svh,4.5rem)] w-full cursor-pointer items-end justify-start overflow-hidden border-ui-border-panel bg-muted bg-none p-0 text-left focus-visible:ring-inset aria-pressed:border-primary aria-pressed:ring-1 aria-pressed:ring-primary aria-pressed:ring-inset dark:bg-muted"
+                className="relative isolate flex h-[clamp(3rem,10svh,4.5rem)] w-full cursor-pointer items-end justify-start overflow-hidden border-ui-border-panel bg-muted p-0 text-left focus-visible:ring-inset aria-pressed:border-primary aria-pressed:ring-1 aria-pressed:ring-primary aria-pressed:ring-inset dark:bg-muted"
                 onClick={() => onChange(style)}
               >
                 {style !== "none" && (
@@ -133,16 +137,12 @@ export default function MaterialCarousel({
                     className="pointer-events-none absolute inset-0 overflow-hidden [clip-path:inset(0_round_max(0px,calc(var(--ui-radius-button)_-_1px)))]"
                   >
                     {style === "liquid-glass" ? (
-                      <>
-                        <div className="glass-preview-backdrop absolute inset-0" />
-                        <div className="absolute inset-x-[16%] top-1.5 bottom-7 rounded-(--ui-radius-control)">
-                          <MaterialSurface
-                            material={materials[style]}
-                            color={color}
-                            textureId="settings-material-thumbnail-liquid-glass"
-                          />
-                        </div>
-                      </>
+                      <LiquidGlassThumbnail
+                        material={materials[style]}
+                        color={color}
+                        textureId="settings-material-thumbnail-liquid-glass"
+                        className="top-1.5 bottom-7"
+                      />
                     ) : (
                       <MaterialSurface
                         color={color}
@@ -174,6 +174,6 @@ export default function MaterialCarousel({
       >
         <CaretDown aria-hidden="true" weight="bold" className="size-4" />
       </button>
-    </div>
+    </SurfaceScope>
   )
 }

@@ -1,7 +1,17 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react"
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
+} from "react"
 import { useTranslation } from "react-i18next"
 import { ArrowUp, Check, MagnifyingGlass } from "@phosphor-icons/react"
 import { Button } from "@/components/ui/button"
+import SurfaceScope from "@/components/ui/surface-scope"
+import { useGlobalUiAppearance } from "@/components/ui/surface-scope-context"
 import {
   PromptInput,
   PromptInputActions,
@@ -74,6 +84,7 @@ export default function SearchPrompt({
   const searchBoxStyle = style ?? storedSearchBoxStyle
   const Shortcuts = preview ? SearchShortcutsPreview : SearchShortcuts
   const root = useRef<HTMLDivElement>(null)
+  const globalAppearance = useGlobalUiAppearance()
   const listId = useId()
   const [focused, setFocused] = useState(false)
   const [dismissed, setDismissed] = useState(false)
@@ -203,19 +214,22 @@ export default function SearchPrompt({
     }
   }
 
-  return (
-    <div
-      ref={root}
-      inert={preview}
-      data-home-search-appearance={embedded ? undefined : ""}
-      className={`relative isolate z-20 w-full shrink-0 ${embedded ? "h-full" : "mx-auto max-w-3xl"} ${searchBoxStyle === "minimal" ? (embedded ? "flex items-center" : searchShortcutsCount > 0 ? "grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2" : "") : embedded ? "flex flex-col" : ""}`}
-      style={!embedded ? { width, marginTop: topGap } : undefined}
-      data-tour={
-        !preview && searchBoxStyle === "minimal" ? "search" : undefined
-      }
-      onMouseDown={embedded ? (event) => event.stopPropagation() : undefined}
-      onKeyDown={embedded ? (event) => event.stopPropagation() : undefined}
-    >
+  const rootProps = {
+    ref: root,
+    inert: preview,
+    className: `relative isolate z-20 w-full shrink-0 ${embedded ? "h-full" : "mx-auto max-w-3xl"} ${searchBoxStyle === "minimal" ? (embedded ? "flex items-center" : searchShortcutsCount > 0 ? "grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2" : "") : embedded ? "flex flex-col" : ""}`,
+    style: !embedded ? { width, marginTop: topGap } : undefined,
+    "data-tour":
+      !preview && searchBoxStyle === "minimal" ? "search" : undefined,
+    onMouseDown: embedded
+      ? (event: ReactMouseEvent) => event.stopPropagation()
+      : undefined,
+    onKeyDown: embedded
+      ? (event: ReactKeyboardEvent) => event.stopPropagation()
+      : undefined,
+  }
+  const content = (
+    <>
       {searchBoxStyle === "minimal" ? (
         <div
           className={`contents ${embedded ? "[&>div:last-child]:h-full" : ""}`}
@@ -458,6 +472,15 @@ export default function SearchPrompt({
           })}
         </div>
       )}
-    </div>
+    </>
+  )
+
+  // 小组件内嵌的搜索框沿用所在表面；主页搜索区作为 home-search 作用域还原全局外观。
+  return embedded ? (
+    <div {...rootProps}>{content}</div>
+  ) : (
+    <SurfaceScope surface="home-search" {...globalAppearance} {...rootProps}>
+      {content}
+    </SurfaceScope>
   )
 }

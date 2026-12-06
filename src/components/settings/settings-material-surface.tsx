@@ -4,7 +4,6 @@ import { useMaterialDefaults } from "@/components/effects/use-material-defaults"
 import { resolveMaterials } from "@/lib/material/config"
 import type { MaterialStyle } from "@/lib/material/registry"
 import {
-  defaultSettingsPanelOpacity,
   resolveSettingsBackgroundMask,
   settingsPanelMaterial,
   settingsMaterialTargets,
@@ -18,15 +17,11 @@ export default function SettingsMaterialSurface({
   placement,
   backgroundMask,
   parameters,
-  panelOpacity = defaultSettingsPanelOpacity,
-  panelBlur = 0,
 }: {
   material: MaterialStyle | typeof settingsPanelMaterial
   placement: "background" | "sidebar"
   backgroundMask?: SettingsBackgroundMask
   parameters?: SettingsMaterialParameters
-  panelOpacity?: number
-  panelBlur?: number
 }) {
   const color = useHomeSettingsStore((state) => state.color)
   const defaults = useMaterialDefaults()
@@ -40,19 +35,14 @@ export default function SettingsMaterialSurface({
       : null
   const blur = mask?.blur ? `blur(${mask.blur}px)` : undefined
 
+  // “设置面板”材质直接复用作用域的面板填充与模糊，不再单独拼接颜色。
   if (material === settingsPanelMaterial) {
-    const panelFilter = panelBlur > 0 ? `blur(${panelBlur}px)` : undefined
     return (
       <div
         aria-hidden="true"
         data-settings-material-surface={placement}
         data-material={material}
-        className="pointer-events-none absolute inset-0 rounded-[inherit]"
-        style={{
-          backgroundColor: `color-mix(in oklab, var(--muted) ${panelOpacity}%, transparent)`,
-          backdropFilter: panelFilter,
-          WebkitBackdropFilter: panelFilter,
-        }}
+        className="pointer-events-none absolute inset-0 rounded-[inherit] surface-panel"
       />
     )
   }

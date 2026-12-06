@@ -168,28 +168,29 @@
 }
 
 [data-ui-radius="none"],
-[data-ui-radius="small"],
-[data-home-ui] {
+[data-ui-radius="small"] {
   --ui-radius-button: var(--ui-radius-control);
 }
 
-[data-home-ui] {
+/* 主页作用域：使用主页固定圆角，不受全局圆角档位影响。 */
+[data-surface="home"] {
   --ui-radius-control: var(--radius-2xl, 1.125rem);
+  --ui-radius-button: var(--ui-radius-control);
   --ui-radius-panel: var(--radius-2xl, 1.125rem);
   --ui-radius-window: min(calc(var(--radius) * 2.6), 24px);
 }
 
+/* 边框档位只决定控件基色，实际边框可由作用域在此基础上叠加强调。 */
 :root,
-[data-home-ui],
 [data-ui-border] {
-  --ui-border-control: var(--border);
+  --ui-border-control-tone: var(--border);
+  --ui-border-control: var(--ui-border-control-tone);
   --ui-border-field: var(--ui-border-control);
   --ui-border-panel: color-mix(in oklab, var(--border), var(--foreground) 5%);
   --ui-border-window: color-mix(in oklab, var(--border), var(--foreground) 9%);
 }
 
 :root,
-[data-home-ui],
 [data-ui-shadow] {
   --ui-shadow-scale: 1;
   --ui-shadow-strength: 50%;
@@ -217,25 +218,34 @@
 }
 
 [data-ui-border="none"] {
-  --ui-border-control: transparent;
+  --ui-border-control-tone: transparent;
   --ui-border-panel: transparent;
   --ui-border-window: transparent;
 }
 
 [data-ui-border="subtle"] {
-  --ui-border-control: color-mix(in oklab, var(--border) 60%, transparent);
+  --ui-border-control-tone: color-mix(in oklab, var(--border) 60%, transparent);
   --ui-border-panel: color-mix(in oklab, var(--border) 75%, transparent);
   --ui-border-window: color-mix(in oklab, var(--border) 90%, transparent);
 }
 
 [data-ui-border="strong"] {
-  --ui-border-control: color-mix(
+  --ui-border-control-tone: color-mix(
     in oklab,
     var(--border),
     var(--foreground) 16%
   );
   --ui-border-panel: color-mix(in oklab, var(--border), var(--foreground) 23%);
   --ui-border-window: color-mix(in oklab, var(--border), var(--foreground) 30%);
+}
+
+/* 由 resolveSurfaceScope 只在可见边框档位上挂载，无边框时保持透明。 */
+[data-surface-border-emphasis] {
+  --ui-border-control: color-mix(
+    in oklab,
+    var(--ui-border-control-tone),
+    var(--foreground) 10%
+  );
 }
 
 [data-ui-shadow="none"] {
@@ -254,32 +264,27 @@
   --ui-shadow-strength: 72%;
 }
 
-[data-home-ui] {
+/* 主页与主页搜索区的输入框无边框、按钮无阴影。 */
+[data-surface="home"],
+[data-surface="home-search"] {
   --ui-border-field: transparent;
   --ui-shadow-button: 0 0 transparent;
 }
 
-/* Let opted-in homepage controls recover the configured values. */
-:root {
-  --ui-configured-radius-control: var(--ui-radius-control);
-  --ui-configured-radius-button: var(--ui-radius-button);
-  --ui-configured-border-control: var(--ui-border-control);
-  --ui-configured-shadow-control: var(--ui-shadow-control);
-}
-
-[data-home-search-appearance] {
-  --ui-radius-control: var(--ui-configured-radius-control);
-  --ui-radius-button: var(--ui-configured-radius-button);
-  --ui-border-control: color-mix(
+/* 表面填充：颜色混合只在这里定义一次，透明度与模糊来自作用域变量。 */
+:root,
+[data-surface] {
+  --surface-panel-fill: color-mix(
     in oklab,
-    var(--ui-configured-border-control),
-    var(--foreground) 10%
+    var(--muted) var(--surface-panel-opacity, 65%),
+    transparent
   );
-  --ui-shadow-control: var(--ui-configured-shadow-control);
-}
-
-:root[data-ui-border="none"] [data-home-search-appearance] {
-  --ui-border-control: transparent;
+  --surface-title-panel-fill: color-mix(
+    in oklab,
+    var(--muted) var(--surface-title-panel-opacity, 65%),
+    transparent
+  );
+  --surface-sidebar-fill: color-mix(in oklab, var(--muted) 35%, var(--popover));
 }
 
 .dark {
@@ -376,7 +381,31 @@
   }
 }
 
+@utility surface-panel {
+  background-color: var(--surface-panel-fill);
+  -webkit-backdrop-filter: var(--surface-panel-blur, none);
+  backdrop-filter: var(--surface-panel-blur, none);
+}
+
 @layer components {
+  /* 控件材质只在挂载了控件材质的作用域内生效；隔离作用域把变量重置为 none。 */
+  [data-surface-control-material]
+    :where(
+      [data-slot="button"]:not([data-variant="ghost"], [data-variant="link"]),
+      [data-slot="alert-dialog-action"],
+      [data-slot="alert-dialog-cancel"],
+      [data-slot="input"],
+      [data-slot="textarea"],
+      [data-slot="select-trigger"],
+      [data-slot="checkbox"],
+      [data-slot="switch"],
+      [data-slot="toggle-group"],
+      .segmented-control,
+      [data-settings-material-control]
+    ) {
+    background-image: var(--surface-control-image, revert-layer);
+  }
+
   .segmented-control {
     /* Match the inner arc plus the track's padding and border, even at zero. */
     border-radius: min(

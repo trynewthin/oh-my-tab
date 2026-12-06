@@ -2,6 +2,7 @@ import { useLayoutEffect } from "react"
 import { setHomeBurningFramesPaused } from "@/components/effects/burning-clock"
 import HomeBackground from "@/pages/home/components/home-background"
 import HomeUI from "@/pages/home/components/home-ui"
+import SurfaceScope from "@/components/ui/surface-scope"
 import { useSystemOverlayStore } from "@/stores/system-overlay-store"
 
 export default function HomePage() {
@@ -14,13 +15,14 @@ export default function HomePage() {
   }, [effectsPaused])
 
   return (
-    <main
-      data-home-ui
+    <SurfaceScope
+      surface="home"
       data-home-effects-paused={effectsPaused ? "" : undefined}
       className="relative isolate min-h-svh"
+      render={(host) => <main {...host} />}
     >
       <HomeBackground />
       <HomeUI />
-    </main>
+    </SurfaceScope>
   )
 }

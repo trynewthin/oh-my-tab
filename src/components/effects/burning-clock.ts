@@ -111,7 +111,7 @@ export function subscribeBurningFrame(
     paint,
     prepare,
     smooth: options.smooth ?? false,
-    home: Boolean(options.element?.closest("[data-home-ui]")),
+    home: Boolean(options.element?.closest('[data-surface="home"]')),
     lastPaint: performance.now(),
   }
   listeners.add(listener)

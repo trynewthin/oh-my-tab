@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import DotMatrix from "@/components/dot-matrix/dot-matrix"
 import SearchPrompt from "@/components/search/search-prompt"
+import SurfaceScope from "@/components/ui/surface-scope"
 import { traditionalTopInsets } from "@/lib/home-top-spacing"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
 
@@ -52,9 +53,11 @@ export default function TraditionalPreview() {
       aria-label={t("settings.home.traditionalPreview")}
       className="relative size-full"
     >
-      <div
+      {/* 主页预览：与真实主页同为 home 作用域，并隔离设置窗的控件材质。 */}
+      <SurfaceScope
+        surface="home"
+        isolated
         ref={contentRef}
-        data-home-ui
         aria-hidden="true"
         inert
         className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 px-6 pb-6"
@@ -70,7 +73,7 @@ export default function TraditionalPreview() {
           width={TRACK_WIDTH}
           topGap={topInsets.searchGap}
         />
-      </div>
+      </SurfaceScope>
     </div>
   )
 }

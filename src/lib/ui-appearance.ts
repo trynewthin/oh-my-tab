@@ -155,11 +155,3 @@ export function patchSettingsMaterialParameters(
   ) as NonNullable<SettingsAppearance["materialParameters"]>
   return Object.keys(cleaned).length > 0 ? cleaned : undefined
 }
-
-export function uiAppearanceAttributes(appearance?: UiAppearanceOverrides) {
-  return {
-    "data-ui-radius": appearance?.radius,
-    "data-ui-border": appearance?.border,
-    "data-ui-shadow": appearance?.shadow,
-  }
-}

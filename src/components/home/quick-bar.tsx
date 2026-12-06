@@ -15,6 +15,13 @@ import type {
 } from "@/lib/quick-bar"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
 
+/** 快捷栏轨道、两侧滚动区与按钮的共享样式：主页与设置预览共用同一份定义。 */
+export const quickBarTrackClassName = "grid w-full grid-cols-3 items-center"
+export const quickBarSideClassName =
+  "min-w-0 [scrollbar-width:none] overflow-x-auto [&::-webkit-scrollbar]:hidden"
+export const quickBarControlClassName =
+  "flex shrink-0 items-center justify-center rounded-lg text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+
 export function QuickBarGlyph({ control }: { control: QuickBarControl }) {
   const { t } = useTranslation()
   if (control.kind === "site")
@@ -41,8 +48,7 @@ function SystemQuickControl({
 }) {
   const { t } = useTranslation()
   const { disabled, pressed } = useSystemActionState(control.action)
-  const className =
-    "flex size-8 shrink-0 items-center justify-center rounded-lg text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+  const className = `size-8 disabled:cursor-not-allowed disabled:opacity-50 ${quickBarControlClassName}`
   const label = t(systemActionRegistry[control.action].labelKey)
   return (
     <button
@@ -68,7 +74,7 @@ function QuickControl({ control }: { control: QuickBarControl }) {
       rel="noopener noreferrer"
       aria-label={control.name}
       title={control.name}
-      className="flex size-8 shrink-0 items-center justify-center rounded-lg text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className={`size-8 ${quickBarControlClassName}`}
     >
       <QuickBarGlyph control={control} />
     </a>
@@ -103,9 +109,9 @@ export function QuickBarTrack({ config }: { config: QuickBarConfig }) {
       data-quick-bar-track
       role="toolbar"
       aria-label={t("shell.home.quickBar")}
-      className="grid h-8 w-full grid-cols-3 items-center"
+      className={`h-8 ${quickBarTrackClassName}`}
     >
-      <div className="min-w-0 [scrollbar-width:none] overflow-x-auto [&::-webkit-scrollbar]:hidden">
+      <div className={quickBarSideClassName}>
         <div className="flex w-max min-w-full items-center gap-1">
           {config.left.map((control) => (
             <QuickControl key={control.id} control={control} />
@@ -113,7 +119,7 @@ export function QuickBarTrack({ config }: { config: QuickBarConfig }) {
         </div>
       </div>
       <QuickBarCenter key={config.center.kind} center={config.center} />
-      <div className="min-w-0 [scrollbar-width:none] overflow-x-auto [&::-webkit-scrollbar]:hidden">
+      <div className={quickBarSideClassName}>
         <div className="flex w-max min-w-full items-center justify-end gap-1">
           {config.right.map((control) => (
             <QuickControl key={control.id} control={control} />

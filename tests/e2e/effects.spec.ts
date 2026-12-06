@@ -86,7 +86,7 @@ test("material cards configure independent preview surfaces and enforce placemen
   await dialog.getByRole("button", { name: "材质", exact: true }).click()
   const preview = dialog.getByRole("group", { name: "材质预览" })
   const stage = preview.locator("[data-material-preview-stage]")
-  const controls = stage.locator("[data-material-preview-controls]")
+  const controls = stage.locator(":scope > [data-material-preview-controls]")
   const backgroundMaterial = controls.locator(
     '[data-material-placement="background"] dd'
   )
@@ -120,6 +120,9 @@ test("material cards configure independent preview surfaces and enforce placemen
   await expect(customize).toHaveAttribute("aria-expanded", "false")
   await expect(controls.getByRole("combobox")).toHaveCount(0)
   await expect(stage.locator('[data-effect-style="burning"]')).toHaveCount(1)
+  const frameBox = await preview
+    .locator("[data-appearance-preview]")
+    .boundingBox()
   const stageBox = await stage.boundingBox()
   const catalogBox = await catalog.boundingBox()
   const controlsBox = await controls.boundingBox()
@@ -128,9 +131,9 @@ test("material cards configure independent preview surfaces and enforce placemen
       controlsBox!.y + controlsBox!.height - (stageBox!.y + stageBox!.height)
     )
   ).toBeLessThanOrEqual(2)
-  expect(catalogBox!.x).toBeGreaterThanOrEqual(stageBox!.x + stageBox!.width)
-  expect(catalogBox!.y).toBeCloseTo(stageBox!.y, 0)
-  expect(catalogBox!.height).toBeCloseTo(stageBox!.height, 0)
+  expect(catalogBox!.x).toBeGreaterThanOrEqual(frameBox!.x + frameBox!.width)
+  expect(catalogBox!.y).toBeCloseTo(frameBox!.y, 0)
+  expect(catalogBox!.height).toBeCloseTo(frameBox!.height, 0)
 
   await previous.click()
   await expect.poll(() => leadingOffset(none)).toBeLessThan(2)

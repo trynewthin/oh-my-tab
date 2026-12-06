@@ -15,11 +15,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import type { AppId } from "@/lib/apps/ids"
-import { UiAppearanceContext } from "@/components/ui/appearance-scope"
-import {
-  uiAppearanceAttributes,
-  type UiAppearanceOverrides,
-} from "@/lib/ui-appearance"
+import SurfaceScope from "@/components/ui/surface-scope"
+import type { SurfaceOverrides } from "@/lib/surface/surface-scope"
 import "./app-window-frame.css"
 
 export default function AppWindowFrame({
@@ -30,7 +27,7 @@ export default function AppWindowFrame({
   style,
   phase = "ready",
   background,
-  appearance,
+  surface,
   children,
 }: {
   id: AppId
@@ -40,7 +37,8 @@ export default function AppWindowFrame({
   style?: CSSProperties
   phase?: AppWindowPhase
   background?: ReactNode
-  appearance?: UiAppearanceOverrides
+  /** 窗口作用域外观：圆角、边框、阴影、面板与控件材质等。 */
+  surface?: SurfaceOverrides
   children: ReactNode
 }) {
   const registerPopup = useContext(AppWindowExpansionContext)
@@ -52,21 +50,27 @@ export default function AppWindowFrame({
   )
 
   return (
-    <DialogContent
-      ref={connectPopup}
-      data-app-window={id}
+    <SurfaceScope
+      surface="window"
+      {...surface}
       style={style}
-      {...uiAppearanceAttributes(appearance)}
-      showCloseButton={false}
-      inPortal
-      className={cn("isolate gap-0 overflow-hidden p-0", className)}
-      onAnimationEnd={(event) => {
-        if (
-          event.target === event.currentTarget &&
-          event.animationName === "app-window-expand"
-        )
-          event.currentTarget.dataset.appWindowExpansion = "done"
-      }}
+      render={(host) => (
+        <DialogContent
+          {...host}
+          ref={connectPopup}
+          data-app-window={id}
+          showCloseButton={false}
+          inPortal
+          className={cn("isolate gap-0 overflow-hidden p-0", className)}
+          onAnimationEnd={(event) => {
+            if (
+              event.target === event.currentTarget &&
+              event.animationName === "app-window-expand"
+            )
+              event.currentTarget.dataset.appWindowExpansion = "done"
+          }}
+        />
+      )}
     >
       <DialogTitle className="sr-only">{title}</DialogTitle>
       {description && (
@@ -85,10 +89,8 @@ export default function AppWindowFrame({
         data-app-window-content
         className="relative z-10 flex min-h-0 min-w-0 flex-col"
       >
-        <UiAppearanceContext.Provider value={appearance}>
-          {children}
-        </UiAppearanceContext.Provider>
+        {children}
       </div>
-    </DialogContent>
+    </SurfaceScope>
   )
 }

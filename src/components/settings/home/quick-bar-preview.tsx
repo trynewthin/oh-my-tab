@@ -2,7 +2,15 @@ import { PencilSimple, Plus, Trash } from "@phosphor-icons/react"
 import { type DragEvent, useState } from "react"
 import { useTranslation } from "react-i18next"
 
-import { QuickBarCenter, QuickBarGlyph } from "@/components/home/quick-bar"
+import {
+  QuickBarCenter,
+  QuickBarGlyph,
+  quickBarControlClassName,
+  quickBarSideClassName,
+  quickBarTrackClassName,
+} from "@/components/home/quick-bar"
+import SurfaceScope from "@/components/ui/surface-scope"
+import { useGlobalUiAppearance } from "@/components/ui/surface-scope-context"
 import {
   ContextMenu,
   ContextMenuContent,
@@ -48,7 +56,7 @@ function PreviewControl({
             data-quick-control-id={control.id}
             aria-label={name}
             title={name}
-            className="flex size-7 shrink-0 cursor-grab items-center justify-center rounded-lg text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing"
+            className={`size-7 cursor-grab active:cursor-grabbing ${quickBarControlClassName}`}
             onDragStart={(event) => {
               event.dataTransfer.effectAllowed = "move"
               event.dataTransfer.setData("text/plain", control.id)
@@ -97,7 +105,7 @@ function PreviewSide({
       type="button"
       aria-label={t("settings.home.quickBarAddToSide", { name: label })}
       title={t("settings.home.quickBarAddToSide", { name: label })}
-      className="flex size-7 shrink-0 items-center justify-center rounded-lg text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
+      className={`size-7 text-muted-foreground hover:text-foreground disabled:opacity-40 ${quickBarControlClassName}`}
       disabled={controls.length >= MAX_QUICK_CONTROLS_PER_SIDE}
       onClick={() => onAdd(side)}
     >
@@ -122,7 +130,7 @@ function PreviewSide({
   return (
     <div
       data-quick-bar-side={side}
-      className="min-w-0 [scrollbar-width:none] overflow-x-auto [&::-webkit-scrollbar]:hidden"
+      className={quickBarSideClassName}
       onDragOver={(event) => {
         event.preventDefault()
         event.dataTransfer.dropEffect = "move"
@@ -151,6 +159,7 @@ function PreviewSide({
 
 export default function QuickBarPreview() {
   const { t } = useTranslation()
+  const appearance = useGlobalUiAppearance()
   const quickBar = useHomeSettingsStore((state) => state.quickBar)
   const updateSite = useHomeSettingsStore(
     (state) => state.updateQuickSiteControl
@@ -162,11 +171,15 @@ export default function QuickBarPreview() {
 
   return (
     <div className="mx-auto flex h-full max-w-xl items-center px-3 sm:px-5">
-      <div
+      {/* 预览轨道隔离设置窗的控件材质；编辑对话框仍属于设置窗，放在作用域之外。 */}
+      <SurfaceScope
+        surface="preview"
+        isolated
+        {...appearance}
         data-quick-bar-preview
         role="group"
         aria-label={t("settings.home.quickBarPreview")}
-        className="grid h-9 w-full grid-cols-3 items-center rounded-(--ui-radius-control) border border-ui-border-control bg-card px-2"
+        className={`h-9 rounded-(--ui-radius-control) border border-ui-border-control bg-card px-2 ${quickBarTrackClassName}`}
       >
         <PreviewSide
           side="left"
@@ -181,7 +194,7 @@ export default function QuickBarPreview() {
           onEdit={setEditing}
           onAdd={setAddingSide}
         />
-      </div>
+      </SurfaceScope>
       <Dialog
         open={addingSide !== null}
         onOpenChange={(open) => !open && setAddingSide(null)}

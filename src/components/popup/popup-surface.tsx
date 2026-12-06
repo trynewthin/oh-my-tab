@@ -1,5 +1,7 @@
 import type { ReactNode } from "react"
 import EffectSurface from "@/components/effects/effect-surface"
+import SurfaceScope from "@/components/ui/surface-scope"
+import { useGlobalUiAppearance } from "@/components/ui/surface-scope-context"
 import { appEnvironment } from "@/lib/app-environment"
 import { defaultPopupAppearance } from "@/lib/popup-appearance"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
@@ -17,6 +19,7 @@ export default function PopupSurface({
   const savedAppearance = useHomeSettingsStore((state) => state.popupAppearance)
   const color = useHomeSettingsStore((state) => state.color)
   const tabTexture = useHomeSettingsStore((state) => state.tabTexture)
+  const globalAppearance = useGlobalUiAppearance()
   const appearance =
     preview || appEnvironment.hasToolbarPopup
       ? savedAppearance
@@ -26,7 +29,11 @@ export default function PopupSurface({
   const Surface = preview ? "div" : "main"
 
   return (
-    <Surface
+    // 预览嵌在设置窗中：隔离设置窗的控件材质与覆写外观，按真实 Popup 的全局外观渲染。
+    <SurfaceScope
+      surface="popup"
+      isolated={preview}
+      {...(preview ? globalAppearance : undefined)}
       className={cn(
         "relative isolate min-h-28 overflow-hidden bg-background",
         preview &&
@@ -34,6 +41,7 @@ export default function PopupSurface({
       )}
       style={{ width: appearance.width, padding: appearance.padding }}
       aria-busy={loading}
+      render={(host) => <Surface {...host} />}
     >
       {effect !== "none" && (
         <div
@@ -50,6 +58,6 @@ export default function PopupSurface({
         </div>
       )}
       {children}
-    </Surface>
+    </SurfaceScope>
   )
 }

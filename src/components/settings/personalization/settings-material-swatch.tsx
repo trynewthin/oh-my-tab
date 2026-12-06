@@ -7,7 +7,6 @@ import { useMaterialDefaults } from "@/components/effects/use-material-defaults"
 import { resolveMaterials } from "@/lib/material/config"
 import type { MaterialStyle } from "@/lib/material/registry"
 import {
-  defaultSettingsPanelOpacity,
   settingsPanelMaterial,
   settingsMaterialTargets,
   type SettingsAppearance,
@@ -15,6 +14,7 @@ import {
 } from "@/lib/ui-appearance"
 import { cn } from "@/lib/utils"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
+import LiquidGlassThumbnail from "./liquid-glass-thumbnail"
 import "./glass-preview-backdrop.css"
 
 export type SettingsMaterialSwatchOption = {
@@ -47,8 +47,6 @@ export function SettingsMaterialSwatchGrid({
     defaults,
     slotParams
   )
-  const panelOpacity = appearance?.panelOpacity ?? defaultSettingsPanelOpacity
-  const panelBlur = appearance?.panelBlur ?? 0
   const selectedIndex = Math.max(
     0,
     items.findIndex((item) => item.value === value)
@@ -125,16 +123,7 @@ export function SettingsMaterialSwatchGrid({
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0 bottom-6.5 overflow-hidden bg-[radial-gradient(circle_at_24%_22%,color-mix(in_oklab,var(--primary)_22%,transparent),transparent_62%),radial-gradient(circle_at_82%_76%,color-mix(in_oklab,var(--foreground)_12%,transparent),transparent_58%)] p-2.5"
               >
-                <div
-                  className="flex h-full w-full flex-col justify-center gap-1.5 rounded-(--ui-radius-control) border border-ui-border-panel px-2.5 shadow-(--ui-shadow-control)"
-                  style={{
-                    backgroundColor: `color-mix(in oklab, var(--muted) ${panelOpacity}%, transparent)`,
-                    backdropFilter:
-                      panelBlur > 0 ? `blur(${panelBlur}px)` : undefined,
-                    WebkitBackdropFilter:
-                      panelBlur > 0 ? `blur(${panelBlur}px)` : undefined,
-                  }}
-                >
+                <div className="flex h-full w-full flex-col justify-center gap-1.5 rounded-(--ui-radius-control) border border-ui-border-panel surface-panel px-2.5 shadow-(--ui-shadow-control)">
                   <span className="h-1.5 w-3/4 rounded-full bg-foreground/25" />
                   <span className="h-1.5 w-1/2 rounded-full bg-foreground/15" />
                 </div>
@@ -160,18 +149,13 @@ export function SettingsMaterialSwatchGrid({
                 className="pointer-events-none absolute inset-0 overflow-hidden [clip-path:inset(0_round_max(0px,calc(var(--ui-radius-control)_-_1px)))]"
               >
                 {item.value === "liquid-glass" ? (
-                  <>
-                    <div className="glass-preview-backdrop absolute inset-0" />
-                    <div className="absolute inset-x-[16%] top-2 bottom-8 rounded-(--ui-radius-control)">
-                      <MaterialSurface
-                        color={color}
-                        textureId={`settings-material-swatch-${slot}-liquid-glass`}
-                        material={configs["liquid-glass"]}
-                        liquidGlassSample
-                        transparent
-                      />
-                    </div>
-                  </>
+                  <LiquidGlassThumbnail
+                    material={configs["liquid-glass"]}
+                    color={color}
+                    textureId={`settings-material-swatch-${slot}-liquid-glass`}
+                    className="top-2 bottom-8"
+                    sample
+                  />
                 ) : (
                   <MaterialSurface
                     color={color}

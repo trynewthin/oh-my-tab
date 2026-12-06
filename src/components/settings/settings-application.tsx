@@ -1,10 +1,4 @@
-import {
-  createElement,
-  Suspense,
-  useMemo,
-  useState,
-  type CSSProperties,
-} from "react"
+import { createElement, Suspense, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 
 import AppSidebarLayout, {
@@ -25,7 +19,6 @@ import { useMaterialDefaults } from "@/components/effects/use-material-defaults"
 import { MaterialPreviewContext } from "./personalization/material-preview-context"
 import type { SettingsSection } from "@/lib/settings-sections"
 import {
-  defaultSettingsPanelOpacity,
   settingsMaterialTargets,
   settingsPanelMaterial,
 } from "@/lib/ui-appearance"
@@ -110,19 +103,16 @@ export default function SettingsApplication({
     <AppSidebarLayout
       applicationId="settings"
       size="extra-large"
-      appearance={appearance}
-      windowStyle={
-        {
-          "--settings-control-image": controlImage,
-          "--settings-panel-opacity": `${appearance?.panelOpacity ?? defaultSettingsPanelOpacity}%`,
-          "--settings-panel-blur": appearance?.panelBlur
-            ? `blur(${appearance.panelBlur}px)`
-            : undefined,
-          "--settings-title-panel-opacity": appearance?.panelTitleBackground
-            ? `${Math.max(defaultSettingsPanelOpacity, appearance.panelOpacity ?? 0)}%`
-            : undefined,
-        } as CSSProperties
-      }
+      surface={{
+        radius: appearance?.radius,
+        border: appearance?.border,
+        shadow: appearance?.shadow,
+        panelOpacity: appearance?.panelOpacity,
+        panelBlur: appearance?.panelBlur,
+        panelTitleBackground: appearance?.panelTitleBackground,
+        controlImage,
+        accent: accentColor,
+      }}
       background={
         appearance?.backgroundMaterial &&
         appearance.backgroundMaterial !== "none" ? (
@@ -140,8 +130,6 @@ export default function SettingsApplication({
             placement="sidebar"
             material={sidebarMaterial}
             parameters={appearance?.materialParameters?.sidebar}
-            panelOpacity={appearance?.panelOpacity}
-            panelBlur={appearance?.panelBlur}
           />
         ) : undefined
       }
@@ -190,13 +178,7 @@ export default function SettingsApplication({
       }}
       accentColor={accentColor}
     >
-      <div
-        data-settings-content
-        data-settings-title-panels={
-          appearance?.panelTitleBackground ? "" : undefined
-        }
-        className="contents"
-      >
+      <div data-settings-content className="contents">
         <MaterialPreviewContext.Provider
           value={{
             value: materialPreview,

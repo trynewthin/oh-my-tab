@@ -18,7 +18,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 import type { AppId } from "@/lib/apps/ids"
-import type { UiAppearanceOverrides } from "@/lib/ui-appearance"
+import type { SurfaceOverrides } from "@/lib/surface/surface-scope"
 import { cn } from "@/lib/utils"
 
 export type ApplicationNavigationItem<RouteId extends string> = {
@@ -332,8 +332,7 @@ export default function AppSidebarLayout<RouteId extends string>({
   background,
   sidebarBackground,
   sidebarTranslucent = false,
-  windowStyle,
-  appearance,
+  surface,
   size = "default",
   sidebarStyle = "floating",
   sidebarFooter,
@@ -355,8 +354,7 @@ export default function AppSidebarLayout<RouteId extends string>({
   background?: ReactNode
   sidebarBackground?: ReactNode
   sidebarTranslucent?: boolean
-  windowStyle?: CSSProperties
-  appearance?: UiAppearanceOverrides
+  surface?: SurfaceOverrides
   size?: keyof typeof windowSizes
   sidebarStyle?: "floating" | "panel"
   sidebarFooter?: ApplicationNavigationItem<RouteId>
@@ -391,8 +389,7 @@ export default function AppSidebarLayout<RouteId extends string>({
       title={title}
       description={description}
       background={background}
-      style={windowStyle}
-      appearance={appearance}
+      surface={surface}
       className={`h-svh w-screen max-w-none rounded-none ring-0 sm:h-auto sm:w-full sm:rounded-(--ui-radius-window) ${windowSizes[size].width}`}
     >
       <ApplicationHeaderActionsContext.Provider value={mobileActionsNode}>
@@ -440,7 +437,7 @@ export default function AppSidebarLayout<RouteId extends string>({
                 : "h-full w-36 sm:block",
               panelSidebar &&
                 !sidebarTranslucent &&
-                "bg-(--settings-sidebar-bg) [--settings-sidebar-bg:color-mix(in_oklab,var(--muted)_35%,var(--popover))]"
+                "bg-(--surface-sidebar-fill)"
             )}
           >
             {sidebarBackground}
@@ -451,7 +448,7 @@ export default function AppSidebarLayout<RouteId extends string>({
                   : "pointer-events-none absolute inset-x-0 top-0 px-4 pt-6 pb-4",
                 panelSidebar &&
                   !sidebarTranslucent &&
-                  "bg-[linear-gradient(to_bottom,var(--settings-sidebar-bg)_65%,transparent)]"
+                  "bg-[linear-gradient(to_bottom,var(--surface-sidebar-fill)_65%,transparent)]"
               )}
             >
               {!panelSidebar && (
@@ -506,7 +503,7 @@ export default function AppSidebarLayout<RouteId extends string>({
                 className={cn(
                   "pointer-events-none absolute inset-x-0 bottom-0 z-10 flex h-13 items-center px-2",
                   !sidebarTranslucent &&
-                    "bg-[linear-gradient(to_top,var(--settings-sidebar-bg)_65%,transparent)]"
+                    "bg-[linear-gradient(to_top,var(--surface-sidebar-fill)_65%,transparent)]"
                 )}
                 style={{ "--application-accent": accentColor } as CSSProperties}
               >

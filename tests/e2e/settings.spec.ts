@@ -479,8 +479,8 @@ test("both top-bar search forms follow control appearance in the page and previe
     (element) => getComputedStyle(element).boxShadow
   )
   for (const search of [
-    page.locator("main [data-home-search-appearance]"),
-    dialog.locator("[data-home-search-appearance]"),
+    page.locator('main [data-surface="home-search"]'),
+    dialog.locator('[data-surface="home-search"]'),
   ]) {
     for (const label of ["更多操作", "打开设置"]) {
       const shortcut = search.locator(`button[aria-label="${label}"]`)

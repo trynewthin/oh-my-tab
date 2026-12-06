@@ -1,5 +1,5 @@
 import { useThemeStore } from "@/stores/theme-store"
-import { defaultUiAppearance } from "@/lib/ui-appearance"
+import { resolveSurfaceScope } from "@/lib/surface/surface-scope"
 
 export function startThemeSync() {
   const media = window.matchMedia("(prefers-color-scheme: dark)")
@@ -9,9 +9,15 @@ export function startThemeSync() {
     const dark = theme === "dark" || (theme === "system" && media.matches)
     root.classList.toggle("dark", dark)
     root.style.colorScheme = dark ? "dark" : "light"
-    root.dataset.uiRadius = uiRadius ?? defaultUiAppearance
-    root.dataset.uiBorder = uiBorder ?? defaultUiAppearance
-    root.dataset.uiShadow = uiShadow ?? defaultUiAppearance
+    // 文档根是 root 作用域，全局外观档位由同一个解析器落地。
+    const { attributes } = resolveSurfaceScope({
+      surface: "root",
+      radius: uiRadius,
+      border: uiBorder,
+      shadow: uiShadow,
+    })
+    for (const [name, value] of Object.entries(attributes))
+      if (value !== undefined) root.setAttribute(name, value)
   }
   apply()
   const unsubscribe = useThemeStore.subscribe(apply)

@@ -47,7 +47,10 @@ function SystemQuickControl({
   control: Extract<QuickBarControl, { kind: "system" }>
 }) {
   const { t } = useTranslation()
-  const { disabled, pressed } = useSystemActionState(control.action)
+  const { disabled, pressed } = useSystemActionState(
+    control.action,
+    "quick-bar"
+  )
   const className = `size-8 disabled:cursor-not-allowed disabled:opacity-50 ${quickBarControlClassName}`
   const label = t(systemActionRegistry[control.action].labelKey)
   return (

@@ -61,8 +61,10 @@ export function runSystemAction(request: SystemActionRequest) {
       useGridSelectionStore.getState().toggleMode()
       return
     case "toggle-edit":
-    case "add-folder":
       // Retained only so historical controls remain readable.
+      return
+    case "add-folder":
+      useSystemOverlayStore.getState().open("add-folder")
       return
     case "open-settings":
       useSystemOverlayStore.getState().openSettings()

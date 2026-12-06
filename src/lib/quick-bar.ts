@@ -1,6 +1,6 @@
 import { normalizeTabUrl } from "@/lib/grid/types"
 import {
-  isActiveSystemAction,
+  isActiveSystemActionOnSurface,
   isSystemActionOnSurface,
   type SystemActionId,
 } from "@/lib/system-actions"
@@ -93,7 +93,7 @@ export function sanitizeQuickBarConfig(value: unknown): QuickBarConfig {
         if (
           !validQuickBarControl(control) ||
           (control.kind === "system" &&
-            !isActiveSystemAction(control.action)) ||
+            !isActiveSystemActionOnSurface(control.action, "quick-bar")) ||
           ids.has(control.id)
         )
           return false

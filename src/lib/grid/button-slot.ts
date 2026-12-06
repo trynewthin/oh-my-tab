@@ -13,7 +13,7 @@ import type {
 } from "./types"
 import { reconcileLayouts, type GridPositions } from "./grid-layout"
 import { validQuickBarControl } from "@/lib/quick-bar"
-import { isActiveSystemAction } from "@/lib/system-actions"
+import { isActiveSystemActionOnSurface } from "@/lib/system-actions"
 import { validTabIcon } from "./tab-icon"
 
 export { buttonSlotCapacity } from "./registry"
@@ -26,7 +26,8 @@ export function appendButtonSlotControl(
     !validButtonSlotControl(control) ||
     slot.controls.length >= buttonSlotCapacity(slot.size) ||
     slot.controls.some((entry) => entry.id === control.id) ||
-    (control.kind === "system" && !isActiveSystemAction(control.action))
+    (control.kind === "system" &&
+      !isActiveSystemActionOnSurface(control.action, "grid-button"))
   )
     return null
   return { ...slot, controls: [...slot.controls, control] }
@@ -93,7 +94,8 @@ export function acceptsButtonSlot(
     slot.controls.length < buttonSlotCapacity(slot.size) &&
     !slot.controls.some((entry) => entry.id === control.id) &&
     validButtonSlotControl(control) &&
-    (control.kind !== "system" || isActiveSystemAction(control.action))
+    (control.kind !== "system" ||
+      isActiveSystemActionOnSurface(control.action, "grid-button"))
   )
 }
 

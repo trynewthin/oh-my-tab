@@ -1,5 +1,5 @@
 import {
-  isActiveSystemAction,
+  isActiveSystemActionOnSurface,
   isSystemActionId,
   type SystemActionId,
 } from "@/lib/system-actions"
@@ -86,7 +86,7 @@ export function sanitizeSearchShortcuts(value: unknown): SearchShortcutConfig {
   for (const [index, control] of saved.controls.entries()) {
     if (
       !validControl(control) ||
-      !isActiveSystemAction(control.action) ||
+      !isActiveSystemActionOnSurface(control.action, "grid-button") ||
       ids.has(control.id) ||
       controls.length >= MAX_SEARCH_SHORTCUTS
     )
@@ -105,7 +105,7 @@ export function appendSearchShortcut(
   if (
     config.controls.length >= MAX_SEARCH_SHORTCUTS ||
     !validControl(control) ||
-    !isActiveSystemAction(control.action) ||
+    !isActiveSystemActionOnSurface(control.action, "grid-button") ||
     config.controls.some((entry) => entry.id === control.id)
   )
     return config

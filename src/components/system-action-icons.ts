@@ -1,13 +1,12 @@
 import {
+  BookmarkSimple,
   Checks,
   CircleHalf,
-  BookmarkSimple,
   FolderPlus,
-  Plus,
-  Gear,
+  GearSix,
   GridFour,
   PencilSimple,
-  SquaresFour,
+  Plus,
   type Icon,
 } from "@phosphor-icons/react"
 import type { SystemActionId } from "@/lib/system-actions"
@@ -16,14 +15,9 @@ export const systemActionIcons = {
   "toggle-theme": CircleHalf,
   "add-tab": BookmarkSimple,
   "add-folder": FolderPlus,
+  "open-components": Plus,
   "tidy-grid": GridFour,
   "toggle-selection": Checks,
   "toggle-edit": PencilSimple,
-  "open-settings": Gear,
-  "open-components": SquaresFour,
-} as const satisfies Record<SystemActionId, Icon>
-
-export const systemActionMenuIcons = {
-  ...systemActionIcons,
-  "open-components": Plus,
+  "open-settings": GearSix,
 } as const satisfies Record<SystemActionId, Icon>

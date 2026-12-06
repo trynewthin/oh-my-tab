@@ -183,6 +183,31 @@ test("home context menu creates folders on mobile", async ({ page }) => {
   ).toBeVisible()
 })
 
+test("home context menu creates tabs via unified system actions", async ({
+  page,
+}) => {
+  await page
+    .locator("[data-grid-scroll]")
+    .click({ button: "right", position: { x: 4, y: 4 } })
+  const menu = page.getByRole("menu")
+  await expect(menu.getByRole("menuitem")).toHaveText([
+    "添加标签",
+    "添加文件夹",
+    "添加组件",
+    "打开设置",
+  ])
+  await menu.getByRole("menuitem", { name: "添加标签", exact: true }).click()
+  const creation = page.getByRole("dialog", { name: "配置标签", exact: true })
+  await creation.getByLabel("名称", { exact: true }).fill("右键标签")
+  await creation
+    .getByLabel("网址", { exact: true })
+    .fill("https://example.com/context")
+  await creation.getByRole("button", { name: "确认添加", exact: true }).click()
+  await expect(
+    page.getByRole("link", { name: "右键标签", exact: true })
+  ).toBeVisible()
+})
+
 test("dot canvas catalog preview keeps square proportions", async ({
   page,
 }) => {

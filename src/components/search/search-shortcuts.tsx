@@ -3,12 +3,12 @@ import { useTranslation } from "react-i18next"
 import { runSystemAction } from "@/application/system-actions"
 import MoreActions from "@/components/home/more-actions"
 import SettingsButton from "@/components/home/settings-button"
+import { systemActionIcons } from "@/components/system-action-icons"
 import { useSystemActionState } from "@/components/system-action-state"
 import { Button } from "@/components/ui/button"
 import { systemActionRegistry, type SystemActionId } from "@/lib/system-actions"
 import { searchShortcutGroups } from "@/lib/search-shortcuts"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
-import { searchShortcutIcons } from "./search-shortcut-icons"
 import { compactSearchButtonClassName } from "./search-surface-styles"
 
 function SystemShortcutButton({
@@ -20,8 +20,8 @@ function SystemShortcutButton({
 }) {
   const { t } = useTranslation()
   const backgroundType = useHomeSettingsStore((state) => state.backgroundType)
-  const { disabled, pressed } = useSystemActionState(action)
-  const Icon = searchShortcutIcons[action]
+  const { disabled, pressed } = useSystemActionState(action, "grid-button")
+  const Icon = systemActionIcons[action]
   const label = t(systemActionRegistry[action].labelKey)
   return (
     <Button

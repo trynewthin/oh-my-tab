@@ -146,6 +146,7 @@ export const themeSchema = z.object({
   uiRadius: z.enum(uiRadiusOptions).optional(),
   uiBorder: z.enum(uiDepthOptions).optional(),
   uiShadow: z.enum(uiDepthOptions).optional(),
+  // 保留 v5 备份与同步快照中的旧版设置窗外观。
   settingsAppearance: settingsAppearanceSchema.optional(),
 })
 

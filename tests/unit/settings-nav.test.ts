@@ -54,10 +54,18 @@ describe("settings nav routes", () => {
     for (const id of ids) expect(isSettingsSection(id)).toBe(true)
   })
 
+  test("only global styles and materials are available for Settings appearance", () => {
+    expect(isSettingsSection("settings-appearance")).toBe(false)
+    expect(isSettingsRouteId("settings-appearance")).toBe(false)
+    expect(isSettingsRouteId("personalization-appearance")).toBe(true)
+    expect(isSettingsRouteId("personalization-material")).toBe(true)
+  })
+
   test("nav icons are registered", () => {
-    for (const node of settingsNav) {
-      if (!node.icon) continue
-      expect(node.icon in settingsIcons).toBe(true)
+    const visit = (node: (typeof settingsNav)[number]) => {
+      if (node.icon) expect(node.icon in settingsIcons).toBe(true)
+      node.children?.forEach(visit)
     }
+    settingsNav.forEach(visit)
   })
 })

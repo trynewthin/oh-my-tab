@@ -1,4 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { readBackup, restoreBackup } from "@/application/backup"
+import { encodeBackup } from "@/lib/backup-codec"
+import { configSchema, defaultConfig } from "@/lib/data/config"
+import { sanitizeState } from "@/lib/sanitize"
 import { createStore } from "zustand/vanilla"
 import { project } from "@/lib/data/projection"
 import { localWorkspace as workspace } from "@/lib/data/local-workspace"
@@ -72,61 +76,48 @@ describe("business projections", () => {
     expect((await workspace.capture()).config.theme).toEqual(appearance)
   })
 
-  it("persists and clears a Settings-only override independently of the global appearance", async () => {
-    const store = useThemeStore
-    await store.projection.rehydrate()
-    store.getState().setUiRadius("large")
-    store.getState().setSettingsAppearance({
-      radius: "none",
-      border: "strong",
-      shadow: "subtle",
-    })
-    await flushStorage()
-    await store.projection.rehydrate()
-    expect(store.getState().settingsAppearance).toEqual({
-      radius: "none",
-      border: "strong",
-      shadow: "subtle",
-    })
-
-    store.getState().setSettingsAppearance({ radius: undefined })
-    await flushStorage()
-    await store.projection.rehydrate()
-    expect(store.getState().settingsAppearance?.radius).toBeUndefined()
-    expect((await workspace.capture()).config.theme).toMatchObject({
+  it("restores v5 ZIP backups with legacy Settings appearance and preserves it through global edits", async () => {
+    const theme = {
+      theme: "dark",
       uiRadius: "large",
-      settingsAppearance: { border: "strong", shadow: "subtle" },
-    })
-  })
-
-  it("persists Settings materials and the background mask without changing the homepage", async () => {
-    const store = useThemeStore
-    const homeBefore = (await workspace.readSections(["home"])).data.home
-    await store.projection.rehydrate()
-    const materials = {
-      backgroundMaterial: "fair-isle",
-      backgroundMask: { strength: 18, blur: 8 },
-      panelOpacity: 35,
-      panelBlur: 12,
-      panelTitleBackground: true,
-      sidebarMaterial: "settings-panel",
-      controlMaterial: "particles",
-      materialParameters: {
-        background: { "star-trails": { speed: 1.5, mode: "dynamic" } },
-        sidebar: { particles: 1.7 },
-        control: { particles: 0 },
+      settingsAppearance: {
+        radius: "none",
+        border: "strong",
+        shadow: "subtle",
+        backgroundMaterial: "fair-isle",
+        backgroundMask: { strength: 18, blur: 8 },
+        panelOpacity: 35,
+        panelBlur: 12,
+        panelTitleBackground: true,
+        sidebarMaterial: "settings-panel",
+        controlMaterial: "particles",
+        materialParameters: { control: { particles: 0 } },
       },
     } as const
-    store.getState().setSettingsAppearance(materials)
+    const config = { ...defaultConfig(), version: 5, theme }
+    expect(configSchema.safeParse(config).success).toBe(true)
+    expect(sanitizeState("omt.theme-mode", theme)).toEqual({
+      ok: true,
+      state: theme,
+      partial: false,
+    })
+
+    const backup = await readBackup(await encodeBackup(config))
+    await restoreBackup(backup, (await workspace.read()).revision)
+    expect((await workspace.capture()).config.theme).toEqual(theme)
+
+    await useThemeStore.projection.rehydrate()
+    expect(useThemeStore.getState()).toMatchObject({
+      theme: "dark",
+      uiRadius: "large",
+    })
+    expect(useThemeStore.getState()).not.toHaveProperty("settingsAppearance")
+    useThemeStore.getState().setUiRadius("small")
     await flushStorage()
-    await store.projection.rehydrate()
-    expect(store.getState().settingsAppearance).toEqual(materials)
-    expect((await workspace.capture()).config.theme.settingsAppearance).toEqual(
-      materials
-    )
-    expect((await workspace.readSections(["home"])).data.home).toEqual(
-      homeBefore
-    )
+    expect((await workspace.capture()).config.theme).toEqual({
+      ...theme,
+      uiRadius: "small",
+    })
   })
 
   it("keeps runtime updates and hydration from independently writing a business copy", async () => {

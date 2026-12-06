@@ -2,12 +2,7 @@ import { Check } from "@phosphor-icons/react"
 import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
 import CloseIcon from "@/components/ui/close-icon"
-import SettingsMaterialSurface from "../settings-material-surface"
-import {
-  settingsPanelMaterial,
-  type SettingsAppearance,
-  type UiAppearanceOverrides,
-} from "@/lib/ui-appearance"
+import type { UiAppearanceOverrides } from "@/lib/ui-appearance"
 import AppearancePreviewStage from "./appearance-preview-stage"
 
 const previewCardClassName =
@@ -16,17 +11,11 @@ const previewCardClassName =
 export default function UiAppearancePreview({
   id,
   appearance,
-  settingsMaterials,
 }: {
   id: string
-  appearance?: UiAppearanceOverrides
-  settingsMaterials?: SettingsAppearance
+  appearance: UiAppearanceOverrides
 }) {
   const { t } = useTranslation()
-  const background = settingsMaterials?.backgroundMaterial
-  const sidebar = settingsMaterials?.sidebarMaterial
-  const sidebarTranslucent =
-    sidebar === "liquid-glass" || sidebar === settingsPanelMaterial
 
   return (
     <div
@@ -34,22 +23,10 @@ export default function UiAppearancePreview({
       role="tabpanel"
       aria-label={t("settings.uiAppearance.preview")}
     >
-      {/* 全局样式预览隔离设置窗的材质；设置样式预览直接反映设置窗本身。 */}
-      <AppearancePreviewStage
-        isolated={appearance !== undefined}
-        appearance={appearance}
-      >
+      <AppearancePreviewStage isolated appearance={appearance}>
         <div
           className={`${previewCardClassName} top-[17%] right-[27%] left-[7%] -rotate-4 rounded-(--ui-radius-window) border-ui-border-window bg-card shadow-(--ui-shadow-window)`}
         >
-          {background && background !== "none" && (
-            <SettingsMaterialSurface
-              placement="background"
-              material={background}
-              backgroundMask={settingsMaterials?.backgroundMask}
-              parameters={settingsMaterials?.materialParameters?.background}
-            />
-          )}
           <div className="relative flex items-center justify-between gap-2">
             <span className="truncate">
               {t("settings.uiAppearance.window")}
@@ -73,23 +50,10 @@ export default function UiAppearancePreview({
           </div>
         </div>
         <div
-          className={`${previewCardClassName} top-[40%] right-[13%] left-[30%] z-10 -rotate-1 rounded-(--ui-radius-panel) border-ui-border-panel shadow-(--ui-shadow-panel) ${sidebarTranslucent ? "" : "bg-card"}`}
+          className={`${previewCardClassName} top-[40%] right-[13%] left-[30%] z-10 -rotate-1 rounded-(--ui-radius-panel) border-ui-border-panel bg-card shadow-(--ui-shadow-panel)`}
         >
-          {sidebar && sidebar !== "none" && (
-            <SettingsMaterialSurface
-              placement="sidebar"
-              material={sidebar}
-              parameters={settingsMaterials?.materialParameters?.sidebar}
-            />
-          )}
           <div className="relative flex items-center justify-between gap-2">
-            <span className="truncate">
-              {t(
-                settingsMaterials
-                  ? "settings.material.sidebar"
-                  : "settings.uiAppearance.panel"
-              )}
-            </span>
+            <span className="truncate">{t("settings.uiAppearance.panel")}</span>
             <Button type="button" variant="outline" size="xs">
               <Check data-icon="inline-start" weight="bold" />
               {t("settings.common.save")}
@@ -101,7 +65,6 @@ export default function UiAppearancePreview({
           </div>
         </div>
         <div
-          data-settings-material-control
           className={`${previewCardClassName} top-[65%] right-[5%] left-[55%] z-20 rotate-3 rounded-(--ui-radius-control) border-ui-border-control bg-card shadow-(--ui-shadow-control)`}
         >
           {t("settings.uiAppearance.control")}

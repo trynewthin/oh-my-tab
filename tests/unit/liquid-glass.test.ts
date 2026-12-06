@@ -1,7 +1,6 @@
 import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { expect, test, vi } from "vitest"
-import { controlMaterialImage } from "@/components/effects/control-material-image"
 import MaterialSurface from "@/components/effects/material-surface"
 import { LiquidGlassRefraction } from "@/components/effects/liquid-glass-refraction"
 import MaterialCarousel from "@/components/settings/personalization/material-carousel"
@@ -89,18 +88,6 @@ test("default glass follows the theme on surfaces and controls", () => {
   expect(surface).toContain("--glass-tint:var(--card)")
   expect(surface).not.toContain("<svg")
   expect(surface).not.toContain("feDisplacementMap")
-  expect(
-    controlMaterialImage(
-      { id: "liquid-glass", params: defaultLiquidGlass },
-      "#3478f6"
-    )
-  ).toContain("var(--card)")
-  expect(
-    controlMaterialImage(
-      { id: "liquid-glass", params: customizedGlass },
-      "#3478f6"
-    )
-  ).toContain("#6a83b8")
 })
 
 test("custom optics override the finish defaults on the live surface", () => {

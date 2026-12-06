@@ -32,11 +32,6 @@
           "icon": "palette"
         },
         {
-          "id": "settings-appearance",
-          "labelKey": "settings.nav.settingsAppearance",
-          "icon": "app-window"
-        },
-        {
           "id": "home-top",
           "labelKey": "settings.nav.home",
           "icon": "house"

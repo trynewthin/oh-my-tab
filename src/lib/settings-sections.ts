@@ -5,7 +5,6 @@ export const settingsSections = [
   "search-engines",
   "general-apps",
   "personalization-appearance",
-  "settings-appearance",
   "personalization-material",
   "personalization-tabs",
   "personalization-tabs-square",

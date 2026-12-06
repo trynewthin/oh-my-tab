@@ -1,31 +1,21 @@
-import { createElement, Suspense, useMemo, useState } from "react"
+import { createElement, Suspense, useState } from "react"
 import { useTranslation } from "react-i18next"
 
 import AppSidebarLayout, {
   type ApplicationNavigationGroup,
   type ApplicationNavigationItem,
 } from "@/components/application/app-sidebar-layout"
-import { controlMaterialImage } from "@/components/effects/control-material-image"
-import {
-  previewStarTrailDefaults,
-  resolveMaterials,
-} from "@/lib/material/config"
 import {
   starTrailSpeedRange,
   type MaterialStyle,
   type StarTrailSettings,
 } from "@/lib/material/registry"
-import { useMaterialDefaults } from "@/components/effects/use-material-defaults"
-import { MaterialPreviewContext } from "./personalization/material-preview-context"
+import { previewStarTrailDefaults } from "@/lib/material/config"
 import type { SettingsSection } from "@/lib/settings-sections"
-import {
-  settingsMaterialTargets,
-  settingsPanelMaterial,
-} from "@/lib/ui-appearance"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
 import { useSystemOverlayStore } from "@/stores/system-overlay-store"
-import { useThemeStore } from "@/stores/theme-store"
 
+import { MaterialPreviewContext } from "./personalization/material-preview-context"
 import {
   availableSettingsNav,
   resolveSettingsSection,
@@ -33,7 +23,6 @@ import {
   type SettingsNavNode,
 } from "./settings-routes"
 import { settingsViews } from "./settings-views"
-import SettingsMaterialSurface from "./settings-material-surface"
 import "./settings-materials.css"
 
 function settingsNavigation(
@@ -73,23 +62,6 @@ export default function SettingsApplication({
   const setSection = useSystemOverlayStore((state) => state.setSettingsSection)
   const accentColor = useHomeSettingsStore((state) => state.color)
   const tabTexture = useHomeSettingsStore((state) => state.tabTexture)
-  const appearance = useThemeStore((state) => state.settingsAppearance)
-  const sidebarMaterial = appearance?.sidebarMaterial
-  const controlParameters = appearance?.materialParameters?.control
-  const defaults = useMaterialDefaults()
-  const controlMaterial = appearance?.controlMaterial ?? "none"
-  const controlImage = useMemo(
-    () =>
-      controlMaterialImage(
-        resolveMaterials(
-          settingsMaterialTargets.control,
-          defaults,
-          controlParameters
-        )[controlMaterial],
-        accentColor
-      ),
-    [controlMaterial, accentColor, defaults, controlParameters]
-  )
   const routes = availableSettingsNav()
   const section = resolveSettingsSection(requestedSection, routes)
   const View = settingsViews[section]
@@ -103,42 +75,9 @@ export default function SettingsApplication({
     <AppSidebarLayout
       applicationId="settings"
       size="extra-large"
-      surface={{
-        radius: appearance?.radius,
-        border: appearance?.border,
-        shadow: appearance?.shadow,
-        panelOpacity: appearance?.panelOpacity,
-        panelBlur: appearance?.panelBlur,
-        panelTitleBackground: appearance?.panelTitleBackground,
-        controlImage,
-        accent: accentColor,
-      }}
-      background={
-        appearance?.backgroundMaterial &&
-        appearance.backgroundMaterial !== "none" ? (
-          <SettingsMaterialSurface
-            placement="background"
-            material={appearance.backgroundMaterial}
-            backgroundMask={appearance.backgroundMask}
-            parameters={appearance.materialParameters?.background}
-          />
-        ) : undefined
-      }
-      sidebarBackground={
-        sidebarMaterial && sidebarMaterial !== "none" ? (
-          <SettingsMaterialSurface
-            placement="sidebar"
-            material={sidebarMaterial}
-            parameters={appearance?.materialParameters?.sidebar}
-          />
-        ) : undefined
-      }
+      surface={{ accent: accentColor }}
       sidebarStyle="panel"
       contentFlushBottom={section === "personalization-material"}
-      sidebarTranslucent={
-        sidebarMaterial === "liquid-glass" ||
-        sidebarMaterial === settingsPanelMaterial
-      }
       sidebarFooter={{
         id: "about",
         label: t("settings.nav.about"),

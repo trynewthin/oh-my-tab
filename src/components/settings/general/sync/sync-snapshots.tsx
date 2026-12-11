@@ -25,9 +25,9 @@ import {
 import type { SyncSnapshot } from "@/lib/sync/history"
 import { snapshotName } from "@/lib/sync/model"
 import { toast } from "@/stores/toast-store"
-import SettingItem from "../shared/setting-item"
+import SettingItem from "../../shared/setting-item"
 import SyncSnapshotList from "./sync-snapshot-list"
-import type { DataSettingsState } from "./use-data-settings"
+import type { DataSettingsState } from "../use-data-settings"
 
 export default function SyncSnapshots({ state }: { state: DataSettingsState }) {
   const { t } = useTranslation()

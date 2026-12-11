@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
-import SettingItem from "../shared/setting-item"
+import SettingItem from "../../../shared/setting-item"
 import type { WebdavSettingsState } from "./use-webdav-settings"
 
 export default function WebdavDialog({

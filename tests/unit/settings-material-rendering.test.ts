@@ -1,7 +1,7 @@
 import { createElement, type ReactNode } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { beforeEach, expect, test, vi } from "vitest"
-import MaterialPlacementPreview from "@/components/settings/personalization/material-placement-preview"
+import MaterialPlacementPreview from "@/components/settings/personalization/material/material-placement-preview"
 import SettingsApplication from "@/components/settings/settings-application"
 import { resolveMaterials } from "@/lib/material/config"
 import { materialPreviewPresets } from "@/lib/material/preview"
@@ -61,7 +61,7 @@ vi.mock("@/components/effects/material-surface", () => ({
 
 vi.mock("@/components/settings/settings-views", async () => {
   const { default: MaterialPane } =
-    await import("@/components/settings/personalization/material-pane")
+    await import("@/components/settings/personalization/material/material-pane")
   return {
     settingsViews: {
       "search-engines": () => null,

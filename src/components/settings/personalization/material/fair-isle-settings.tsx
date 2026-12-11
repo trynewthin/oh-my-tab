@@ -39,9 +39,9 @@ import {
   randomFairIslePalette,
   type FairIsleTexture,
 } from "@/lib/material/fair-isle"
-import AppearanceTabs from "./appearance-tabs"
-import SettingItem from "../shared/setting-item"
-import SettingRange from "../shared/setting-range"
+import AppearanceTabs from "../appearance-tabs"
+import SettingItem from "../../shared/setting-item"
+import SettingRange from "../../shared/setting-range"
 import { exportFairIsle, type FairIsleExportFormat } from "./fair-isle-export"
 
 type PreviewOptions = {

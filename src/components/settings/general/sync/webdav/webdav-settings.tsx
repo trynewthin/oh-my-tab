@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import type { DataSettingsState } from "./use-data-settings"
+import type { DataSettingsState } from "../../use-data-settings"
 import { useWebdavSettings } from "./use-webdav-settings"
 import WebdavDialog from "./webdav-dialog"
 import WebdavRemoveDialog from "./webdav-remove-dialog"

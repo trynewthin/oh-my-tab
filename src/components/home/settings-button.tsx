@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next"
 
 import { runSystemAction } from "@/application/system-actions"
-import { systemActionIcons } from "@/components/system-action-icons"
+import { systemActionIcons } from "@/components/ui/system-action-icons"
 import { compactSearchButtonClassName } from "@/components/search/search-surface-styles"
 import { Button } from "@/components/ui/button"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"

@@ -13,7 +13,7 @@ import {
   type SavedWebdav,
 } from "@/application/sync/backends/webdav/settings"
 import { DEFAULT_SNAPSHOT_LIMIT } from "@/lib/sync/model"
-import type { DataSettingsState } from "./use-data-settings"
+import type { DataSettingsState } from "../../use-data-settings"
 
 const emptyConnection: WebdavConnection = {
   url: "",

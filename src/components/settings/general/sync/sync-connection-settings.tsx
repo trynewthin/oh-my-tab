@@ -3,8 +3,8 @@ import { ArrowsClockwise } from "@phosphor-icons/react"
 import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
 import type { RemoteProviderId } from "@/lib/sync/providers"
-import type { DataSettingsState } from "./use-data-settings"
-import WebdavSettings from "./webdav-settings"
+import type { DataSettingsState } from "../use-data-settings"
+import WebdavSettings from "./webdav/webdav-settings"
 
 const connectionSettings: Record<
   RemoteProviderId,

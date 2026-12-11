@@ -6,13 +6,13 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { useTranslation } from "react-i18next"
-import SettingItem from "../shared/setting-item"
+import SettingItem from "../../shared/setting-item"
 import {
   isSyncProviderId,
   SYNC_PROVIDERS,
   type SyncProviderId,
 } from "@/lib/sync/providers"
-import type { Pending } from "./data-settings-types"
+import type { Pending } from "../data-settings-types"
 
 export default function SyncProviderSelect({
   provider,

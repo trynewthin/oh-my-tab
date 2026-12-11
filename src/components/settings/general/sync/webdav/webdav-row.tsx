@@ -2,7 +2,7 @@ import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import { Trash } from "@phosphor-icons/react"
 import { Button } from "@/components/ui/button"
-import SettingItem from "../shared/setting-item"
+import SettingItem from "../../../shared/setting-item"
 import type { WebdavSettingsState } from "./use-webdav-settings"
 
 export default function WebdavRow({

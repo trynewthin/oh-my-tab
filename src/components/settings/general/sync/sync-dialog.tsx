@@ -3,9 +3,9 @@ import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { syncPlanSnapshots } from "@/application/sync"
-import SettingItem from "../shared/setting-item"
+import SettingItem from "../../shared/setting-item"
 import SyncSnapshotList from "./sync-snapshot-list"
-import type { DataSettingsState } from "./use-data-settings"
+import type { DataSettingsState } from "../use-data-settings"
 
 export default function SyncDialog({ state }: { state: DataSettingsState }) {
   const { t } = useTranslation()

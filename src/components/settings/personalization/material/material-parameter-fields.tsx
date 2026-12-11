@@ -7,9 +7,9 @@ import {
   type MaterialConfig,
   type MaterialTarget,
 } from "@/lib/material/registry"
-import SettingItem from "../shared/setting-item"
-import SettingRange from "../shared/setting-range"
-import AppearanceTabs from "./appearance-tabs"
+import SettingItem from "../../shared/setting-item"
+import SettingRange from "../../shared/setting-range"
+import AppearanceTabs from "../appearance-tabs"
 import FairIsleSettingsFields from "./fair-isle-settings"
 import LiquidGlassSettingsFields from "./liquid-glass-settings"
 

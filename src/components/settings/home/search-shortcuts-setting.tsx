@@ -2,7 +2,7 @@ import { Plus, Trash } from "@phosphor-icons/react"
 import { useRef, useState, type DragEvent, type PointerEvent } from "react"
 import { useTranslation } from "react-i18next"
 
-import { systemActionIcons } from "@/components/system-action-icons"
+import { systemActionIcons } from "@/components/ui/system-action-icons"
 import { Button } from "@/components/ui/button"
 import {
   ContextMenu,

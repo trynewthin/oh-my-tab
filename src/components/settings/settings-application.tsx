@@ -1,10 +1,11 @@
 import { createElement, Suspense, useState } from "react"
 import { useTranslation } from "react-i18next"
 
-import AppSidebarLayout, {
-  type ApplicationNavigationGroup,
-  type ApplicationNavigationItem,
-} from "@/components/app-window/app-sidebar-layout"
+import type {
+  ApplicationNavigationGroup,
+  ApplicationNavigationItem,
+} from "@/components/app-window/app-navigation"
+import AppSidebarLayout from "@/components/app-window/app-sidebar-layout"
 import {
   starTrailSpeedRange,
   type MaterialStyle,
@@ -19,7 +20,7 @@ import type {
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
 import { useSystemOverlayStore } from "@/stores/system-overlay-store"
 
-import { MaterialPreviewContext } from "./personalization/material-preview-context"
+import { MaterialPreviewContext } from "./personalization/material/material-preview-context"
 import {
   availableSettingsNav,
   resolveSettingsSection,

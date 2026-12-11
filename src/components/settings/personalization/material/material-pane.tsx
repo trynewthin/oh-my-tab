@@ -4,8 +4,8 @@ import { Switch } from "@/components/ui/switch"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
 import MaterialCarousel, {
   type MaterialCarouselHandle,
-} from "@/components/settings/personalization/material-carousel"
-import MaterialPlacementPreview from "@/components/settings/personalization/material-placement-preview"
+} from "./material-carousel"
+import MaterialPlacementPreview from "./material-placement-preview"
 import { useMaterialDefaults } from "@/components/effects/use-material-defaults"
 import { resolveMaterials } from "@/lib/material/config"
 import {
@@ -24,9 +24,9 @@ import {
 import MaterialParameterFields from "./material-parameter-fields"
 import { cn } from "@/lib/utils"
 import { useMaterialPreview } from "./material-preview-context"
-import SettingItem from "../shared/setting-item"
-import SettingSection from "../shared/setting-section"
-import { settingsControlSurface } from "../shared/control-styles"
+import SettingItem from "../../shared/setting-item"
+import SettingSection from "../../shared/setting-section"
+import { settingsControlSurface } from "../../shared/control-styles"
 import { createFairIsleTexture } from "@/lib/material/fair-isle"
 
 export default function MaterialPane() {

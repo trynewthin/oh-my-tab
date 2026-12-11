@@ -11,9 +11,9 @@ import {
   liquidGlassRanges,
   type LiquidGlassSettings,
 } from "@/lib/material/liquid-glass"
-import AppearanceTabs from "./appearance-tabs"
-import SettingItem from "../shared/setting-item"
-import SettingRange from "../shared/setting-range"
+import AppearanceTabs from "../appearance-tabs"
+import SettingItem from "../../shared/setting-item"
+import SettingRange from "../../shared/setting-range"
 
 export default function LiquidGlassSettingsFields({
   color,

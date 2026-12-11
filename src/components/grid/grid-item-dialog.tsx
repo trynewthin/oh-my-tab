@@ -9,9 +9,8 @@ import {
   Plus,
 } from "@phosphor-icons/react"
 import { Button } from "@/components/ui/button"
-import AppSidebarLayout, {
-  type ApplicationNavigationGroup,
-} from "@/components/app-window/app-sidebar-layout"
+import type { ApplicationNavigationGroup } from "@/components/app-window/app-navigation"
+import AppSidebarLayout from "@/components/app-window/app-sidebar-layout"
 import {
   Dialog,
   DialogContent,

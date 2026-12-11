@@ -9,7 +9,9 @@ const PopupSettings = lazy(() => import("./popup/popup-settings"))
 const PersonalizationSettings = lazy(
   () => import("./personalization/personalization-settings")
 )
-const MaterialPane = lazy(() => import("./personalization/material-pane"))
+const MaterialPane = lazy(
+  () => import("./personalization/material/material-pane")
+)
 const SearchEngineSettings = lazy(
   () => import("./search/search-engine-settings")
 )

@@ -1,8 +1,8 @@
 import type { ReactElement } from "react"
 import { useTranslation } from "react-i18next"
 import { runSystemAction } from "@/application/system-actions"
-import { systemActionIcons } from "@/components/system-action-icons"
-import { useSystemActionState } from "@/components/system-action-state"
+import { systemActionIcons } from "@/components/ui/system-action-icons"
+import { useSystemActionState } from "@/hooks/use-system-action-state"
 import {
   ContextMenu,
   ContextMenuContent,

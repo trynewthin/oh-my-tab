@@ -1,14 +1,6 @@
 version: 1.6.0
 notes:
   zh-CN:
-    - 标签、文件夹与主页组件的圆角与边框现统一由「全局样式」管辖，不再在各页面分散维护，确保桌面、设置预览与弹窗视觉一致。
-    - 条形标签与方形标签合并为统一的「标签页」档位设置（显示内容、排版密度、图标形状、纹理范围、阴影），并移除独立的「设置样式」页面。
-    - 统一更多操作、顶栏快捷栏、搜索快捷按钮、网格操作按钮与主页右键菜单的系统动作注册、图标与文案，并在主页右键菜单新增「添加标签」。
-    - 优化设置窗口控件表面质感、下拉菜单对齐、分组排版与侧边栏平滑切换动效，并修复窗口缩放打开时侧边栏选中高亮错位的问题。
-    - 强化本地数据迁移、备份恢复与 WebDAV 同步校验，修复同步状态读取和历史快照去重判断，新增未来版本数据保护。
+    - 合并社区贡献（#12），补充移动端主页空白处右键菜单创建标签并验证持久化的端到端测试。
   en:
-    - Corner radius and borders for tabs, folders, and home widgets are now governed centrally by Global Styles instead of separate per-component controls, keeping tiles, previews, and dialogs visually consistent.
-    - Strip and square tab settings are unified into a single tier-based Tabs page (display mode, density, icon shape, texture coverage, and shadow), and the standalone Settings Appearance page has been removed.
-    - Unified system action registration, icons, and labels across More Actions, the quick bar, search shortcuts, grid action buttons, and the home context menu, and added Add tab to the home context menu.
-    - Refined Settings window control surfaces, dropdown alignment, section spacing, and sidebar transition polish, and fixed the sidebar active indicator misalignment during dialog zoom-in animations.
-    - Strengthened local data migrations, backup validation, and WebDAV sync safeguards, including fixing sync read status and historical snapshot deduplication and protecting newer-version data from downgrade overwrites.
+    - Merged community contribution (#12) adding mobile end-to-end persistence coverage for creating tabs from the home context menu.

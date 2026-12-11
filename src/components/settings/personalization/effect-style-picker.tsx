@@ -67,9 +67,13 @@ export default function EffectStylePicker({
                   textureId={`effect-option-${style}`}
                   coverage={100}
                 />
-                <span className="pointer-events-none absolute inset-0 z-10 flex items-center justify-between px-3 text-sm font-medium">
-                  {t(materialRegistry[style].labelKey)}
-                  {selected && <Check className="size-4" />}
+                <span className="pointer-events-none absolute inset-0 z-10 flex items-center justify-between gap-1.5 px-3 text-sm font-medium">
+                  <span className="min-w-0 truncate">
+                    {t(materialRegistry[style].labelKey)}
+                  </span>
+                  {selected && (
+                    <Check aria-hidden="true" className="size-4 shrink-0" />
+                  )}
                 </span>
               </button>
             )

@@ -27,7 +27,7 @@ async function changes(surface: Locator) {
   )
 }
 
-for (const effectStyle of ["burning", "particles"] as const) {
+for (const effectStyle of ["burning", "particles", "burning-v2"] as const) {
   test(`${effectStyle} pauses clipped cards and resumes after scrolling and reduced motion`, async ({
     page,
   }) => {
@@ -41,7 +41,9 @@ for (const effectStyle of ["burning", "particles"] as const) {
         JSON.stringify({
           state: {
             topComponent: "none",
-            effectStyle,
+            ...(effectStyle === "burning-v2"
+              ? { tabTexture: effectStyle }
+              : { effectStyle }),
             transitionsEnabled: false,
           },
           version: 0,
@@ -73,8 +75,12 @@ for (const effectStyle of ["burning", "particles"] as const) {
     const last = page.locator(
       '[data-grid-item-id="perf-59"] [data-effect-style]'
     )
-    await expect(first.locator("[data-burn-cell]").first()).toBeAttached()
-    await expect(last.locator("[data-burn-cell]").first()).toBeAttached()
+    const texture =
+      effectStyle === "burning-v2"
+        ? "[data-burning-v2-canvas]"
+        : "[data-burn-cell]"
+    await expect(first.locator(texture).first()).toBeAttached()
+    await expect(last.locator(texture).first()).toBeAttached()
     await expect.poll(() => changes(first)).toBeGreaterThan(0)
     await expect.poll(() => changes(last)).toBe(0)
     await page.waitForTimeout(1700)

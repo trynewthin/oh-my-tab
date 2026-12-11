@@ -103,6 +103,10 @@ test("material cards configure independent preview surfaces and enforce placemen
   const configurationScroll = () =>
     configuration.evaluate((element) => element.scrollTop)
   const none = catalog.getByRole("button", { name: "无", exact: true })
+  const burningV2Card = catalog.getByRole("button", {
+    name: "像素燃烧 V2",
+    exact: true,
+  })
   const particlesCard = catalog.getByRole("button", { name: "浮游点阵" })
   const starTrailsCard = catalog.getByRole("button", { name: "星轨唱片" })
   const previous = catalog.getByRole("button", { name: "上一个材质" })
@@ -115,7 +119,7 @@ test("material cards configure independent preview surfaces and enforce placemen
   }
 
   await expect(
-    catalog.getByRole("button", { name: "像素火焰" })
+    catalog.getByRole("button", { name: "像素燃烧", exact: true })
   ).toHaveAttribute("aria-pressed", "true")
   await expect(customize).toHaveAttribute("aria-expanded", "false")
   await expect(controls.getByRole("combobox")).toHaveCount(0)
@@ -139,6 +143,8 @@ test("material cards configure independent preview surfaces and enforce placemen
   await expect.poll(() => leadingOffset(none)).toBeLessThan(2)
 
   await next.click()
+  await next.click()
+  await expect.poll(() => leadingOffset(burningV2Card)).toBeLessThan(2)
   await viewport.hover()
   const scrollTopBeforeWheel = await configurationScroll()
   await page.mouse.wheel(0, 100)
@@ -311,9 +317,74 @@ test("particle style switches across surfaces and persists", async ({
   )
   await openStripTabSettings(dialog)
   await dialog.getByRole("button", { name: "选择背景样式" }).click()
-  await page.getByRole("radio", { name: "像素火焰", exact: true }).click()
+  await page.getByRole("radio", { name: "像素燃烧", exact: true }).click()
   await page.keyboard.press("Escape")
   await expect(
     preview.locator('[data-effect-style="burning"]').first()
   ).toBeVisible()
+})
+
+test("Pixel burn V2 paints a still canvas, saves presets and resets its own parameters", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await page.getByRole("button", { name: "打开设置", exact: true }).click()
+  const dialog = page.getByRole("dialog", { name: "设置", exact: true })
+  await openStripTabSettings(dialog)
+  await dialog.getByRole("button", { name: "材质", exact: true }).click()
+  const catalog = dialog.getByRole("group", { name: "材质列表" })
+  const option = catalog.getByRole("button", {
+    name: "像素燃烧 V2",
+    exact: true,
+  })
+  await option.click()
+  const thumbnail = option.locator("[data-burning-v2-canvas]")
+  const canvas = dialog.locator(
+    "[data-material-preview-stage] [data-burning-v2-canvas]"
+  )
+  const pixels = (element: Locator) =>
+    element.evaluate((node: HTMLCanvasElement) => node.toDataURL())
+  const hasPaint = () =>
+    canvas.evaluate((node: HTMLCanvasElement) =>
+      node
+        .getContext("2d")!
+        .getImageData(0, 0, node.width, node.height)
+        .data.some((value, index) => index % 4 === 3 && value > 0)
+    )
+  await expect(thumbnail).toHaveCount(1)
+  await expect.poll(hasPaint).toBe(true)
+  const light = await pixels(canvas)
+  const stillThumbnail = await pixels(thumbnail)
+  const tab = dialog.getByRole("tab", { name: "底部升腾", exact: true })
+  await tab.click()
+  const preset = dialog.getByRole("combobox", { name: "风格预设" })
+  await preset.click()
+  await page.getByRole("option", { name: "魔法双焰", exact: true }).click()
+  await expect(tab).toHaveAttribute("aria-selected", "true")
+  await expect(dialog.getByRole("slider", { name: "火势活力" })).toHaveValue(
+    "76"
+  )
+  await expect.poll(() => pixels(canvas)).not.toBe(light)
+  await expect.poll(() => pixels(thumbnail)).not.toBe(stillThumbnail)
+  const custom = await pixels(canvas)
+  await page.evaluate(() => document.documentElement.classList.toggle("dark"))
+  await expect.poll(() => pixels(canvas)).not.toBe(custom)
+  await expect
+    .poll(async () => {
+      const state = await readStoredState<{
+        burningAmplitude: number
+        burningV2: { preset: string; direction: string }
+      }>(page, "omt.home-settings")
+      return [
+        state.burningAmplitude,
+        state.burningV2?.preset,
+        state.burningV2?.direction,
+      ]
+    })
+    .toEqual([1, "arcane-dual", "bottom-up"])
+  await dialog.getByRole("button", { name: "恢复像素燃烧 V2 默认值" }).click()
+  await expect(preset).toContainText("炽焰像素")
+  await expect(dialog.getByRole("slider", { name: "火势活力" })).toHaveValue(
+    "70"
+  )
 })

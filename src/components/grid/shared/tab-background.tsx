@@ -8,6 +8,7 @@ import { useTabStyle } from "./use-tab-style"
 export default function TabBackground({
   item,
   textureId = item.id,
+  textureOffsetY,
   coverage,
   appearance: appearanceOverride,
   effectStyle: effectStyleOverride,
@@ -82,6 +83,7 @@ export default function TabBackground({
             <EffectSurface
               color={item.color}
               textureId={textureId}
+              textureOffsetY={textureOffsetY}
               coverage={resolvedCoverage}
               {...effects}
               effectStyle={effectStyleOverride ?? texture}

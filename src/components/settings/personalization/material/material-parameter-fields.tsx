@@ -10,6 +10,7 @@ import {
 import SettingItem from "../../shared/setting-item"
 import SettingRange from "../../shared/setting-range"
 import AppearanceTabs from "../appearance-tabs"
+import BurningV2SettingsFields from "./burning-v2-settings"
 import FairIsleSettingsFields from "./fair-isle-settings"
 import LiquidGlassSettingsFields from "./liquid-glass-settings"
 
@@ -42,6 +43,20 @@ export default function MaterialParameterFields({
   const { t } = useTranslation()
   const id = useId()
   if (material.id === "none") return renderSection()
+  if (material.id === "burning-v2") {
+    return (
+      <BurningV2SettingsFields
+        color={color}
+        value={material.params}
+        onChange={(params) => onChange({ id: material.id, params })}
+        onReset={onReset}
+        resetDisabled={resetDisabled}
+        renderSection={renderSection}
+      >
+        {children}
+      </BurningV2SettingsFields>
+    )
+  }
   if (material.id === "fair-isle") {
     return (
       <FairIsleSettingsFields

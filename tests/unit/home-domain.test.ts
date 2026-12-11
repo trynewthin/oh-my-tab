@@ -18,6 +18,7 @@ import {
 import { describe, expect, it } from "vitest"
 import { workspace } from "@/application/workspace"
 import { homeFields, homeSchema } from "@/lib/data/config"
+import { DEFAULT_BURNING_V2 } from "@/lib/material/burning-v2"
 import { flushStorage } from "@/lib/storage"
 import {
   DEFAULT_SQUARE_TAB_APPEARANCE,
@@ -134,6 +135,43 @@ describe("home domain", () => {
     expect(result?.fairIsle?.motifs).toBe(home.fairIsle.motifs)
     expect(result?.fairIsle?.colors).toBe(home.fairIsle.colors)
     expect(home.fairIsle.bands).toBe(5)
+  })
+
+  it("persists and resets Pixel burn V2 independently of the legacy amplitude", async () => {
+    const initial = defaultHomeSettings()
+    const { burningV2: defaultBurningV2, ...legacy } = initial
+    expect(defaultBurningV2).toEqual(DEFAULT_BURNING_V2)
+    expect(sanitizeHomeSettings(homeSchema.parse(legacy)).burningV2).toEqual(
+      DEFAULT_BURNING_V2
+    )
+
+    await workspace.initialize()
+    const store = useHomeSettingsStore
+    await store.projection.rehydrate()
+    const amplitude = store.getState().burningAmplitude
+    const custom = {
+      ...DEFAULT_BURNING_V2,
+      preset: "custom",
+      direction: "bottom-up",
+      thermal: 55,
+    } as const
+    store.getState().setMaterialPreference({ id: "burning-v2", params: custom })
+    await flushStorage()
+    expect((await workspace.readSections(["home"])).data.home).toMatchObject({
+      burningV2: custom,
+      burningAmplitude: amplitude,
+    })
+    await store.projection.rehydrate()
+    expect(store.getState().burningV2).toEqual(custom)
+
+    store
+      .getState()
+      .setMaterialPreference({ id: "burning-v2", params: DEFAULT_BURNING_V2 })
+    await flushStorage()
+    expect((await workspace.readSections(["home"])).data.home).toMatchObject({
+      burningV2: DEFAULT_BURNING_V2,
+      burningAmplitude: amplitude,
+    })
   })
 
   it("resets each tab style independently while retaining shared and icon radii", () => {

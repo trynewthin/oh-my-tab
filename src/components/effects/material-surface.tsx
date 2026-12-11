@@ -6,6 +6,7 @@ import {
   type FairIsleTexture,
 } from "@/lib/material/fair-isle"
 import type { MaterialConfig, MaterialParams } from "@/lib/material/registry"
+import BurningV2Surface from "./burning-v2-surface"
 import EffectSurface from "./effect-surface"
 import LiquidGlassSurface from "./liquid-glass-surface"
 import StarTrailsSurface from "./star-trails-surface"
@@ -85,6 +86,15 @@ export default function MaterialSurface({
       <FairIsleSurface
         params={material.params}
         preview={fairIsle}
+        thumbnail={thumbnail}
+      />
+    )
+  }
+  if (material.id === "burning-v2") {
+    return (
+      <BurningV2Surface
+        {...props}
+        params={material.params}
         thumbnail={thumbnail}
       />
     )

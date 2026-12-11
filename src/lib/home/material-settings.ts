@@ -1,5 +1,9 @@
 import { z } from "zod"
 import {
+  burningV2SettingsSchema,
+  sanitizeBurningV2Settings,
+} from "@/lib/material/burning-v2"
+import {
   sanitizeFairIsleSettings,
   type FairIsleSettings,
 } from "@/lib/material/fair-isle-settings"
@@ -16,6 +20,7 @@ import {
 
 export const materialFields = {
   burningAmplitude: materialAmplitudeSchema,
+  burningV2: burningV2SettingsSchema.optional(),
   fairIsle: materialRegistry["fair-isle"].schema.optional(),
   liquidGlass: materialRegistry["liquid-glass"].schema.optional(),
   transitionsEnabled: z.boolean(),
@@ -31,6 +36,7 @@ export function sanitizeMaterialSettings(
       Number.isFinite(saved.burningAmplitude)
         ? clampMaterialAmplitude(saved.burningAmplitude)
         : materialRegistry.burning.defaults.amplitude,
+    burningV2: sanitizeBurningV2Settings(saved?.burningV2),
     fairIsle: sanitizeFairIsleSettings(saved?.fairIsle),
     liquidGlass:
       materialRegistry["liquid-glass"].schema.safeParse(saved?.liquidGlass)
@@ -42,7 +48,7 @@ export function sanitizeMaterialSettings(
 }
 
 export type MaterialPreference = MaterialConfigs[
-  "burning" | "particles" | "fair-isle" | "liquid-glass"]
+  "burning" | "burning-v2" | "particles" | "fair-isle" | "liquid-glass"]
 
 export function applyMaterialPreference(
   state: { fairIsle: FairIsleSettings },
@@ -54,6 +60,10 @@ export function applyMaterialPreference(
       return Number.isFinite(config.params.amplitude)
         ? { burningAmplitude: clampMaterialAmplitude(config.params.amplitude) }
         : null
+    case "burning-v2": {
+      const parsed = burningV2SettingsSchema.safeParse(config.params)
+      return parsed.success ? { burningV2: parsed.data } : null
+    }
     case "liquid-glass": {
       const parsed = materialRegistry[config.id].schema.safeParse(config.params)
       return parsed.success ? { liquidGlass: parsed.data } : null

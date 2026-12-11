@@ -44,6 +44,7 @@ export default function FolderTabRow({
         <TabBackground
           item={item}
           textureId={textureId}
+          textureOffsetY={rowPitch === 0 ? 0 : index * (rowPitch ?? 54)}
           textureRow={index * Math.round((rowPitch ?? 54) / TEXTURE_STEP)}
           animated={animated}
           entrance={entrance}

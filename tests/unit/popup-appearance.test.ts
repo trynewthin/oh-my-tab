@@ -1,12 +1,18 @@
 import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { afterEach, expect, test, vi } from "vitest"
+import { DEFAULT_BURNING_V2 } from "@/lib/material/burning-v2"
+import { defaultPopupAppearance } from "@/lib/appearance/popup-appearance"
 import PopupSurface from "@/components/popup/popup-surface"
+
+const popup = vi.hoisted(() => ({ effect: "none" }))
 
 vi.mock("@/stores/home-settings-store", () => {
   const state = {
     popupAppearance: {
-      effect: "none",
+      get effect() {
+        return popup.effect
+      },
       width: 480,
       padding: 28,
       color: "#8844cc",
@@ -15,6 +21,7 @@ vi.mock("@/stores/home-settings-store", () => {
     tabTexture: "particles",
     color: "#3478f6",
     burningAmplitude: 1,
+    burningV2: DEFAULT_BURNING_V2,
     transitionsEnabled: true,
   }
   return {
@@ -23,7 +30,10 @@ vi.mock("@/stores/home-settings-store", () => {
   }
 })
 
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  popup.effect = "none"
+  vi.unstubAllGlobals()
+})
 
 test("the settings preview and extension Popup use the same configured surface", () => {
   vi.stubGlobal("location", { protocol: "chrome-extension:" })
@@ -46,4 +56,14 @@ test("a standalone web Popup ignores imported extension appearance", () => {
   const markup = renderToStaticMarkup(createElement(PopupSurface))
   expect(markup).toContain("width:360px;padding:20px")
   expect(markup).toContain('data-effect-style="particles"')
+})
+
+test("Popup appearance accepts and renders a canvas for Pixel burn V2", () => {
+  popup.effect = "burning-v2"
+  const html = renderToStaticMarkup(
+    createElement(PopupSurface, { preview: true })
+  )
+  expect(html).toContain('data-effect-style="burning-v2"')
+  expect(html).toContain("data-burning-v2-canvas")
+  expect(defaultPopupAppearance.effect).toBe("inherit")
 })

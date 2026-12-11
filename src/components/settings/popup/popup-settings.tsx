@@ -30,6 +30,7 @@ const effectLabels = {
   inherit: "settings.popup.inheritEffect",
   none: "settings.background.solid",
   burning: materialRegistry.burning.labelKey,
+  "burning-v2": materialRegistry["burning-v2"].labelKey,
   particles: materialRegistry.particles.labelKey,
 } as const
 

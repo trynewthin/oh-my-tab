@@ -14,13 +14,53 @@ import {
   type BurningFrameScope,
 } from "./burning-clock"
 import type { EffectStyle } from "@/lib/home"
+import BurningV2Surface from "./burning-v2-surface"
 
 import { textureGrid, TEXTURE_CELL_SIZE, TEXTURE_GAP } from "./texture-grid"
 
+type EffectSurfaceProps = {
+  color: string
+  textureId: string
+  effectStyle?: EffectStyle
+  amplitude?: number
+  textureRow?: number
+  textureOffsetY?: number
+  coverage?: number
+  animated?: boolean
+  visible?: boolean
+  entrance?: boolean
+  glass?: boolean
+  transparent?: boolean
+  scope?: BurningFrameScope
+  className?: string
+}
+
 export default function EffectSurface({
+  effectStyle: effectStyleOverride,
+  amplitude,
+  textureRow,
+  ...props
+}: EffectSurfaceProps) {
+  const configuredEffectStyle = useHomeSettingsStore(
+    (state) => state.tabTexture
+  )
+  const effectStyle = effectStyleOverride ?? configuredEffectStyle
+  return effectStyle === "burning-v2" ? (
+    <BurningV2Surface {...props} />
+  ) : (
+    <LegacyEffectSurface
+      {...props}
+      effectStyle={effectStyle}
+      amplitude={amplitude}
+      textureRow={textureRow}
+    />
+  )
+}
+
+function LegacyEffectSurface({
   color,
   textureId,
-  effectStyle: effectStyleOverride,
+  effectStyle,
   amplitude: amplitudeOverride,
   textureRow = 0,
   coverage = 65,
@@ -30,24 +70,9 @@ export default function EffectSurface({
   glass = false,
   transparent = false,
   scope,
-}: {
-  color: string
-  textureId: string
-  effectStyle?: EffectStyle
-  amplitude?: number
-  textureRow?: number
-  coverage?: number
-  animated?: boolean
-  visible?: boolean
-  entrance?: boolean
-  glass?: boolean
-  transparent?: boolean
-  scope?: BurningFrameScope
+}: Omit<EffectSurfaceProps, "effectStyle"> & {
+  effectStyle: Exclude<EffectStyle, "burning-v2">
 }) {
-  const configuredEffectStyle = useHomeSettingsStore(
-    (state) => state.tabTexture
-  )
-  const effectStyle = effectStyleOverride ?? configuredEffectStyle
   const amplitude = useHomeSettingsStore(
     (state) => amplitudeOverride ?? state.burningAmplitude
   )

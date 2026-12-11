@@ -30,6 +30,7 @@ export const materialPreviewPresets: Record<
   MaterialPreviewScene
 > = {
   burning: backgroundScene("burning"),
+  "burning-v2": backgroundScene("burning-v2"),
   particles: backgroundScene("particles"),
   "star-trails": backgroundScene("star-trails"),
   "fair-isle": backgroundScene("fair-isle"),

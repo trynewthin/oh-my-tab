@@ -1,5 +1,9 @@
 import { z } from "zod"
 import {
+  burningV2SettingsSchema,
+  DEFAULT_BURNING_V2,
+} from "@/lib/material/burning-v2"
+import {
   defaultFairIsleSettings,
   fairIsleSettingsSchema,
 } from "@/lib/material/fair-isle-settings"
@@ -60,6 +64,12 @@ export const materialRegistry = {
     range: materialAmplitudeRange,
     rangeLabelKey: "settings.material.burningAmplitude",
   },
+  "burning-v2": {
+    labelKey: "settings.effects.burningV2",
+    placements: { settings: materialPlacements, preview: background },
+    schema: burningV2SettingsSchema,
+    defaults: DEFAULT_BURNING_V2,
+  },
   particles: {
     labelKey: "settings.effects.particles",
     placements: { settings: materialPlacements, preview: background },
@@ -110,6 +120,7 @@ export type MaterialStyle = keyof typeof materialRegistry
 export const materialStyles = Object.keys(materialRegistry) as MaterialStyle[]
 export const homeMaterialStyles = [
   "burning",
+  "burning-v2",
   "particles",
   "none",
 ] as const satisfies readonly MaterialStyle[]

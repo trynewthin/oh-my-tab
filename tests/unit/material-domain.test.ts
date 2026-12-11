@@ -62,6 +62,7 @@ test("material resolution preserves legacy overrides, inherited values and zero 
   const preview = { scope: "preview", placement: "background" } as const
   const inherited = {
     burningAmplitude: 1.5,
+    burningV2: { ...materialRegistry["burning-v2"].defaults, intensity: 83 },
     fairIsle: { ...materialRegistry["fair-isle"].defaults, stitchSize: 12 },
     liquidGlass: { ...materialRegistry["liquid-glass"].defaults, clarity: 91 },
   }
@@ -71,6 +72,23 @@ test("material resolution preserves legacy overrides, inherited values and zero 
     stored.settingsAppearance?.materialParameters?.control
   )
   expect(control.burning.params.amplitude).toBe(0)
+  expect(control["burning-v2"].params).toEqual(inherited.burningV2)
+  const override = materialOverride(control["burning-v2"])
+  expect(override).toEqual({ "burning-v2": inherited.burningV2 })
+  const fromTheme = themeSchema.parse({
+    theme: "light",
+    settingsAppearance: {
+      backgroundMaterial: "burning-v2",
+      materialParameters: { background: override },
+    },
+  })
+  expect(
+    resolveMaterials(
+      preview,
+      undefined,
+      fromTheme.settingsAppearance?.materialParameters?.background
+    )["burning-v2"].params
+  ).toEqual(inherited.burningV2)
   expect(control.particles.params.amplitude).toBe(1)
   expect(control["liquid-glass"].params.clarity).toBe(91)
   expect(materialOverride(control.burning)).toEqual({ burning: 0 })
@@ -98,6 +116,7 @@ test("material resolution preserves legacy overrides, inherited values and zero 
 test("setMaterialPreference clamps amplitudes and preserves unchanged fairIsle arrays", () => {
   const store = useHomeSettingsStore
   const initialFairIsle = store.getState().fairIsle
+  const initialBurningV2 = store.getState().burningV2
 
   store.getState().setMaterialPreference({
     id: "burning",
@@ -110,6 +129,20 @@ test("setMaterialPreference clamps amplitudes and preserves unchanged fairIsle a
   store.getState().setMaterialPreference({
     id: "particles",
     params: { amplitude: Number.NaN },
+  })
+  expect(store.getState().burningAmplitude).toBe(
+    materialRegistry.burning.range.max
+  )
+
+  expect(store.getState().burningV2).toBe(initialBurningV2)
+  store.getState().setMaterialPreference({
+    id: "burning-v2",
+    params: { ...initialBurningV2, speed: 1.47, intensity: 98 },
+  })
+  expect(store.getState().burningV2).toEqual({
+    ...initialBurningV2,
+    speed: 1.5,
+    intensity: 98,
   })
   expect(store.getState().burningAmplitude).toBe(
     materialRegistry.burning.range.max

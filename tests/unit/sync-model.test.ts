@@ -4,11 +4,11 @@ import {
   contentHash,
   syncDirection,
   validSnapshotLimit,
-  webdavSnapshotTime,
-  webdavSnapshotName,
-  defaultWebdavSnapshotName,
-  validWebdavSnapshotName,
-} from "@/lib/webdav-sync"
+  snapshotTime,
+  snapshotName,
+  defaultSnapshotName,
+  validSnapshotName,
+} from "@/lib/sync/model"
 
 const base = {
   localHash: "local",
@@ -21,37 +21,37 @@ const base = {
 }
 describe("WebDAV sync decisions", () => {
   it("prefers recorded upload time and otherwise uses the file modification time", () => {
-    expect(webdavSnapshotTime({ uploadedAt: 100, modifiedAt: 200 })).toBe(100)
-    expect(webdavSnapshotTime({ uploadedAt: null, modifiedAt: 200 })).toBe(200)
-    expect(webdavSnapshotTime({ uploadedAt: 0, modifiedAt: 200 })).toBe(200)
-    expect(webdavSnapshotTime({ uploadedAt: null })).toBeNull()
+    expect(snapshotTime({ uploadedAt: 100, modifiedAt: 200 })).toBe(100)
+    expect(snapshotTime({ uploadedAt: null, modifiedAt: 200 })).toBe(200)
+    expect(snapshotTime({ uploadedAt: 0, modifiedAt: 200 })).toBe(200)
+    expect(snapshotTime({ uploadedAt: null })).toBeNull()
   })
   it("uses a timestamp as the default name and preserves custom names", () => {
     const uploadedAt = new Date(2026, 8, 29, 16, 20, 5).getTime()
-    expect(defaultWebdavSnapshotName(uploadedAt)).toBe("2026-09-29 16:20:05")
-    expect(webdavSnapshotName({ file: "backup.zip", uploadedAt })).toBe(
+    expect(defaultSnapshotName(uploadedAt)).toBe("2026-09-29 16:20:05")
+    expect(snapshotName({ file: "backup.zip", uploadedAt })).toBe(
       "2026-09-29 16:20:05"
     )
     expect(
-      webdavSnapshotName({
+      snapshotName({
         file: "backup.zip",
         uploadedAt,
         name: "Before changes",
       })
     ).toBe("Before changes")
     expect(
-      webdavSnapshotName({
+      snapshotName({
         file: "backup.zip",
         uploadedAt: null,
         modifiedAt: uploadedAt,
       })
     ).toBe("2026-09-29 16:20:05")
-    expect(webdavSnapshotName({ file: "backup.zip", uploadedAt: null })).toBe(
+    expect(snapshotName({ file: "backup.zip", uploadedAt: null })).toBe(
       "backup.zip"
     )
     for (const value of ["", "   ", "x".repeat(81), "a\nb"])
-      expect(validWebdavSnapshotName(value)).toBe(false)
-    expect(validWebdavSnapshotName("发布前备份")).toBe(true)
+      expect(validSnapshotName(value)).toBe(false)
+    expect(validSnapshotName("发布前备份")).toBe(true)
   })
   it("uploads to an empty server and skips identical content", () => {
     expect(syncDirection({ ...base, remoteHash: undefined })).toBe("upload")

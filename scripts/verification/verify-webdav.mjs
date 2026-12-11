@@ -317,8 +317,9 @@ try {
   async function remoteIndex(page) {
     return page.evaluate(async () => {
       const { readWebdavSettings } =
-        await import("/src/application/webdav-settings.ts")
-      const { fetchRemoteBackup } = await import("/src/application/webdav.ts")
+        await import("/src/application/sync/backends/webdav/settings.ts")
+      const { fetchRemoteBackup } =
+        await import("/src/application/sync/backends/webdav/client.ts")
       const { saved } = await readWebdavSettings()
       const remote = await fetchRemoteBackup(saved, "oh-my-tab-sync.json")
       return JSON.parse(await remote.blob.text())
@@ -412,8 +413,9 @@ try {
   await expect(manualSync).toBeEnabled()
   const manualHistory = await a.evaluate(async () => {
     const { readWebdavSettings } =
-      await import("/src/application/webdav-settings.ts")
-    const { fetchRemoteBackup } = await import("/src/application/webdav.ts")
+      await import("/src/application/sync/backends/webdav/settings.ts")
+    const { fetchRemoteBackup } =
+      await import("/src/application/sync/backends/webdav/client.ts")
     const { saved } = await readWebdavSettings()
     const remote = await fetchRemoteBackup(saved, "oh-my-tab-sync.json")
     return JSON.parse(await remote.blob.text())
@@ -489,7 +491,7 @@ try {
   const hasConnection = () =>
     a.evaluate(async () => {
       const { readWebdavSettings } =
-        await import("/src/application/webdav-settings.ts")
+        await import("/src/application/sync/backends/webdav/settings.ts")
       return !!(await readWebdavSettings()).saved
     })
   assert.equal(await hasConnection(), true)
@@ -510,7 +512,7 @@ try {
   assert.equal(await getText(a), "A THIRD")
   const removed = await a.evaluate(async () => {
     const { readWebdavSettings } =
-      await import("/src/application/webdav-settings.ts")
+      await import("/src/application/sync/backends/webdav/settings.ts")
     return !(await readWebdavSettings()).saved
   })
   assert.equal(removed, true)

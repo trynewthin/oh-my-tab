@@ -1,14 +1,10 @@
 import { extensionApi } from "@/application/privacy"
 import { i18n } from "@/i18n"
 import { MAX_BACKUP_BYTES } from "@/lib/backup-codec"
+import type { RemoteFile } from "@/lib/sync/backend"
 
 export type WebdavSettings = { url: string; username: string }
 export type WebdavConnection = WebdavSettings & { password: string }
-export type RemoteBackup = {
-  blob: Blob
-  etag: string | null
-  lastModified: number | null
-}
 export function normalizeWebdav(settings: WebdavSettings): WebdavSettings {
   let url: URL
   try {
@@ -104,7 +100,7 @@ export async function fetchRemoteBackup(
   connection: WebdavConnection,
   file: string,
   maxBytes = MAX_BACKUP_BYTES
-): Promise<RemoteBackup | null> {
+): Promise<RemoteFile | null> {
   const response = await requestWebdav(connection, "GET", { file })
   if (response.status === 404) {
     await response.body?.cancel()

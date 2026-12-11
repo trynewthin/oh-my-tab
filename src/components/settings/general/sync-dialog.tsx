@@ -2,16 +2,12 @@ import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
-import { syncPlanSnapshots } from "@/application/webdav-sync"
+import { syncPlanSnapshots } from "@/application/sync"
 import SettingItem from "../shared/setting-item"
-import WebdavSnapshotList from "./webdav-snapshot-list"
+import SyncSnapshotList from "./sync-snapshot-list"
 import type { DataSettingsState } from "./use-data-settings"
 
-export default function WebdavSyncDialog({
-  state,
-}: {
-  state: DataSettingsState
-}) {
+export default function SyncDialog({ state }: { state: DataSettingsState }) {
   const { t } = useTranslation()
   const { syncPlan: plan, busy, setSyncPlan, run, finishSync } = state
   const snapshots = plan ? syncPlanSnapshots(plan) : []
@@ -40,11 +36,11 @@ export default function WebdavSyncDialog({
             >
               <span className="text-right text-sm text-muted-foreground">
                 {t("settings.webdav.snapshotCount", {
-                  count: syncPlanSnapshots(plan).length,
+                  count: snapshots.length,
                 })}
               </span>
             </SettingItem>
-            <WebdavSnapshotList
+            <SyncSnapshotList
               snapshots={snapshots}
               busy={busy}
               selectedId={selected?.id}

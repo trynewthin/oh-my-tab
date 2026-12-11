@@ -2,48 +2,30 @@ import { i18n } from "@/i18n"
 import {
   assertSupportedRemoteIndexVersion,
   parseRemoteIndex,
+  INDEX_FILE,
+  MAX_INDEX_BYTES,
+  RemoteIndexError,
   REMOTE_INDEX_VERSION,
   SUPPORTED_LEGACY_REMOTE_INDEX_VERSIONS,
-  type RemoteIndex,
-  type WebdavSnapshot,
-} from "@/lib/webdav-history"
+  type SyncIndex,
+  type SyncSnapshot,
+} from "@/lib/sync/history"
 
-type RemoteFile = {
-  blob: Blob
-  etag: string | null
-  lastModified: number | null
-}
-type MigrationIO = {
-  snapshotLimit: number
-  fetch: (file: string, maxBytes?: number) => Promise<RemoteFile | null>
-  convert: (
-    blob: Blob
-  ) => Promise<{ blob: Blob; sourceHash: string; hash: string }>
-  putSnapshot: (file: string, blob: Blob) => Promise<void>
-  putIndex: (
-    index: RemoteIndex,
-    etag: string | null,
-    exists: boolean
-  ) => Promise<void>
-  removeSource: (file: string, etag: string | null) => Promise<void>
-  cleanup: (index: RemoteIndex) => Promise<boolean>
-}
-const INDEX = "oh-my-tab-sync.json"
-const MAX_INDEX_BYTES = 4 * 1024 * 1024
+import {
+  SyncConflictError,
+  type IndexMigration,
+  type RemoteFile,
+} from "@/lib/sync/backend"
 
-// 无法解析的索引可重置，较新版本由独立错误保护。
-export class RemoteIndexError extends Error {
-  constructor(message: string) {
-    super(message)
-    this.name = "RemoteIndexError"
-  }
+type MigrationIO = IndexMigration & {
+  fetch(file: string, maxBytes?: number): Promise<RemoteFile | null>
+  putSnapshot(file: string, blob: Blob): Promise<void>
+  requireValidator(validator: string | null): void
+  removeSource(file: string, etag: string | null): Promise<void>
 }
+
 function invalid(): never {
-  throw new RemoteIndexError(i18n.t("settings.webdav.invalidHistory"))
-}
-function requireEtag(file: RemoteFile) {
-  if (!file.etag || file.etag.startsWith("W/"))
-    throw new Error(i18n.t("settings.webdav.weakEtagServer"))
+  throw new RemoteIndexError()
 }
 
 // Upload converted files first. The conditional index write is the commit
@@ -57,8 +39,8 @@ export function migrateRemoteHistory(
 }
 
 async function migrate(io: MigrationIO): Promise<RemoteFile | null> {
-  const existing = await io.fetch(INDEX, MAX_INDEX_BYTES)
-  let index: RemoteIndex
+  const existing = await io.fetch(INDEX_FILE, MAX_INDEX_BYTES)
+  let index: SyncIndex
   let legacy: RemoteFile | null = null
   if (existing) {
     let raw: { version?: unknown } | undefined
@@ -73,7 +55,7 @@ async function migrate(io: MigrationIO): Promise<RemoteFile | null> {
       !SUPPORTED_LEGACY_REMOTE_INDEX_VERSIONS.includes(raw?.version as number)
     )
       invalid()
-    requireEtag(existing)
+    io.requireValidator(existing.etag)
     try {
       index = parseRemoteIndex(
         JSON.stringify({ ...raw, version: REMOTE_INDEX_VERSION })
@@ -84,7 +66,7 @@ async function migrate(io: MigrationIO): Promise<RemoteFile | null> {
   } else {
     legacy = await io.fetch("oh-my-tab.zip")
     if (!legacy) return null
-    requireEtag(legacy)
+    io.requireValidator(legacy.etag)
     index = {
       version: REMOTE_INDEX_VERSION,
       snapshotLimit: io.snapshotLimit,
@@ -92,9 +74,9 @@ async function migrate(io: MigrationIO): Promise<RemoteFile | null> {
       garbage: [],
     }
   }
-  const snapshots: WebdavSnapshot[] = []
+  const snapshots: SyncSnapshot[] = []
   const protectedHashes = new Set<string>()
-  const append = (snapshot: WebdavSnapshot) => {
+  const append = (snapshot: SyncSnapshot) => {
     if (
       snapshot.protected &&
       !snapshot.manual &&
@@ -132,10 +114,10 @@ async function migrate(io: MigrationIO): Promise<RemoteFile | null> {
   if (legacy) {
     const check = await io.fetch("oh-my-tab.zip")
     if (!check || check.etag !== legacy.etag)
-      throw new Error(i18n.t("settings.webdav.conflict"))
+      throw new SyncConflictError(i18n.t("settings.webdav.conflict"))
   }
   const retainedFiles = new Set(snapshots.map((snapshot) => snapshot.file))
-  const next: RemoteIndex = {
+  const next: SyncIndex = {
     ...index,
     snapshots,
     garbage: [
@@ -159,7 +141,7 @@ async function migrate(io: MigrationIO): Promise<RemoteFile | null> {
     }
   }
   await io.cleanup(next)
-  const committed = await io.fetch(INDEX, MAX_INDEX_BYTES)
+  const committed = await io.fetch(INDEX_FILE, MAX_INDEX_BYTES)
   if (!committed) invalid()
   return committed
 }

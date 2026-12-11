@@ -2,20 +2,29 @@ import { i18n } from "@/i18n"
 import { DataError } from "@/lib/data/errors"
 import {
   validSnapshotLimit,
-  validWebdavSnapshotName,
+  validSnapshotName,
   type ChangeSummary,
-} from "@/lib/webdav-sync"
+} from "@/lib/sync/model"
 export const REMOTE_INDEX_VERSION = 4
 export const SUPPORTED_LEGACY_REMOTE_INDEX_VERSIONS: readonly number[] = [
   1, 2, 3,
 ]
 
-const MAX_SNAPSHOTS = 10000
+export const INDEX_FILE = "oh-my-tab-sync.json"
+export const MAX_INDEX_BYTES = 4 * 1024 * 1024
+export const MAX_SNAPSHOTS = 10000
 const snapshotFile = /^oh-my-tab-snapshot-[a-f0-9-]{36}\.zip$/
-function invalidIndex(): never {
-  throw new Error(i18n.t("settings.webdav.invalidHistory"))
+export class RemoteIndexError extends Error {
+  constructor() {
+    super(i18n.t("settings.webdav.invalidHistory"))
+    this.name = "RemoteIndexError"
+  }
 }
-export type WebdavSnapshot = {
+
+function invalidIndex(): never {
+  throw new RemoteIndexError()
+}
+export type SyncSnapshot = {
   id: string
   file: string
   deviceId: string
@@ -27,10 +36,10 @@ export type WebdavSnapshot = {
   hash: string
   change: ChangeSummary | null
 }
-export type RemoteIndex = {
+export type SyncIndex = {
   version: typeof REMOTE_INDEX_VERSION
   snapshotLimit: number
-  snapshots: WebdavSnapshot[]
+  snapshots: SyncSnapshot[]
   garbage: string[]
 }
 
@@ -43,7 +52,7 @@ export function assertSupportedRemoteIndexVersion(version: unknown) {
     )
 }
 
-export function parseRemoteIndex(text: string): RemoteIndex {
+export function parseRemoteIndex(text: string): SyncIndex {
   const value = JSON.parse(text)
   assertSupportedRemoteIndexVersion(value?.version)
   if (
@@ -74,7 +83,7 @@ export function parseRemoteIndex(text: string): RemoteIndex {
         (!Number.isFinite(item.modifiedAt) ||
           item.modifiedAt < 0 ||
           item.modifiedAt > 8.64e15)) ||
-      (item.name !== undefined && !validWebdavSnapshotName(item.name)) ||
+      (item.name !== undefined && !validSnapshotName(item.name)) ||
       (item.protected !== undefined && typeof item.protected !== "boolean") ||
       !/^[a-f0-9]{64}$/.test(item.hash)
     )
@@ -97,9 +106,7 @@ export function parseRemoteIndex(text: string): RemoteIndex {
     )
       invalidIndex()
   }
-  const active = new Set(
-    value.snapshots.map((item: WebdavSnapshot) => item.file)
-  )
+  const active = new Set(value.snapshots.map((item: SyncSnapshot) => item.file))
   if (
     !value.garbage.every(
       (file: unknown) =>
@@ -113,7 +120,7 @@ export function parseRemoteIndex(text: string): RemoteIndex {
     // of the index schema: drop any copy an older write persisted, or a
     // repaired snapshot would stay flagged damaged.
     snapshots: value.snapshots.map(
-      (item: WebdavSnapshot & { state?: unknown }) => {
+      (item: SyncSnapshot & { state?: unknown }) => {
         const { state, ...snapshot } = item
         void state
         return snapshot

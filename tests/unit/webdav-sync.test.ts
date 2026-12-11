@@ -10,27 +10,27 @@ import { importConfig, type Config } from "@/application/config-transfer"
 import { snapshot } from "../helpers/config-projection"
 import { createBackup, readBackup } from "@/application/backup"
 import { rehydrateData } from "@/application/hydrate"
-import { contentHash, defaultWebdavSnapshotName } from "@/lib/webdav-sync"
+import { contentHash, defaultSnapshotName } from "@/lib/sync/model"
 import { decodeBackup, encodeBackup } from "@/lib/backup-codec"
 import {
-  prepareWebdavSync,
-  executeWebdavSync,
-  parseRemoteIndex,
-  readWebdavHistory,
-  applyWebdavSnapshot,
-  deleteWebdavSnapshot,
-  renameWebdavSnapshot,
-  createWebdavSnapshot,
-  type WebdavSnapshot,
+  prepareSync,
+  executeSync,
+  readSyncHistory,
+  applySnapshot,
+  deleteSnapshot,
+  renameSnapshot,
+  createSnapshot,
   syncPlanSnapshots,
-} from "@/application/webdav-sync"
+  saveSyncProvider,
+} from "@/application/sync"
+import { parseRemoteIndex, type SyncSnapshot } from "@/lib/sync/history"
 import {
   parseWebdavSettings,
   readWebdavSettings,
   saveWebdavSettings,
   removeWebdavSettings,
   type SavedWebdav,
-} from "@/application/webdav-settings"
+} from "@/application/sync/backends/webdav/settings"
 
 const connection = {
   url: "https://dav.example.com/test/",
@@ -66,9 +66,9 @@ async function readIndex() {
   return parseRemoteIndex(await files.get("oh-my-tab-sync.json")!.blob.text())
 }
 async function sync(direction?: "upload" | "download" | "equal") {
-  const plan = await prepareWebdavSync()
+  const plan = await prepareSync()
   expect(plan.direction).not.toBe("choose")
-  return executeWebdavSync(
+  return executeSync(
     plan,
     direction ?? (plan.direction as "upload" | "download" | "equal")
   )
@@ -84,6 +84,7 @@ beforeEach(async () => {
   denyDelete = denyIndex = weakIndex = false
   await flushStorage().catch(() => {})
   await clearAllData()
+  await saveSyncProvider("webdav")
   await seed("INITIAL")
   vi.stubGlobal(
     "fetch",
@@ -233,13 +234,13 @@ describe("WebDAV snapshot sync", () => {
     })
     await saveWebdavSettings(connection, 5)
 
-    const plan = await prepareWebdavSync()
+    const plan = await prepareSync()
 
     expect(plan.direction).toBe("download")
     expect(plan.remote.backup?.config.home.newTabsDynamicEffect).toBe(false)
-    await executeWebdavSync(plan, "download")
+    await executeSync(plan, "download")
     expect((await currentBackup()).config.home.newTabsDynamicEffect).toBe(false)
-    const restored = await prepareWebdavSync()
+    const restored = await prepareSync()
     expect(restored.localBackup.config).toEqual(restored.remote.backup?.config)
     expect(restored.direction).toBe("equal")
   })
@@ -256,7 +257,7 @@ describe("WebDAV snapshot sync", () => {
     expect(JSON.stringify(backup)).not.toContain(connection.password)
     expect(JSON.stringify(backup)).not.toContain(connection.username)
     expect(JSON.stringify(backup)).not.toContain(saved.deviceId)
-    expect((await prepareWebdavSync()).direction).toBe("equal")
+    expect((await prepareSync()).direction).toBe("equal")
     await sync()
     expect((await readIndex()).snapshots).toHaveLength(1)
   })
@@ -300,13 +301,13 @@ describe("WebDAV snapshot sync", () => {
     await removeWebdavSettings()
     await seed("DEVICE B")
     await saveWebdavSettings(connection, 5)
-    const first = await prepareWebdavSync()
+    const first = await prepareSync()
     expect(first.direction).toBe("download")
     expect(first.remote.large).toBe(true)
     const remoteBefore = await readIndex()
     const filesBefore = [...files.keys()]
     const requestCount = vi.mocked(fetch).mock.calls.length
-    await executeWebdavSync(first, "download")
+    await executeSync(first, "download")
     expect(
       vi
         .mocked(fetch)
@@ -325,11 +326,11 @@ describe("WebDAV snapshot sync", () => {
     await sync()
     expect((await readIndex()).snapshots[0].deviceId).toBe(a.deviceId)
     await useDevice(bSynced, "INITIAL")
-    const next = await prepareWebdavSync()
+    const next = await prepareSync()
     expect(next.direction).toBe("download")
-    await executeWebdavSync(next, "download")
+    await executeSync(next, "download")
     expect((await currentBackup()).config.home.text).toBe("A UPDATE")
-    expect((await prepareWebdavSync()).direction).toBe("equal")
+    expect((await prepareSync()).direction).toBe("equal")
   })
   it("requires a choice when both sides change and rejects stale choices", async () => {
     await saveWebdavSettings(connection, 5)
@@ -341,12 +342,12 @@ describe("WebDAV snapshot sync", () => {
       { ...baseline, deviceId: crypto.randomUUID() },
       "LOCAL EDIT"
     )
-    const conflict = await prepareWebdavSync()
+    const conflict = await prepareSync()
     expect(conflict.direction).toBe("choose")
     expect(syncPlanSnapshots(conflict)).toEqual((await readIndex()).snapshots)
     const remoteBefore = await readIndex()
     await seed("NEW LOCAL EDIT")
-    await expect(executeWebdavSync(conflict, "download")).rejects.toThrow(
+    await expect(executeSync(conflict, "download")).rejects.toThrow(
       /本机数据已变化/
     )
     expect(await readIndex()).toEqual(remoteBefore)
@@ -361,27 +362,25 @@ describe("WebDAV snapshot sync", () => {
       { ...baseline, deviceId: crypto.randomUUID() },
       "LOCAL EDIT"
     )
-    const plan = await prepareWebdavSync()
+    const plan = await prepareSync()
     const snapshots = syncPlanSnapshots(plan)
     const selected = snapshots.at(-1)!
 
     expect(plan.direction).toBe("choose")
-    await executeWebdavSync(plan, "download", { snapshotId: selected.id })
+    await executeSync(plan, "download", { snapshotId: selected.id })
 
     expect((await currentBackup()).config.home.text).toBe("INITIAL")
     expect((await readIndex()).snapshots[0].id).toBe(selected.id)
-    expect((await prepareWebdavSync()).direction).toBe("equal")
+    expect((await prepareSync()).direction).toBe("equal")
   })
   it("rejects concurrent remote writes without dropping existing snapshots", async () => {
     await saveWebdavSettings(connection, 5)
     await sync()
     await seed("LOCAL EDIT")
-    const plan = await prepareWebdavSync()
+    const plan = await prepareSync()
     const before = await readIndex()
     denyIndex = true
-    await expect(executeWebdavSync(plan, "upload")).rejects.toThrow(
-      /云端数据已变化/
-    )
+    await expect(executeSync(plan, "upload")).rejects.toThrow(/云端数据已变化/)
     expect(await readIndex()).toEqual(before)
     expect(files.has(before.snapshots[0].file)).toBe(true)
     expect(
@@ -392,12 +391,10 @@ describe("WebDAV snapshot sync", () => {
     await saveWebdavSettings(connection, 5)
     await sync()
     await seed("LOCAL EDIT")
-    const plan = await prepareWebdavSync()
+    const plan = await prepareSync()
     const index = files.get("oh-my-tab-sync.json")!
     files.set("oh-my-tab-sync.json", { ...index, etag: '"another-writer"' })
-    await expect(executeWebdavSync(plan, "upload")).rejects.toThrow(
-      /云端数据已变化/
-    )
+    await expect(executeSync(plan, "upload")).rejects.toThrow(/云端数据已变化/)
     expect(
       [...files.keys()].filter((file) => file.endsWith(".zip"))
     ).toHaveLength(1)
@@ -423,7 +420,7 @@ describe("WebDAV snapshot sync", () => {
     })
     await useDevice({ ...previous, deviceId: crypto.randomUUID() }, "INITIAL")
     const before = await readIndex()
-    expect((await prepareWebdavSync()).direction).toBe("choose")
+    expect((await prepareSync()).direction).toBe("choose")
     expect(await readIndex()).toEqual(before)
     expect((await currentBackup()).config.home.text).toBe("INITIAL")
   })
@@ -432,21 +429,36 @@ describe("WebDAV snapshot sync", () => {
     await sync()
     await seed("NEW")
     weakIndex = true
-    const plan = await prepareWebdavSync()
+    const plan = await prepareSync()
     const count = files.size
-    await expect(executeWebdavSync(plan, "upload")).rejects.toThrow(/ETag/)
+    vi.mocked(fetch).mockClear()
+    await expect(executeSync(plan, "upload")).rejects.toThrow(/ETag/)
     expect(files.size).toBe(count)
+    expect(
+      vi
+        .mocked(fetch)
+        .mock.calls.every(([, options]) => options?.method === "GET")
+    ).toBe(true)
   }, 15000)
+  it("invalidates a prepared sync when the active provider is switched off", async () => {
+    const saved = await saveWebdavSettings(connection, 5)
+    const plan = await prepareSync()
+    await saveSyncProvider("local")
+    vi.mocked(fetch).mockClear()
+
+    await expect(executeSync(plan, "upload")).rejects.toThrow(/连接配置已变化/)
+    await expect(prepareSync()).rejects.toThrow()
+    expect(fetch).not.toHaveBeenCalled()
+    expect((await readWebdavSettings()).saved).toEqual(saved)
+  })
   it("deleting a connection cancels pending sync without touching remote snapshots or local data", async () => {
     await saveWebdavSettings(connection, 5)
     await sync()
     await seed("NEW")
-    const plan = await prepareWebdavSync()
+    const plan = await prepareSync()
     const remote = await readIndex()
     await removeWebdavSettings()
-    await expect(executeWebdavSync(plan, "upload")).rejects.toThrow(
-      /连接配置已变化/
-    )
+    await expect(executeSync(plan, "upload")).rejects.toThrow(/连接配置已变化/)
     expect(await readIndex()).toEqual(remote)
     expect((await currentBackup()).config.home.text).toBe("NEW")
     expect((await readEntries(["omt.webdav"]))["omt.webdav"]).toBeNull()
@@ -455,9 +467,9 @@ describe("WebDAV snapshot sync", () => {
     files.set("oh-my-tab.zip", { blob: await createBackup(), etag: '"legacy"' })
     await seed("LOCAL")
     await saveWebdavSettings(connection, 5)
-    const plan = await prepareWebdavSync()
+    const plan = await prepareSync()
     expect(plan.direction).toBe("download")
-    await executeWebdavSync(plan, "download")
+    await executeSync(plan, "download")
     expect((await currentBackup()).config.home.text).toBe("INITIAL")
   })
   it("rejects history paths outside the snapshot namespace", () => {
@@ -489,26 +501,26 @@ describe("WebDAV snapshot history", () => {
     await sync()
     await seed("LATEST")
     await sync()
-    const history = await readWebdavHistory()
+    const history = await readSyncHistory()
     const latest = history.snapshots[0]
     const older = history.snapshots[1]
     const remoteBefore = structuredClone(await readIndex())
-    const result = await applyWebdavSnapshot(history, older.id)
+    const result = await applySnapshot(history, older.id)
     expect((await currentBackup()).config.home.text).toBe("INITIAL")
     expect(await readIndex()).toEqual(remoteBefore)
-    expect(result.saved.baseline).toEqual({
+    expect(result.session.baseline).toEqual({
       localHash: latest.hash,
       remoteId: latest.id,
     })
-    expect((await readWebdavSettings()).saved).toEqual(result.saved)
-    expect((await prepareWebdavSync()).direction).toBe("upload")
+    expect((await readWebdavSettings()).saved).toMatchObject(result.session)
+    expect((await prepareSync()).direction).toBe("upload")
   })
   it("creates distinct manual snapshots even when their contents match", async () => {
     await saveWebdavSettings(connection, 5)
     await sync()
     const original = (await readIndex()).snapshots[0]
-    await createWebdavSnapshot()
-    await createWebdavSnapshot()
+    await createSnapshot()
+    await createSnapshot()
     const index = await readIndex()
     expect(index.version).toBe(4)
     expect(index.snapshots).toHaveLength(3)
@@ -522,23 +534,23 @@ describe("WebDAV snapshot history", () => {
       true,
       undefined,
     ])
-    expect((await readWebdavHistory()).snapshots).toEqual(index.snapshots)
+    expect((await readSyncHistory()).snapshots).toEqual(index.snapshots)
     const before = structuredClone(index)
-    expect((await prepareWebdavSync()).direction).toBe("equal")
+    expect((await prepareSync()).direction).toBe("equal")
     await sync()
     expect(await readIndex()).toEqual(before)
   })
   it("deletes only the selected manual snapshot when contents match", async () => {
     await saveWebdavSettings(connection, 5)
     await sync()
-    await createWebdavSnapshot()
-    const history = await readWebdavHistory()
+    await createSnapshot()
+    const history = await readSyncHistory()
     const manual = history.snapshots[0]
     const original = history.snapshots[1]
-    await deleteWebdavSnapshot(history, manual.id)
+    await deleteSnapshot(history, manual.id)
     expect(files.has(manual.file)).toBe(false)
     expect(files.has(original.file)).toBe(true)
-    expect((await readWebdavHistory()).snapshots).toEqual([original])
+    expect((await readSyncHistory()).snapshots).toEqual([original])
   })
   it("does not upload, reorder or refresh timestamps for content already in history", async () => {
     await saveWebdavSettings(connection, 5)
@@ -569,7 +581,7 @@ describe("WebDAV snapshot history", () => {
     await seed("NEXT")
     await sync()
     const count = vi.mocked(fetch).mock.calls.length
-    const history = await readWebdavHistory()
+    const history = await readSyncHistory()
     expect(history.snapshots.map((item) => item.id)).toEqual(
       (await readIndex()).snapshots.map((item) => item.id)
     )
@@ -600,7 +612,7 @@ describe("WebDAV snapshot history", () => {
       blob: new Blob([JSON.stringify(index)]),
       etag: '"duplicates"',
     })
-    expect((await readWebdavHistory()).snapshots).toEqual([duplicate])
+    expect((await readSyncHistory()).snapshots).toEqual([duplicate])
     await sync()
     expect((await readIndex()).snapshots).toEqual([duplicate])
     expect(files.has(original.file)).toBe(false)
@@ -612,9 +624,9 @@ describe("WebDAV snapshot history", () => {
     await seed("LATEST")
     await sync()
     const saved = (await readWebdavSettings()).saved
-    const history = await readWebdavHistory()
+    const history = await readSyncHistory()
     const older = history.snapshots[1]
-    const result = await deleteWebdavSnapshot(history, older.id)
+    const result = await deleteSnapshot(history, older.id)
     expect(result.cleanupComplete).toBe(true)
     expect(result.history.snapshots).toEqual([history.snapshots[0]])
     expect(files.has(older.file)).toBe(false)
@@ -626,8 +638,8 @@ describe("WebDAV snapshot history", () => {
     await sync()
     await seed("LATEST")
     await sync()
-    const history = await readWebdavHistory()
-    const result = await deleteWebdavSnapshot(history, history.snapshots[0].id)
+    const history = await readSyncHistory()
+    const result = await deleteSnapshot(history, history.snapshots[0].id)
     expect(result.history.snapshots).toEqual([history.snapshots[1]])
     expect(files.has(history.snapshots[0].file)).toBe(false)
     expect((await currentBackup()).config.home.text).toBe("LATEST")
@@ -637,22 +649,22 @@ describe("WebDAV snapshot history", () => {
     await saveWebdavSettings(connection, 5)
     await sync()
     files.set("oh-my-tab.zip", { blob: legacy, etag: '"legacy"' })
-    const history = await readWebdavHistory()
-    const result = await deleteWebdavSnapshot(history, history.snapshots[0].id)
+    const history = await readSyncHistory()
+    const result = await deleteSnapshot(history, history.snapshots[0].id)
     expect(result.history.snapshots).toEqual([])
     expect((await readIndex()).snapshots).toEqual([])
-    expect((await prepareWebdavSync()).direction).toBe("upload")
+    expect((await prepareSync()).direction).toBe("upload")
     await sync()
     expect((await readIndex()).snapshots).toHaveLength(1)
   })
   it("rejects stale deletion requests before deleting any file", async () => {
     await saveWebdavSettings(connection, 5)
     await sync()
-    const history = await readWebdavHistory()
+    const history = await readSyncHistory()
     const file = files.get("oh-my-tab-sync.json")!
     files.set("oh-my-tab-sync.json", { ...file, etag: '"concurrent"' })
     await expect(
-      deleteWebdavSnapshot(history, history.snapshots[0].id)
+      deleteSnapshot(history, history.snapshots[0].id)
     ).rejects.toThrow(/云端数据已变化/)
     expect(files.has(history.snapshots[0].file)).toBe(true)
     expect((await readIndex()).snapshots).toEqual(history.snapshots)
@@ -660,10 +672,10 @@ describe("WebDAV snapshot history", () => {
   it("does not delete snapshot files when the conditional index update fails", async () => {
     await saveWebdavSettings(connection, 5)
     await sync()
-    const history = await readWebdavHistory()
+    const history = await readSyncHistory()
     denyIndex = true
     await expect(
-      deleteWebdavSnapshot(history, history.snapshots[0].id)
+      deleteSnapshot(history, history.snapshots[0].id)
     ).rejects.toThrow(/云端数据已变化/)
     expect(files.has(history.snapshots[0].file)).toBe(true)
     expect((await readIndex()).snapshots).toEqual(history.snapshots)
@@ -673,10 +685,10 @@ describe("WebDAV snapshot history", () => {
     await sync()
     await seed("LATEST")
     await sync()
-    const history = await readWebdavHistory()
+    const history = await readSyncHistory()
     const older = history.snapshots[1]
     denyDelete = true
-    const result = await deleteWebdavSnapshot(history, older.id)
+    const result = await deleteSnapshot(history, older.id)
     expect(result.cleanupComplete).toBe(false)
     expect(result.history.snapshots).toHaveLength(1)
     expect(result.history.index?.garbage).toContain(older.file)
@@ -689,22 +701,21 @@ describe("WebDAV snapshot history", () => {
   it("lists and conditionally deletes legacy backups", async () => {
     files.set("oh-my-tab.zip", { blob: await createBackup(), etag: '"legacy"' })
     await saveWebdavSettings(connection, 5)
-    const history = await readWebdavHistory()
+    const history = await readSyncHistory()
     expect(history.snapshots[0].file).toMatch(/^oh-my-tab-snapshot-/)
     expect(history.index?.version).toBe(4)
     expect(
-      (await deleteWebdavSnapshot(history, history.snapshots[0].id)).history
-        .snapshots
+      (await deleteSnapshot(history, history.snapshots[0].id)).history.snapshots
     ).toEqual([])
     expect(files.has("oh-my-tab.zip")).toBe(false)
   })
   it("does not delete anything after the connection is removed", async () => {
     await saveWebdavSettings(connection, 5)
     await sync()
-    const history = await readWebdavHistory()
+    const history = await readSyncHistory()
     await removeWebdavSettings()
     await expect(
-      deleteWebdavSnapshot(history, history.snapshots[0].id)
+      deleteSnapshot(history, history.snapshots[0].id)
     ).rejects.toThrow(/连接/)
     expect(files.has(history.snapshots[0].file)).toBe(true)
   })
@@ -721,20 +732,20 @@ describe("WebDAV snapshot history", () => {
       blob: new Blob([JSON.stringify(index)]),
       etag: '"duplicates"',
     })
-    const history = await readWebdavHistory()
+    const history = await readSyncHistory()
     expect(history.snapshots).toHaveLength(1)
-    await deleteWebdavSnapshot(history, original.id)
+    await deleteSnapshot(history, original.id)
     expect(files.has(original.file)).toBe(false)
     expect(files.has(duplicate.file)).toBe(false)
-    expect((await readWebdavHistory()).snapshots).toEqual([])
+    expect((await readSyncHistory()).snapshots).toEqual([])
   })
   it("refuses deletion with a weak index ETag", async () => {
     await saveWebdavSettings(connection, 5)
     await sync()
     weakIndex = true
-    const history = await readWebdavHistory()
+    const history = await readSyncHistory()
     await expect(
-      deleteWebdavSnapshot(history, history.snapshots[0].id)
+      deleteSnapshot(history, history.snapshots[0].id)
     ).rejects.toThrow(/ETag/)
     expect(files.has(history.snapshots[0].file)).toBe(true)
   })
@@ -746,8 +757,8 @@ describe("WebDAV snapshot history", () => {
       lastModified: modified,
     })
     await saveWebdavSettings(connection, 5)
-    const history = await readWebdavHistory()
-    const snapshots = syncPlanSnapshots(await prepareWebdavSync())
+    const history = await readSyncHistory()
+    const snapshots = syncPlanSnapshots(await prepareSync())
     expect(history.snapshots[0]).toMatchObject({
       file: expect.stringMatching(/^oh-my-tab-snapshot-/),
       uploadedAt: null,
@@ -761,7 +772,7 @@ describe("WebDAV snapshot history", () => {
       etag: '"standalone"',
     })
     await saveWebdavSettings(connection, 5)
-    expect((await readWebdavHistory()).snapshots[0]).toMatchObject({
+    expect((await readSyncHistory()).snapshots[0]).toMatchObject({
       file: expect.stringMatching(/^oh-my-tab-snapshot-/),
       uploadedAt: null,
       modifiedAt: null,
@@ -774,21 +785,17 @@ describe("snapshot names and retention", () => {
     await saveWebdavSettings(connection, 5)
     await sync()
     const snapshot = (await readIndex()).snapshots[0]
-    expect(snapshot.name).toBe(defaultWebdavSnapshotName(snapshot.uploadedAt!))
+    expect(snapshot.name).toBe(defaultSnapshotName(snapshot.uploadedAt!))
     expect(snapshot.protected).toBeUndefined()
   })
   it("renames metadata without changing contents, order or upload time", async () => {
     await saveWebdavSettings(connection, 5)
     await sync()
-    const history = await readWebdavHistory()
+    const history = await readSyncHistory()
     const original = history.snapshots[0]
     const file = files.get(original.file)
     const saved = (await readWebdavSettings()).saved
-    const result = await renameWebdavSnapshot(
-      history,
-      original.id,
-      "  发布前备份  "
-    )
+    const result = await renameSnapshot(history, original.id, "  发布前备份  ")
     expect(result.changed).toBe(true)
     expect(result.history.index?.version).toBe(4)
     expect(result.history.snapshots[0]).toEqual({
@@ -797,16 +804,16 @@ describe("snapshot names and retention", () => {
       protected: true,
     })
     expect(files.get(original.file)).toBe(file)
-    expect((await readWebdavHistory()).snapshots[0].name).toBe("发布前备份")
+    expect((await readSyncHistory()).snapshots[0].name).toBe("发布前备份")
     expect((await readWebdavSettings()).saved).toEqual(saved)
-    expect((await prepareWebdavSync()).direction).toBe("equal")
+    expect((await prepareSync()).direction).toBe("equal")
   })
   it("does not protect or write a snapshot when its name is unchanged", async () => {
     await saveWebdavSettings(connection, 5)
     await sync()
-    const history = await readWebdavHistory()
+    const history = await readSyncHistory()
     const file = files.get("oh-my-tab-sync.json")
-    const result = await renameWebdavSnapshot(
+    const result = await renameSnapshot(
       history,
       history.snapshots[0].id,
       history.snapshots[0].name!
@@ -818,9 +825,9 @@ describe("snapshot names and retention", () => {
   it("keeps renamed snapshots in addition to the automatic retention count", async () => {
     await saveWebdavSettings(connection, 2)
     await sync()
-    const history = await readWebdavHistory()
+    const history = await readSyncHistory()
     const original = history.snapshots[0]
-    await renameWebdavSnapshot(history, original.id, "Keep this")
+    await renameSnapshot(history, original.id, "Keep this")
     for (let i = 0; i < 4; i++) {
       await seed(`VERSION ${i}`)
       await sync()
@@ -844,10 +851,10 @@ describe("snapshot names and retention", () => {
   it("keeps protection if a custom name is later changed back to its timestamp", async () => {
     await saveWebdavSettings(connection, 1)
     await sync()
-    const history = await readWebdavHistory()
+    const history = await readSyncHistory()
     const original = history.snapshots[0]
-    const renamed = await renameWebdavSnapshot(history, original.id, "Keep")
-    const reverted = await renameWebdavSnapshot(
+    const renamed = await renameSnapshot(history, original.id, "Keep")
+    const reverted = await renameSnapshot(
       renamed.history,
       original.id,
       original.name!
@@ -860,9 +867,9 @@ describe("snapshot names and retention", () => {
   it("deduplicates toward the protected copy without losing its name", async () => {
     await saveWebdavSettings(connection, 5)
     await sync()
-    const history = await readWebdavHistory()
+    const history = await readSyncHistory()
     const original = history.snapshots[0]
-    await renameWebdavSnapshot(history, original.id, "Keep")
+    await renameSnapshot(history, original.id, "Keep")
     const index = await readIndex()
     const id = crypto.randomUUID()
     const duplicate = { ...original, id, file: `oh-my-tab-snapshot-${id}.zip` }
@@ -885,26 +892,24 @@ describe("snapshot names and retention", () => {
   it("allows manual deletion of renamed snapshots", async () => {
     await saveWebdavSettings(connection, 5)
     await sync()
-    const history = await readWebdavHistory()
+    const history = await readSyncHistory()
     const original = history.snapshots[0]
-    const renamed = await renameWebdavSnapshot(history, original.id, "Keep")
-    await deleteWebdavSnapshot(renamed.history, original.id)
+    const renamed = await renameSnapshot(history, original.id, "Keep")
+    await deleteSnapshot(renamed.history, original.id)
     expect(files.has(original.file)).toBe(false)
-    expect((await readWebdavHistory()).snapshots).toEqual([])
+    expect((await readSyncHistory()).snapshots).toEqual([])
   })
   it("rejects invalid names and stale changes without modifying the index", async () => {
     await saveWebdavSettings(connection, 5)
     await sync()
-    const history = await readWebdavHistory()
+    const history = await readSyncHistory()
     const id = history.snapshots[0].id
     const file = files.get("oh-my-tab-sync.json")!
     for (const name of ["", " ", "x".repeat(81), "line\nbreak"])
-      await expect(renameWebdavSnapshot(history, id, name)).rejects.toThrow(
-        /名称/
-      )
+      await expect(renameSnapshot(history, id, name)).rejects.toThrow(/名称/)
     expect(files.get("oh-my-tab-sync.json")).toBe(file)
     files.set("oh-my-tab-sync.json", { ...file, etag: '"changed"' })
-    await expect(renameWebdavSnapshot(history, id, "Keep")).rejects.toThrow(
+    await expect(renameSnapshot(history, id, "Keep")).rejects.toThrow(
       /云端数据已变化/
     )
     expect((await readIndex()).snapshots[0].protected).toBeUndefined()
@@ -912,10 +917,10 @@ describe("snapshot names and retention", () => {
   it("does not change a name if the conditional write is rejected", async () => {
     await saveWebdavSettings(connection, 5)
     await sync()
-    const history = await readWebdavHistory()
+    const history = await readSyncHistory()
     denyIndex = true
     await expect(
-      renameWebdavSnapshot(history, history.snapshots[0].id, "Keep")
+      renameSnapshot(history, history.snapshots[0].id, "Keep")
     ).rejects.toThrow(/云端数据已变化/)
     expect((await readIndex()).snapshots).toEqual(history.snapshots)
   })
@@ -927,8 +932,8 @@ describe("snapshot names and retention", () => {
       lastModified: "Tue, 29 Sep 2026 12:00:00 GMT",
     })
     await saveWebdavSettings(connection, 1)
-    const history = await readWebdavHistory()
-    const renamed = await renameWebdavSnapshot(
+    const history = await readSyncHistory()
+    const renamed = await renameSnapshot(
       history,
       history.snapshots[0].id,
       "Keep original"
@@ -951,7 +956,7 @@ describe("snapshot names and retention", () => {
   })
   it("preserves more than 100 renamed snapshots when a new automatic snapshot is uploaded", async () => {
     await saveWebdavSettings(connection, 1)
-    const snapshots: WebdavSnapshot[] = []
+    const snapshots: SyncSnapshot[] = []
     for (let i = 0; i < 101; i++) {
       await seed(`ARCHIVE ${i}`)
       const blob = await createBackup()
@@ -985,7 +990,7 @@ describe("snapshot names and retention", () => {
     await sync()
     await seed("NEXT")
     await sync()
-    const result = (await readWebdavHistory()).snapshots
+    const result = (await readSyncHistory()).snapshots
     expect(result).toHaveLength(102)
     expect(result.filter((snapshot) => snapshot.protected)).toHaveLength(101)
     expect(result.every((snapshot) => files.has(snapshot.file))).toBe(true)
@@ -1025,7 +1030,7 @@ describe("committed WebDAV migrations", () => {
   }
   it("rewrites old snapshot contents and index before returning, then performs reads only", async () => {
     const old = await oldRemote()
-    const history = await readWebdavHistory()
+    const history = await readSyncHistory()
     expect(history.index?.version).toBe(4)
     const migrated = history.snapshots[0]
     expect(migrated).toMatchObject({
@@ -1042,7 +1047,7 @@ describe("committed WebDAV migrations", () => {
     expect(await contentHash(decoded.config, decoded.image)).toBe(migrated.hash)
     expect(files.has(old.file)).toBe(false)
     vi.mocked(fetch).mockClear()
-    const again = await readWebdavHistory()
+    const again = await readSyncHistory()
     expect({
       index: again.index,
       indexCorrupt: again.indexCorrupt,
@@ -1065,18 +1070,18 @@ describe("committed WebDAV migrations", () => {
   it("preserves the old index and files when conditional commit fails, and retries", async () => {
     const old = await oldRemote()
     denyIndex = true
-    await expect(readWebdavHistory()).rejects.toThrow(/云端数据已变化/)
+    await expect(readSyncHistory()).rejects.toThrow(/云端数据已变化/)
     expect(
       JSON.parse(await files.get("oh-my-tab-sync.json")!.blob.text())
     ).toEqual(old.index)
     expect(files.has(old.file)).toBe(true)
     denyIndex = false
-    expect((await readWebdavHistory()).index?.version).toBe(4)
+    expect((await readSyncHistory()).index?.version).toBe(4)
   })
   it("flags a checksum-mismatched legacy index as corrupt without rewriting anything", async () => {
     const old = await oldRemote("0".repeat(64))
     const before = [...files.keys()]
-    const history = await readWebdavHistory()
+    const history = await readSyncHistory()
     expect(history.indexCorrupt).toBe(true)
     expect(history.snapshots).toEqual([])
     expect([...files.keys()]).toEqual(before)
@@ -1088,7 +1093,7 @@ describe("committed WebDAV migrations", () => {
     await oldRemote()
     weakIndex = true
     vi.mocked(fetch).mockClear()
-    await expect(readWebdavHistory()).rejects.toThrow(/ETag/)
+    await expect(readSyncHistory()).rejects.toThrow(/ETag/)
     expect(
       vi
         .mocked(fetch)
@@ -1099,8 +1104,8 @@ describe("committed WebDAV migrations", () => {
     files.set("oh-my-tab.zip", { blob: await createBackup(), etag: '"legacy"' })
     await saveWebdavSettings(connection, 5)
     const [first, second] = await Promise.all([
-      readWebdavHistory(),
-      readWebdavHistory(),
+      readSyncHistory(),
+      readSyncHistory(),
     ])
     expect(first.snapshots).toEqual(second.snapshots)
     expect(
@@ -1108,7 +1113,7 @@ describe("committed WebDAV migrations", () => {
     ).toHaveLength(1)
     expect(files.has("oh-my-tab.zip")).toBe(false)
     vi.mocked(fetch).mockClear()
-    await readWebdavHistory()
+    await readSyncHistory()
     expect(
       vi
         .mocked(fetch)
@@ -1118,7 +1123,7 @@ describe("committed WebDAV migrations", () => {
   it("keeps pending obsolete files in the current index if cleanup fails", async () => {
     const old = await oldRemote()
     denyDelete = true
-    const history = await readWebdavHistory()
+    const history = await readSyncHistory()
     expect(history.index?.version).toBe(4)
     expect(history.index?.garbage).toContain(old.file)
     expect(files.has(old.file)).toBe(true)

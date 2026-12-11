@@ -9,12 +9,12 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import type { DataSettingsState } from "./use-data-settings"
+import type { WebdavSettingsState } from "./use-webdav-settings"
 
 export default function WebdavRemoveDialog({
   state,
 }: {
-  state: DataSettingsState
+  state: WebdavSettingsState
 }) {
   const { t } = useTranslation()
   const { busy, saved, removeOpen, setRemoveOpen, run, remove } = state

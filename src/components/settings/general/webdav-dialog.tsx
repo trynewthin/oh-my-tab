@@ -3,9 +3,13 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import SettingItem from "../shared/setting-item"
-import type { DataSettingsState } from "./use-data-settings"
+import type { WebdavSettingsState } from "./use-webdav-settings"
 
-export default function WebdavDialog({ state }: { state: DataSettingsState }) {
+export default function WebdavDialog({
+  state,
+}: {
+  state: WebdavSettingsState
+}) {
   const { t } = useTranslation()
   const {
     busy,

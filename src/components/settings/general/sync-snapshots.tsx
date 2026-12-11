@@ -15,28 +15,24 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import {
-  readWebdavHistory,
-  applyWebdavSnapshot,
-  deleteWebdavSnapshot,
-  renameWebdavSnapshot,
-  resetWebdavIndex,
-  type WebdavHistory,
-  type WebdavSnapshot,
-} from "@/application/webdav-sync"
-import { webdavSnapshotName } from "@/lib/webdav-sync"
+  readSyncHistory,
+  applySnapshot as applySyncSnapshot,
+  deleteSnapshot,
+  renameSnapshot as renameSyncSnapshot,
+  resetSyncIndex,
+  type SyncHistory,
+} from "@/application/sync"
+import type { SyncSnapshot } from "@/lib/sync/history"
+import { snapshotName } from "@/lib/sync/model"
 import { toast } from "@/stores/toast-store"
 import SettingItem from "../shared/setting-item"
-import WebdavSnapshotList from "./webdav-snapshot-list"
+import SyncSnapshotList from "./sync-snapshot-list"
 import type { DataSettingsState } from "./use-data-settings"
 
-export default function WebdavSnapshots({
-  state,
-}: {
-  state: DataSettingsState
-}) {
+export default function SyncSnapshots({ state }: { state: DataSettingsState }) {
   const { t } = useTranslation()
   const {
-    saved,
+    syncIdentity,
     busy,
     ready,
     pending,
@@ -46,25 +42,25 @@ export default function WebdavSnapshots({
     createSnapshot,
   } = state
   const [open, setOpen] = useState(false)
-  const [history, setHistory] = useState<WebdavHistory | null>(null)
-  const [applying, setApplying] = useState<WebdavSnapshot | null>(null)
-  const [target, setTarget] = useState<WebdavSnapshot | null>(null)
-  const [editing, setEditing] = useState<WebdavSnapshot | null>(null)
+  const [history, setHistory] = useState<SyncHistory | null>(null)
+  const [applying, setApplying] = useState<SyncSnapshot | null>(null)
+  const [target, setTarget] = useState<SyncSnapshot | null>(null)
+  const [editing, setEditing] = useState<SyncSnapshot | null>(null)
   const [name, setName] = useState("")
   const disabled =
-    busy || !ready || !saved || !!pending || !!syncPlan || removeOpen
+    busy || !ready || !syncIdentity || !!pending || !!syncPlan || removeOpen
   async function refresh() {
-    setHistory(await readWebdavHistory())
+    setHistory(await readSyncHistory())
   }
   async function resetIndex() {
-    await resetWebdavIndex()
+    await resetSyncIndex()
     toast(t("settings.webdav.indexReset"), "success")
     await refresh()
   }
   async function removeSnapshot() {
     if (!history || !target) return
     try {
-      const result = await deleteWebdavSnapshot(history, target.id)
+      const result = await deleteSnapshot(history, target.id)
       setHistory(result.history)
       setTarget(null)
       toast(
@@ -85,7 +81,7 @@ export default function WebdavSnapshots({
   async function applySnapshot() {
     if (!history || !applying) return
     try {
-      await applyWebdavSnapshot(history, applying.id)
+      await applySyncSnapshot(history, applying.id)
       setApplying(null)
       window.location.reload()
     } catch (error) {
@@ -98,7 +94,7 @@ export default function WebdavSnapshots({
   async function renameSnapshot() {
     if (!history || !editing) return
     try {
-      const result = await renameWebdavSnapshot(history, editing.id, name)
+      const result = await renameSyncSnapshot(history, editing.id, name)
       setHistory(result.history)
       setEditing(null)
       if (result.changed)
@@ -183,14 +179,14 @@ export default function WebdavSnapshots({
             </div>
           )}
           {history ? (
-            <WebdavSnapshotList
+            <SyncSnapshotList
               snapshots={history.snapshots}
               busy={busy}
               onApply={setApplying}
               onDelete={setTarget}
               onRename={(snapshot) => {
                 setEditing(snapshot)
-                setName(webdavSnapshotName(snapshot))
+                setName(snapshotName(snapshot))
               }}
             />
           ) : busy ? (
@@ -217,11 +213,11 @@ export default function WebdavSnapshots({
           <DialogTitle>{t("settings.webdav.renameSnapshotTitle")}</DialogTitle>
           <SettingItem
             label={t("settings.webdav.snapshotName")}
-            htmlFor="webdav-snapshot-name"
+            htmlFor="sync-snapshot-name"
             description={t("settings.webdav.snapshotNameHint")}
           >
             <Input
-              id="webdav-snapshot-name"
+              id="sync-snapshot-name"
               maxLength={80}
               value={name}
               disabled={busy}
@@ -241,7 +237,7 @@ export default function WebdavSnapshots({
                 busy ||
                 !name.trim() ||
                 !editing ||
-                name.trim() === webdavSnapshotName(editing)
+                name.trim() === snapshotName(editing)
               }
               onClick={() => void run(renameSnapshot)}
             >
@@ -263,7 +259,7 @@ export default function WebdavSnapshots({
             </AlertDialogTitle>
             <AlertDialogDescription>
               {t("settings.webdav.applySnapshotDescription", {
-                snapshot: applying ? webdavSnapshotName(applying) : "",
+                snapshot: applying ? snapshotName(applying) : "",
               })}
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -293,7 +289,7 @@ export default function WebdavSnapshots({
             </AlertDialogTitle>
             <AlertDialogDescription>
               {t("settings.webdav.deleteSnapshotDescription", {
-                snapshot: target ? webdavSnapshotName(target) : "",
+                snapshot: target ? snapshotName(target) : "",
               })}
               {target && target.id === history?.snapshots[0]?.id && (
                 <span className="mt-2 block">

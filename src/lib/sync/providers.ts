@@ -1,17 +1,10 @@
-// Sync provider registry. Adding a provider = implement SyncBackend plus a
-// ProviderDef entry here (plus its connection UI); the sync engine itself is
-// backend-agnostic.
-export type SyncProviderDef = {
-  id: string
-  remote: boolean
-}
-
-export const SYNC_PROVIDERS: readonly SyncProviderDef[] = [
+export const SYNC_PROVIDERS = [
   { id: "local", remote: false },
-  { id: "webdav", remote: true },
+  { id: "webdav", remote: true, label: "WebDAV" },
 ] as const
 
-export type SyncProviderId = "local" | "webdav"
+export type SyncProviderId = (typeof SYNC_PROVIDERS)[number]["id"]
+export type RemoteProviderId = Exclude<SyncProviderId, "local">
 
 export function isSyncProviderId(value: unknown): value is SyncProviderId {
   return SYNC_PROVIDERS.some((provider) => provider.id === value)

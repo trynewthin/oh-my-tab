@@ -6,11 +6,11 @@ import {
 } from "@phosphor-icons/react"
 import { cn } from "@/lib/utils"
 import { useTranslation } from "react-i18next"
-import { webdavSnapshotName } from "@/lib/webdav-sync"
+import { snapshotName } from "@/lib/sync/model"
 import { Button } from "@/components/ui/button"
-import type { MarkedSnapshot } from "@/application/webdav-sync"
+import type { MarkedSnapshot } from "@/application/sync"
 
-export default function WebdavSnapshotList({
+export default function SyncSnapshotList({
   snapshots,
   busy = false,
   onApply,
@@ -45,9 +45,7 @@ export default function WebdavSnapshotList({
         const content = (
           <>
             <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 text-sm font-medium">
-              <span className="break-words">
-                {webdavSnapshotName(snapshot)}
-              </span>
+              <span className="break-words">{snapshotName(snapshot)}</span>
               {snapshot.protected && (
                 <span className="rounded-[calc(var(--ui-radius-control)/2)] border border-border px-1.5 text-xs font-normal text-muted-foreground">
                   {t("settings.webdav.protectedSnapshot")}

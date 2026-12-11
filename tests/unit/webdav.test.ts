@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from "vitest"
-import * as webdav from "@/application/webdav"
+import * as webdav from "@/application/sync/backends/webdav/client"
 
 const connection = {
   url: "https://dav.example.com/backup",

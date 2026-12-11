@@ -2,11 +2,9 @@ import EraseData from "./erase-data"
 import LocalBackup from "./local-backup"
 import PendingConfirmation from "./pending-confirmation"
 import SyncProviderSelect from "./sync-provider"
-import WebdavDialog from "./webdav-dialog"
-import WebdavRow from "./webdav-row"
-import WebdavSnapshots from "./webdav-snapshots"
-import WebdavSyncDialog from "./webdav-sync-dialog"
-import WebdavRemoveDialog from "./webdav-remove-dialog"
+import SyncSnapshots from "./sync-snapshots"
+import SyncConnectionSettings from "./sync-connection-settings"
+import SyncDialog from "./sync-dialog"
 import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
 import SettingItem from "../shared/setting-item"
@@ -61,19 +59,17 @@ export default function DataSettings() {
           pending={pending}
           onSelect={selectProvider}
         />
-        {syncProvider === "webdav" && (
+        {syncProvider !== "local" && (
           <>
-            <WebdavRow state={state} />
-            <WebdavSnapshots
-              key={`${state.saved?.url ?? ""}:${state.saved?.username ?? ""}:${state.saved?.deviceId ?? ""}`}
+            <SyncConnectionSettings state={state} provider={syncProvider} />
+            <SyncSnapshots
+              key={JSON.stringify([syncProvider, state.syncIdentity])}
               state={state}
             />
           </>
         )}
       </section>
-      <WebdavDialog state={state} />
-      <WebdavSyncDialog state={state} />
-      <WebdavRemoveDialog state={state} />
+      <SyncDialog state={state} />
       {confirmation}
       {import.meta.env.DEV && (
         <SettingItem

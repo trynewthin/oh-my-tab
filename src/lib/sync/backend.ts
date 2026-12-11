@@ -1,3 +1,5 @@
+import type { SyncIndex } from "./history"
+
 export type RemoteFile = {
   blob: Blob
   etag: string | null
@@ -15,13 +17,28 @@ export type BackendCapabilities = {
   maxFileBytes: number
 }
 
+export type IndexMigration = {
+  snapshotLimit: number
+  convert(blob: Blob): Promise<{ blob: Blob; sourceHash: string; hash: string }>
+  putIndex(
+    index: SyncIndex,
+    etag: string | null,
+    exists: boolean
+  ): Promise<void>
+  cleanup(index: SyncIndex): Promise<boolean>
+}
+
 export interface SyncBackend {
   readonly id: string
   readonly capabilities: BackendCapabilities
+  // Optional compatibility reader for providers with an older on-disk format.
+  migrateIndex?(migration: IndexMigration): Promise<RemoteFile | null>
+  // Adapters can reject provider-specific validators before files are staged.
+  validateWriteValidator?(validator: string | null): void
   get(path: string, maxBytes?: number): Promise<RemoteFile | null>
-  // Condition semantics follow HTTP: ifMatch requires the resource to exist
-  // with that etag, ifNoneMatch requires it to not exist. Returns the new
-  // etag when the backend reports one. Throws SyncConflictError when the
+  // ifMatch requires the resource to exist with that validator, and
+  // ifNoneMatch requires it to be absent. Returns the new validator when
+  // available. Throws SyncConflictError when the
   // precondition fails.
   put(
     path: string,
@@ -39,4 +56,8 @@ export class SyncConflictError extends Error {
     super(message)
     this.name = "SyncConflictError"
   }
+}
+
+export function syncLockKey(backendId: string) {
+  return `omt-sync:${backendId}`
 }

@@ -1,5 +1,5 @@
 import { i18n } from "@/i18n"
-import { DEFAULT_SNAPSHOT_LIMIT, validSnapshotLimit } from "@/lib/webdav-sync"
+import { DEFAULT_SNAPSHOT_LIMIT, validSnapshotLimit } from "@/lib/sync/model"
 import { readEntries, writeEntries } from "@/lib/storage"
 import { record } from "./v2"
 

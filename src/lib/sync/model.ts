@@ -3,7 +3,7 @@ import { canonicalJson as stableJson, sha256Hex } from "@/lib/data/codec"
 export { canonicalJson as stableJson } from "@/lib/data/codec"
 
 export const DEFAULT_SNAPSHOT_LIMIT = 5
-export function webdavSnapshotTime(snapshot: {
+export function snapshotTime(snapshot: {
   uploadedAt: number | null
   modifiedAt?: number | null
 }): number | null {
@@ -11,7 +11,7 @@ export function webdavSnapshotTime(snapshot: {
     ? snapshot.uploadedAt
     : (snapshot.modifiedAt ?? null)
 }
-export function validWebdavSnapshotName(value: unknown): value is string {
+export function validSnapshotName(value: unknown): value is string {
   return (
     typeof value === "string" &&
     value.trim().length > 0 &&
@@ -22,22 +22,20 @@ export function validWebdavSnapshotName(value: unknown): value is string {
     })
   )
 }
-export function defaultWebdavSnapshotName(timestamp: number): string {
+export function defaultSnapshotName(timestamp: number): string {
   const date = new Date(timestamp)
   const pad = (value: number) => String(value).padStart(2, "0")
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
 }
-export function webdavSnapshotName(snapshot: {
+export function snapshotName(snapshot: {
   name?: string
   file: string
   uploadedAt: number | null
   modifiedAt?: number | null
 }): string {
   if (snapshot.name) return snapshot.name
-  const timestamp = webdavSnapshotTime(snapshot)
-  return timestamp === null
-    ? snapshot.file
-    : defaultWebdavSnapshotName(timestamp)
+  const timestamp = snapshotTime(snapshot)
+  return timestamp === null ? snapshot.file : defaultSnapshotName(timestamp)
 }
 export function validSnapshotLimit(value: unknown): value is number {
   return Number.isInteger(value) && Number(value) >= 1 && Number(value) <= 100

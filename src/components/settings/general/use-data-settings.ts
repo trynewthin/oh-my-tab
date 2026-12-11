@@ -7,52 +7,31 @@ import {
   localizeStorageError,
 } from "@/application/storage-management"
 import {
-  authorizeWebdav,
-  testWebdav,
-  type WebdavConnection,
-} from "@/application/webdav"
-import {
-  parseWebdavSettings,
+  checkSyncConnection,
+  createSnapshot as createRemoteSnapshot,
+  executeSync,
+  prepareSync,
   readSyncSettings,
-  subscribeSyncSettings,
   saveSyncProvider,
-  saveWebdavSettings,
-  removeWebdavSettings,
-  type SavedWebdav,
-} from "@/application/webdav-settings"
-import {
-  prepareWebdavSync,
-  executeWebdavSync,
-  createWebdavSnapshot,
-  type WebdavSyncPlan,
-} from "@/application/webdav-sync"
-import { DEFAULT_SNAPSHOT_LIMIT, type SyncDirection } from "@/lib/webdav-sync"
+  subscribeSyncSettings,
+  type SyncPlan,
+} from "@/application/sync"
+import type { SyncDirection } from "@/lib/sync/model"
 import type { SyncProviderId } from "@/lib/sync/providers"
 import type { Pending } from "./data-settings-types"
-
-export type SyncProvider = SyncProviderId
-const emptyConnection: WebdavConnection = {
-  url: "",
-  username: "",
-  password: "",
-}
 
 export function useDataSettingsState() {
   const [busy, setBusy] = useState(false)
   const running = useRef(false)
   const checkVersion = useRef(0)
   const [ready, setReady] = useState(false)
-  const [syncProvider, setSyncProvider] = useState<SyncProvider>("local")
-  const [webdavOpen, setWebdavOpen] = useState(false)
+  const [syncProvider, setSyncProvider] = useState<SyncProviderId>("local")
+  const [syncIdentity, setSyncIdentity] = useState<string | null>(null)
   const [removeOpen, setRemoveOpen] = useState(false)
-  const [connection, setConnection] =
-    useState<WebdavConnection>(emptyConnection)
-  const [saved, setSaved] = useState<SavedWebdav | null>(null)
   const [connected, setConnected] = useState(false)
-  const [snapshotLimit, setSnapshotLimit] = useState(DEFAULT_SNAPSHOT_LIMIT)
   const [pending, setPending] = useState<Pending | null>(null)
   const [migrationIssues, setMigrationIssues] = useState(0)
-  const [syncPlan, setSyncPlan] = useState<WebdavSyncPlan | null>(null)
+  const [syncPlan, setSyncPlan] = useState<SyncPlan | null>(null)
 
   useEffect(() => {
     let active = true
@@ -61,27 +40,19 @@ export function useDataSettingsState() {
       const version = ++loadVersion
       const check = ++checkVersion.current
       try {
-        const { webdav, provider } = await readSyncSettings()
+        const { identity, provider } = await readSyncSettings()
         const report = await readMigrationReport().catch(() => [])
         if (!active || version !== loadVersion) return
         setMigrationIssues(report.length)
-        const parsed = parseWebdavSettings(webdav)
         setSyncProvider(provider)
-        setConnection(parsed?.connection ?? emptyConnection)
-        setSaved(parsed?.saved ?? null)
-        setSnapshotLimit(parsed?.saved?.snapshotLimit ?? DEFAULT_SNAPSHOT_LIMIT)
+        setSyncIdentity(identity)
         setConnected(false)
         setSyncPlan(null)
         setRemoveOpen(false)
-        if (provider === "local") setWebdavOpen(false)
         setReady(true)
-        if (parsed?.saved && provider === "webdav") {
-          try {
-            await testWebdav(parsed.saved)
-            if (active && check === checkVersion.current) setConnected(true)
-          } catch {
-            if (active && check === checkVersion.current) setConnected(false)
-          }
+        if (identity) {
+          const connected = await checkSyncConnection().catch(() => false)
+          if (active && check === checkVersion.current) setConnected(connected)
         }
       } catch {
         if (active && version === loadVersion)
@@ -123,42 +94,27 @@ export function useDataSettingsState() {
       setBusy(false)
     }
   }
-  async function connect() {
+  function connectionStatus(connected: boolean) {
     ++checkVersion.current
+    setConnected(connected)
+  }
+  async function checkConnection() {
+    const check = ++checkVersion.current
     try {
-      const normalized = await authorizeWebdav(connection)
-      const result = await saveWebdavSettings(
-        { ...connection, ...normalized },
-        snapshotLimit
-      )
-      setSaved(result)
-      setConnection(result)
-      setConnected(true)
-      setWebdavOpen(false)
+      const connected = await checkSyncConnection()
+      if (check === checkVersion.current) setConnected(connected)
     } catch (error) {
-      setConnected(false)
+      if (check === checkVersion.current) setConnected(false)
       throw error
     }
   }
-  async function remove() {
-    if (!removeOpen || !saved) return
-    ++checkVersion.current
-    await removeWebdavSettings()
-    setRemoveOpen(false)
-    setSaved(null)
-    setConnection(emptyConnection)
-    setConnected(false)
-    setSyncPlan(null)
-    setSnapshotLimit(DEFAULT_SNAPSHOT_LIMIT)
-  }
   async function finishSync(
-    plan: WebdavSyncPlan,
+    plan: SyncPlan,
     direction: Exclude<SyncDirection, "choose">,
     snapshotId?: string
   ) {
     try {
-      const result = await executeWebdavSync(plan, direction, { snapshotId })
-      setSaved(result.saved)
+      const result = await executeSync(plan, direction, { snapshotId })
       setSyncPlan(null)
       if (result.restored) {
         window.location.reload()
@@ -180,31 +136,16 @@ export function useDataSettingsState() {
     }
   }
   async function sync() {
-    if (!saved) return
-    ++checkVersion.current
-    try {
-      await testWebdav(saved)
-      setConnected(true)
-    } catch (error) {
-      setConnected(false)
-      throw error
-    }
-    const plan = await prepareWebdavSync()
+    if (!syncIdentity) return
+    await checkConnection()
+    const plan = await prepareSync()
     if (plan.direction === "choose") setSyncPlan(plan)
     else await finishSync(plan, plan.direction)
   }
   async function createSnapshot() {
-    if (!saved) return
-    ++checkVersion.current
-    try {
-      await testWebdav(saved)
-      setConnected(true)
-    } catch (error) {
-      setConnected(false)
-      throw error
-    }
-    const result = await createWebdavSnapshot()
-    setSaved(result.saved)
+    if (!syncIdentity) return
+    await checkConnection()
+    const result = await createRemoteSnapshot()
     toast(
       i18n.t(
         result.cleanupComplete
@@ -214,37 +155,16 @@ export function useDataSettingsState() {
       result.cleanupComplete ? "success" : "warning"
     )
   }
-  async function selectProvider(provider: SyncProvider) {
+  async function selectProvider(provider: SyncProviderId) {
     await run(async () => {
       await saveSyncProvider(provider)
       setSyncProvider(provider)
-      setWebdavOpen(false)
       setSyncPlan(null)
-      if (provider === "webdav" && saved) {
-        ++checkVersion.current
-        try {
-          await testWebdav(saved)
-          setConnected(true)
-        } catch {
-          setConnected(false)
-        }
-      }
     })
   }
   function dismissMigrationReport() {
     void clearMigrationReport()
     setMigrationIssues(0)
-  }
-  function changeWebdavOpen(open: boolean) {
-    if (busy) return
-    if (open && saved) {
-      setConnection(saved)
-      setSnapshotLimit(saved.snapshotLimit)
-    }
-    setWebdavOpen(open)
-  }
-  function updateConnection(changes: Partial<WebdavConnection>) {
-    setConnection((current) => ({ ...current, ...changes }))
   }
   return {
     busy,
@@ -253,23 +173,16 @@ export function useDataSettingsState() {
     selectProvider,
     migrationIssues,
     dismissMigrationReport,
-    webdavOpen,
+    syncIdentity,
     removeOpen,
     setRemoveOpen,
-    setWebdavOpen: changeWebdavOpen,
-    connection,
-    updateConnection,
-    saved,
     connected,
-    snapshotLimit,
-    setSnapshotLimit,
+    connectionStatus,
     pending,
     setPending,
     syncPlan,
     setSyncPlan,
     run,
-    connect,
-    remove,
     sync,
     createSnapshot,
     finishSync,

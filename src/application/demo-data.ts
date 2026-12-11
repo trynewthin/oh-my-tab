@@ -6,12 +6,13 @@ import { useThemeStore } from "@/stores/theme-store"
 import { useSearchEngineStore } from "@/stores/search-engine-store"
 import { useGardenStore } from "@/stores/garden-store"
 import { useOnboardingStore } from "@/stores/onboarding-store"
-import { DEFAULT_SNAPSHOT_LIMIT } from "@/lib/webdav-sync"
+import { DEFAULT_SNAPSHOT_LIMIT } from "@/lib/sync/model"
 import {
   readWebdavSettings,
   WEBDAV_KEY,
   type SavedWebdav,
-} from "@/application/webdav-settings"
+} from "@/application/sync/backends/webdav/settings"
+import { SYNC_PROVIDER_KEY } from "@/application/sync/provider"
 import { useTabGridStore } from "@/stores/tab-grid-store"
 import { i18n } from "@/i18n"
 import { mockGridItems } from "@/lib/grid/mock-data"
@@ -85,7 +86,7 @@ export async function seedDemoData(seedGrid: boolean) {
     connectedAt: Date.now(),
   }
   await writeEntries(
-    { [WEBDAV_KEY]: JSON.stringify(session), "omt.sync-provider": "webdav" },
+    { [WEBDAV_KEY]: JSON.stringify(session), [SYNC_PROVIDER_KEY]: "webdav" },
     true
   )
 }

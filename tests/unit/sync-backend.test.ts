@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { webdavBackend } from "@/application/backends/webdav"
+import { webdavBackend } from "@/application/sync/backends/webdav/backend"
+
+import { SyncConflictError } from "@/lib/sync/backend"
+import { INDEX_FILE } from "@/lib/sync/history"
 
 const connection = {
   url: "https://dav.example.com/test/",
@@ -28,6 +31,7 @@ beforeEach(() => {
   )
 })
 afterEach(() => {
+  vi.useRealTimers()
   vi.unstubAllGlobals()
 })
 
@@ -75,11 +79,50 @@ describe("webdavBackend", () => {
     expect(headers["If-Match"]).toBe('"old"')
   })
 
-  it("put surfaces 412 as a conflict error", async () => {
-    responder = () => new Response(null, { status: 412 })
+  it.each(["put", "delete"] as const)(
+    "%s surfaces a 412 as SyncConflictError",
+    async (method) => {
+      responder = () => new Response(null, { status: 412 })
+      const condition = { ifMatch: '"old"' }
+      const write =
+        method === "put"
+          ? backend.put("x.zip", new Blob(["zip"]), condition)
+          : backend.delete("x.zip", condition)
+      await expect(write).rejects.toBeInstanceOf(SyncConflictError)
+    }
+  )
+
+  it("re-reads a weak index validator along with its newer body", async () => {
+    vi.useFakeTimers()
+    responder = () =>
+      requests.length === 1
+        ? new Response("stale", { headers: { ETag: 'W/"old"' } })
+        : new Response("latest", { headers: { ETag: '"latest"' } })
+
+    const reading = backend.get(INDEX_FILE)
+    await vi.advanceTimersByTimeAsync(1100)
+    const file = await reading
+    expect(requests).toHaveLength(2)
+    expect(file?.etag).toBe('"latest"')
+    expect(await file?.blob.text()).toBe("latest")
+  })
+
+  it("keeps a persistently weak index readable and rejects writes using it", async () => {
+    vi.useFakeTimers()
+    responder = () => new Response("index", { headers: { ETag: 'W/"weak"' } })
+    const reading = backend.get(INDEX_FILE)
+    await vi.advanceTimersByTimeAsync(2200)
+    const file = await reading
+    expect(requests.map(({ method }) => method)).toEqual(["GET", "GET", "GET"])
+    expect(await file?.blob.text()).toBe("index")
+    expect(file?.etag).toBe('W/"weak"')
+
+    const condition = { ifMatch: file!.etag! }
     await expect(
-      backend.put("x.zip", new Blob(["zip"]), { ifMatch: '"old"' })
-    ).rejects.toThrow()
+      backend.put(INDEX_FILE, new Blob(["new index"]), condition)
+    ).rejects.toThrow(/ETag/)
+    await expect(backend.delete(INDEX_FILE, condition)).rejects.toThrow(/ETag/)
+    expect(requests).toHaveLength(3)
   })
 
   it("delete tolerates missing files but fails on denial", async () => {

@@ -1,10 +1,17 @@
+import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
-import { ArrowsClockwise, Trash } from "@phosphor-icons/react"
+import { Trash } from "@phosphor-icons/react"
 import { Button } from "@/components/ui/button"
 import SettingItem from "../shared/setting-item"
-import type { DataSettingsState } from "./use-data-settings"
+import type { WebdavSettingsState } from "./use-webdav-settings"
 
-export default function WebdavRow({ state }: { state: DataSettingsState }) {
+export default function WebdavRow({
+  state,
+  children,
+}: {
+  state: WebdavSettingsState
+  children: ReactNode
+}) {
   const { t } = useTranslation()
   const {
     busy,
@@ -13,8 +20,6 @@ export default function WebdavRow({ state }: { state: DataSettingsState }) {
     syncPlan,
     saved,
     connected,
-    run,
-    sync,
     removeOpen,
     setRemoveOpen,
     setWebdavOpen,
@@ -61,17 +66,7 @@ export default function WebdavRow({ state }: { state: DataSettingsState }) {
               className={`size-2 rounded-full ${connected ? "bg-emerald-500" : "bg-red-500"}`}
             />
           </Button>
-          <Button
-            variant="outline"
-            className="min-w-0 gap-1 px-1"
-            disabled={disabled}
-            aria-label={t("settings.webdav.syncNow")}
-            title={t("settings.webdav.syncNow")}
-            onClick={() => void run(sync)}
-          >
-            <ArrowsClockwise aria-hidden="true" />
-            <span className="truncate">{t("settings.webdav.syncNow")}</span>
-          </Button>
+          {children}
           <Button
             variant="outline"
             className="min-w-0 gap-1 px-1"

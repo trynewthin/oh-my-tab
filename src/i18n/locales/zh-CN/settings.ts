@@ -83,6 +83,9 @@ export default {
     importAria: "导入数据备份",
   },
   sync: {
+    notConnected: "请先连接同步服务。",
+    remoteReadFailed: "无法读取远端快照。",
+    missingValidator: "服务器未提供版本标识，无法安全更新。",
     label: "多端同步",
     off: "关闭",
   },

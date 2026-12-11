@@ -6,8 +6,7 @@ import { snapshot } from "../helpers/config-projection"
 import { createBackup, readBackup } from "@/application/backup"
 import { rehydrateData } from "@/application/hydrate"
 import { encodeBackup } from "@/lib/backup-codec"
-import { contentHash } from "@/lib/webdav-sync"
-import { i18n } from "@/i18n"
+import { contentHash } from "@/lib/sync/model"
 import {
   prepareSync,
   executeSync,
@@ -19,9 +18,14 @@ import {
   type SyncSession,
   type SyncStore,
 } from "@/application/sync/engine"
-import type { SyncBackend } from "@/lib/sync/backend"
-import type { RemoteIndex, WebdavSnapshot } from "@/lib/webdav-history"
-import { parseRemoteIndex, REMOTE_INDEX_VERSION } from "@/lib/webdav-history"
+import { SyncConflictError, type SyncBackend } from "@/lib/sync/backend"
+import {
+  INDEX_FILE,
+  parseRemoteIndex,
+  REMOTE_INDEX_VERSION,
+  type SyncIndex,
+  type SyncSnapshot,
+} from "@/lib/sync/history"
 import futureConfig from "../fixtures/migrations/v6-future-config.json"
 
 const initial = JSON.parse(JSON.stringify(snapshot())) as Config
@@ -30,7 +34,7 @@ initial.grid.layouts = {}
 initial.garden.initialized = true
 initial.garden.pointsUpdatedAt = 0
 
-// In-memory backend: conditional writes behave like a strong-ETag server.
+// The in-memory backend uses opaque revision tokens.
 const files = new Map<string, { blob: Blob; etag: string }>()
 let revision = 0
 const backend: SyncBackend = {
@@ -48,10 +52,11 @@ const backend: SyncBackend = {
   },
   put: async (path, blob, condition) => {
     const existing = files.get(path)
-    if (condition?.ifNoneMatch && existing) throw new Error("412 conflict")
+    if (condition?.ifNoneMatch && existing)
+      throw new SyncConflictError("stale validator")
     if (condition?.ifMatch && condition.ifMatch !== existing?.etag)
-      throw new Error("412 conflict")
-    const etag = `"${++revision}"`
+      throw new SyncConflictError("stale validator")
+    const etag = `W/opaque-revision:${++revision}`
     files.set(path, { blob, etag })
     return etag
   },
@@ -89,7 +94,7 @@ async function makeSnapshot(manual = false) {
   const id = crypto.randomUUID()
   const file = `oh-my-tab-snapshot-${id}.zip`
   await backend.put(file, blob, { ifNoneMatch: true })
-  const snapshotEntry: WebdavSnapshot = {
+  const snapshotEntry: SyncSnapshot = {
     id,
     file,
     deviceId: "other-device",
@@ -102,8 +107,8 @@ async function makeSnapshot(manual = false) {
   return snapshotEntry
 }
 
-async function writeIndex(snapshots: WebdavSnapshot[], snapshotLimit = 5) {
-  const index: RemoteIndex = {
+async function writeIndex(snapshots: SyncSnapshot[], snapshotLimit = 5) {
+  const index: SyncIndex = {
     version: REMOTE_INDEX_VERSION,
     snapshotLimit,
     snapshots,
@@ -205,6 +210,54 @@ describe("executeSync over a corrupt index", () => {
     )
     expect(index.snapshots).toHaveLength(1)
     expect(index.snapshots[0].deviceId).toBe("test-device")
+  })
+})
+
+describe("backend contracts", () => {
+  it("updates an index using the backend's opaque validator", async () => {
+    const head = await makeSnapshot()
+    await writeIndex([head])
+    const validator = files.get(INDEX_FILE)?.etag
+    await seed("CHANGED")
+
+    const plan = await prepareSync({ backend, store })
+    await executeSync(plan, "upload")
+    expect(files.get(INDEX_FILE)?.etag).not.toBe(validator)
+    expect((await readIndex()).snapshots).toHaveLength(2)
+  })
+
+  it("keeps a failed migration distinct from a corrupt index", async () => {
+    const error = new SyntaxError("Invalid snapshot contents")
+    const migrating: SyncBackend = {
+      ...backend,
+      migrateIndex: async () => {
+        throw error
+      },
+    }
+
+    await expect(prepareSync({ backend: migrating, store })).rejects.toBe(error)
+    expect(files.size).toBe(0)
+  })
+
+  it("propagates a competing index commit and removes only its staged ZIP", async () => {
+    const head = await makeSnapshot()
+    await writeIndex([head])
+    await seed("CHANGED")
+
+    const before = new Map(files)
+    const conflicting: SyncBackend = {
+      ...backend,
+      put: async (path, blob, condition) => {
+        if (path === INDEX_FILE) throw new SyncConflictError("competing writer")
+        return backend.put(path, blob, condition)
+      },
+    }
+    const plan = await prepareSync({ backend: conflicting, store })
+    await expect(executeSync(plan, "upload")).rejects.toBeInstanceOf(
+      SyncConflictError
+    )
+    expect(files).toEqual(before)
+    expect(session.baseline).toBeUndefined()
   })
 })
 
@@ -414,7 +467,7 @@ describe("sync with damaged duplicates", () => {
         edit === "rename"
           ? renameSnapshot(history, other.id, "Keep")
           : deleteSnapshot(history, other.id)
-      ).rejects.toThrow(i18n.t("settings.webdav.networkFailed"))
+      ).rejects.toThrow("500 boom")
 
       expect(files).toEqual(before)
       expect(revision).toBe(beforeRevision)
@@ -639,9 +692,7 @@ describe("sync with damaged duplicates", () => {
       }
       const plan = await prepareSync({ backend: failing, store })
 
-      await expect(executeSync(plan, "upload")).rejects.toThrow(
-        i18n.t("settings.webdav.networkFailed")
-      )
+      await expect(executeSync(plan, "upload")).rejects.toThrow("500 boom")
       expect(files).toEqual(before)
       expect(revision).toBe(beforeRevision)
     }
@@ -768,9 +819,7 @@ describe("upload coverage from historical snapshots", () => {
     }
     const plan = await prepareSync({ backend: failing, store })
 
-    await expect(executeSync(plan, "upload")).rejects.toThrow(
-      i18n.t("settings.webdav.networkFailed")
-    )
+    await expect(executeSync(plan, "upload")).rejects.toThrow("500 boom")
     expect(files).toEqual(before)
   })
 

@@ -86,6 +86,10 @@ export default {
     importAria: "Import data backup",
   },
   sync: {
+    notConnected: "Connect to a sync provider first.",
+    remoteReadFailed: "Could not read the remote snapshot.",
+    missingValidator:
+      "The server did not provide a version token for a safe update.",
     label: "Cross-device sync",
     off: "Off",
   },

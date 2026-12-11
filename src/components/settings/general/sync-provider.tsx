@@ -7,9 +7,12 @@ import {
 } from "@/components/ui/select"
 import { useTranslation } from "react-i18next"
 import SettingItem from "../shared/setting-item"
-import { isSyncProviderId } from "@/lib/sync/providers"
+import {
+  isSyncProviderId,
+  SYNC_PROVIDERS,
+  type SyncProviderId,
+} from "@/lib/sync/providers"
 import type { Pending } from "./data-settings-types"
-import type { SyncProvider } from "./use-data-settings"
 
 export default function SyncProviderSelect({
   provider,
@@ -18,13 +21,17 @@ export default function SyncProviderSelect({
   pending,
   onSelect,
 }: {
-  provider: SyncProvider
+  provider: SyncProviderId
   busy: boolean
   ready: boolean
   pending: Pending | null
-  onSelect: (provider: SyncProvider) => Promise<void>
+  onSelect: (provider: SyncProviderId) => Promise<void>
 }) {
   const { t } = useTranslation()
+  const options = SYNC_PROVIDERS.map((item) => ({
+    id: item.id,
+    label: item.remote ? item.label : t("settings.sync.off"),
+  }))
   return (
     <SettingItem
       label={t("settings.sync.label")}
@@ -41,12 +48,15 @@ export default function SyncProviderSelect({
       >
         <SelectTrigger id="sync-provider" className="w-full">
           <SelectValue>
-            {provider === "webdav" ? "WebDAV" : t("settings.sync.off")}
+            {options.find((item) => item.id === provider)?.label}
           </SelectValue>
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="local">{t("settings.sync.off")}</SelectItem>
-          <SelectItem value="webdav">WebDAV</SelectItem>
+          {options.map(({ id, label }) => (
+            <SelectItem key={id} value={id}>
+              {label}
+            </SelectItem>
+          ))}
         </SelectContent>
       </Select>
     </SettingItem>

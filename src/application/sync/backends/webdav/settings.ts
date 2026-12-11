@@ -1,20 +1,18 @@
-import type { SyncProviderId } from "@/lib/sync/providers"
 import { readMigratedWebdavSettings } from "@/lib/migrations/webdav-settings"
+import { syncLockKey } from "@/lib/sync/backend"
+import type { SyncConnection, SyncSession, SyncStore } from "../../types"
+import { webdavBackend } from "./backend"
 import { i18n } from "@/i18n"
-import { readEntries, subscribeStorage, writeEntries } from "@/lib/storage"
-import { validSnapshotLimit, type SyncBaseline } from "@/lib/webdav-sync"
-import { normalizeWebdav, testWebdav, type WebdavConnection } from "./webdav"
+import { subscribeStorage, writeEntries } from "@/lib/storage"
+import { validSnapshotLimit } from "@/lib/sync/model"
+import { normalizeWebdav, testWebdav, type WebdavConnection } from "./client"
 
 export const WEBDAV_KEY = "omt.webdav"
-export type SavedWebdav = WebdavConnection & {
-  version: 2
-  status: "connected"
-  deviceId: string
-  snapshotLimit: number
-  connectedAt: number
-  baseline?: SyncBaseline
-  lastSyncAt?: number
-}
+export type SavedWebdav = WebdavConnection &
+  SyncSession & {
+    version: 2
+    status: "connected"
+  }
 export function parseWebdavSettings(raw: unknown): {
   connection: WebdavConnection
   saved: SavedWebdav | null
@@ -69,7 +67,7 @@ export async function saveWebdavSettings(
 ) {
   if (!validSnapshotLimit(snapshotLimit))
     throw new Error(i18n.t("settings.webdav.invalidSnapshotLimit"))
-  return navigator.locks.request("omt-webdav", async () => {
+  return navigator.locks.request(syncLockKey("webdav"), async () => {
     const previous = await readWebdavSettings()
     await testWebdav(connection)
     const normalized = {
@@ -100,27 +98,53 @@ export async function saveWebdavSettings(
   })
 }
 export async function removeWebdavSettings() {
-  await navigator.locks.request("omt-webdav", () =>
+  await navigator.locks.request(syncLockKey("webdav"), () =>
     writeEntries({ [WEBDAV_KEY]: null })
   )
 }
 
-const SYNC_PROVIDER_KEY = "omt.sync-provider"
-const syncSettingsKeys = [WEBDAV_KEY, SYNC_PROVIDER_KEY]
-
-export async function readSyncSettings() {
-  const values = await readEntries(syncSettingsKeys)
-  const provider: SyncProviderId =
-    values[SYNC_PROVIDER_KEY] === "webdav" ? "webdav" : "local"
-  return { webdav: values[WEBDAV_KEY], provider }
-}
-
-export function subscribeSyncSettings(listener: () => void) {
+export function subscribeWebdavSettings(listener: () => void) {
   return subscribeStorage((keys) => {
-    if (keys.some((key) => syncSettingsKeys.includes(key))) listener()
+    if (keys.includes(WEBDAV_KEY)) listener()
   })
 }
 
-export function saveSyncProvider(provider: SyncProviderId) {
-  return writeEntries({ [SYNC_PROVIDER_KEY]: provider })
+const syncStore: SyncStore<SyncSession> = {
+  read: async () => {
+    const { saved, raw } = await readWebdavSettings()
+    if (!saved || typeof raw !== "string") return null
+    const { deviceId, snapshotLimit, connectedAt, baseline, lastSyncAt } = saved
+    return {
+      session: { deviceId, snapshotLimit, connectedAt, baseline, lastSyncAt },
+      raw,
+    }
+  },
+  write: (session, expectedRaw) => {
+    const saved = parseWebdavSettings(expectedRaw)?.saved
+    return writeEntries(
+      {
+        [WEBDAV_KEY]: JSON.stringify({ ...saved, ...session }),
+      },
+      true,
+      { [WEBDAV_KEY]: expectedRaw }
+    )
+  },
+}
+
+async function openWebdavSync(): Promise<SyncConnection | null> {
+  const { saved, raw } = await readWebdavSettings()
+  if (!saved || typeof raw !== "string") return null
+  return {
+    backend: webdavBackend(saved),
+    store: syncStore,
+    expectedRaw: raw,
+    identity: JSON.stringify([saved.url, saved.username, saved.deviceId]),
+    check: () => testWebdav(saved),
+  }
+}
+
+export const webdavSyncProvider = {
+  storageKey: WEBDAV_KEY,
+  open: openWebdavSync,
+  notConnected: () => new Error(i18n.t("settings.webdav.notConnected")),
 }

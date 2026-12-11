@@ -18,7 +18,7 @@ import ButtonSlot from "./button-slot"
 import UtilityWidgetTile from "./utility-widget-tile"
 import { isUtilityWidget } from "@/lib/grid/utility-types"
 import { createCatalogComponent } from "@/application/grid-catalog"
-import type { ReactNode } from "react"
+import { memo, type ReactNode } from "react"
 import {
   type CatalogComponentKind,
   type GridItemSize,
@@ -60,7 +60,7 @@ function DotCanvasTile({
   )
 }
 
-export function WidgetTile({
+export const WidgetTile = memo(function WidgetTile({
   item,
   onOpen,
   preview = false,
@@ -169,7 +169,7 @@ export function WidgetTile({
       )
   }
   return assertNever(item)
-}
+})
 
 export function WidgetCatalogPreview({
   kind,

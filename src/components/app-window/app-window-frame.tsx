@@ -8,7 +8,7 @@ import {
 import {
   AppWindowExpansionContext,
   type AppWindowPhase,
-} from "@/components/application/app-window-expansion"
+} from "@/components/app-window/app-window-expansion"
 import {
   DialogContent,
   DialogDescription,

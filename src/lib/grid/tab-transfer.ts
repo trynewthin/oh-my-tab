@@ -1,8 +1,8 @@
 import {
   placeItems,
+  type GridData,
   type GridPosition,
-  type GridPositions,
-} from "./grid-layout"
+} from "@/lib/grid/grid-layout"
 import type { GridItem, TabEntry, TabItem } from "./types"
 import { getComponentDefinition } from "./registry"
 
@@ -14,8 +14,6 @@ export type TabTransfer = {
   columns: number
   position?: GridPosition
 }
-
-type GridData = { items: GridItem[]; layouts: Record<number, GridPositions> }
 
 export function transferTab(state: GridData, move: TabTransfer): GridData {
   const source = move.fromFolderId

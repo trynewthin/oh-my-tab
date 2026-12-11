@@ -3,7 +3,7 @@ import { useCallback } from "react"
 import type { GridPlacement } from "@/lib/grid/grid-layout"
 import { useGridMotion } from "./use-grid-motion"
 import GridSelectionItem from "./grid-selection-item"
-import GridTileContent from "./grid-tile-content"
+import { WidgetTile } from "@/components/tab-grid/widget-ui"
 import type { GridItem, TabEntry, TodoTask } from "@/lib/grid/types"
 import { getComponentDefinition } from "@/lib/grid/registry"
 import { useTranslation } from "react-i18next"
@@ -135,10 +135,11 @@ export default function DraggableGridItem({
                 : undefined,
           }}
         >
-          <GridTileContent
+          <WidgetTile
             item={item}
             onOpen={open}
             preview={!interactive}
+            effectScope={interactive ? "home" : "preview"}
             editing={!!resize}
             onAddControl={onAddControl}
             onRemoveControl={onRemoveControl}

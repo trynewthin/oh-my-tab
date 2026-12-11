@@ -9,7 +9,7 @@ import { isUtilityWidget, utilityWidgetKinds } from "@/lib/grid/utility-types"
 import { i18n } from "@/i18n"
 import { localDateKey } from "@/lib/widgets/model"
 
-vi.mock("@/components/effects/use-wall-clock", () => ({
+vi.mock("@/hooks/use-wall-clock", () => ({
   useWallClock: () => Date.UTC(2026, 0, 15, 10, 8),
 }))
 

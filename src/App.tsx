@@ -1,10 +1,10 @@
 import { lazy, Suspense } from "react"
-import AppHost from "@/components/application/app-host"
+import AppHost from "@/components/app-window/app-host"
 import AppRouter from "@/router"
 import { useSystemOverlayStore } from "@/stores/system-overlay-store"
 
 const SystemCreateDialog = lazy(
-  () => import("@/components/application/system-create-dialog")
+  () => import("@/components/app-window/system-create-dialog")
 )
 
 function DeferredCreateDialog() {

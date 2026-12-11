@@ -29,7 +29,7 @@ vi.mock("@/stores/system-overlay-store", async (importOriginal) => {
   }
 })
 
-vi.mock("@/components/application/app-sidebar-layout", async () => {
+vi.mock("@/components/app-window/app-sidebar-layout", async () => {
   const { default: SurfaceScope } =
     await import("@/components/ui/surface-scope")
   return {

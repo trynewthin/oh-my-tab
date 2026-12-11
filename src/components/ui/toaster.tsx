@@ -1,4 +1,4 @@
-import MotionPresence from "@/components/effects/motion-presence"
+import MotionPresence from "@/components/ui/motion-presence"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"

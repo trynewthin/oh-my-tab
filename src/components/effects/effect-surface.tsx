@@ -1,7 +1,7 @@
 import { createPixiEffect, type PixiEffect } from "./pixi-effect"
 import { createParticleCell, particleCell } from "./particle-texture"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
-import { useVisualTransition } from "./use-visual-transition"
+import { useVisualTransition } from "@/hooks/use-visual-transition"
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import {
   textureSeed,

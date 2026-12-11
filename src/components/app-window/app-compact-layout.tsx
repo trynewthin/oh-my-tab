@@ -1,7 +1,7 @@
 import type { Icon } from "@phosphor-icons/react"
 import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
-import AppWindowFrame from "@/components/application/app-window-frame"
+import AppWindowFrame from "@/components/app-window/app-window-frame"
 import { Button } from "@/components/ui/button"
 import CloseIcon from "@/components/ui/close-icon"
 import { DialogClose } from "@/components/ui/dialog"

@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next"
 import AppSidebarLayout, {
   type ApplicationNavigationGroup,
   type ApplicationNavigationItem,
-} from "@/components/application/app-sidebar-layout"
+} from "@/components/app-window/app-sidebar-layout"
 import {
   starTrailSpeedRange,
   type MaterialStyle,

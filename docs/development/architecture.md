@@ -9,11 +9,12 @@
 ## 模块边界
 
 - `src/main.tsx` / `src/popup.tsx`：新标签页与工具栏入口；`src/pages/` 组合页面。
-- `src/components/`：界面与交互。通用控件在 `ui/`，网格与拖拽在 `tab-grid/`，视觉效果在 `effects/`。
+- `src/components/`：界面与交互。通用控件在 `ui/`，应用窗口在 `app-window/`，网格与拖拽在 `tab-grid/`，视觉效果在 `effects/`。
+- `src/hooks/` 提供跨功能的 React hooks。hooks 不依赖组件或页面，`lib/`、`stores/` 和 `application/` 不依赖 hooks。
 - `src/stores/` 维护运行时状态与单分区投影，各 store 独立，运行时禁止直接或传递依赖 `@/i18n`。启动、权限、通知、备份、同步和跨 store 编排归 `src/application/`。
 - `src/lib/`：模型、计算和浏览器适配器，不依赖 store 或界面。
 
-`components/` 与 `pages/` 经 `application/` 访问 `lib/storage`、`lib/data/*` 和 `lib/migrations/*`，禁止直接导入。`npm run verify:architecture` 检查上述依赖边界、领域核心的框架依赖及静态循环。
+`components/`、`hooks/` 和 `pages/` 经 `application/` 访问 `lib/storage`、`lib/data/*` 和 `lib/migrations/*`。`npm run verify:architecture` 检查上述依赖边界、领域核心的框架依赖及静态循环。
 
 文件夹与待办复用 `src/components/tab-grid/collection/`，网格共用表面放 `src/components/tab-grid/shared/`。`<SurfaceScope>`（`src/components/ui/surface-scope.tsx`、`src/lib/surface/surface-scope.ts`）统一管理表面外观及 Portal 继承规则，预览以 `isolated` 隔离外层材质。
 
@@ -23,7 +24,7 @@
 
 组件元数据与尺寸以 `src/lib/grid/registry.ts` 为准，新增组件见[组件开发](widgets.md)。
 
-`grid-layout.ts` 计算布局，`grid-operations.ts` 处理成组，`tab-transfer.ts` 处理主页与文件夹间移动；拖拽层只编排这些操作。删除撤销只恢复本次删除的内容，不覆盖之后的修改。
+`grid-layout.ts` 计算布局，`grouping.ts` 处理成组，`tab-transfer.ts` 处理主页与文件夹间移动；拖拽层只编排这些操作。删除撤销只恢复本次删除的内容，不覆盖之后的修改。
 
 ## 数据服务与运行时状态
 
@@ -49,7 +50,7 @@
 
 ## 动效
 
-`src/lib/environment/visibility-motion.ts` 提供共享的页面可见性与减少动态效果订阅。共享时钟、离屏暂停和测量归 `src/components/effects/`，卸载时释放图形资源。该目录的 `burning-texture.ts` 和 `particle-texture.ts` 为 Canvas 与 Pixi 提供数值纹理采样。
+`src/lib/environment/visibility-motion.ts` 提供共享的页面可见性与减少动态效果订阅。共享的显示时钟与过渡 hooks 归 `src/hooks/`。视觉效果组件负责离屏暂停、测量与卸载时释放图形资源。`effects/` 中的 `burning-texture.ts` 和 `particle-texture.ts` 提供数值纹理采样。
 
 标签样式与纹理几何独立：纹理使用固定尺寸的正方形像素，顶部从完整一行开始，向下铺满容器；末行超出底边的部分裁切，不额外留白，也不拉伸像素。文件夹跨行连续性通过纹理行序号表达，不能用局部高度反算像素步长或裁切首行；边框限定纹理区域，圆角负责轮廓裁切。DOM 与 Canvas 渲染器遵循同一几何规则。
 

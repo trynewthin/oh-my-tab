@@ -1,5 +1,5 @@
 import type { GridItem } from "@/lib/grid/types"
-import { ItemGlow } from "./grid-dnd-overlay"
+import { ItemGlow } from "@/components/tab-grid/item-glow"
 
 export default function GridSelectionItem({
   item,

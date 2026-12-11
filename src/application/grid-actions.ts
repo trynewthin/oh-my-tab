@@ -1,6 +1,6 @@
 import { i18n } from "@/i18n"
 import type { ImportedBookmark } from "@/lib/bookmark-import"
-import { resolveGroupAction } from "@/lib/grid/grid-operations"
+import { resolveGroupAction } from "@/lib/grid/grouping"
 import { restoreItems } from "@/lib/grid/operations"
 import { componentLabel } from "@/lib/grid/registry"
 import type { GridItem, TabEntry } from "@/lib/grid/types"

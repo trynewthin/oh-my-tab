@@ -11,7 +11,7 @@ import {
   Sun,
 } from "@phosphor-icons/react"
 import { useTranslation } from "react-i18next"
-import { useWallClock } from "@/components/effects/use-wall-clock"
+import { useWallClock } from "@/hooks/use-wall-clock"
 import { Button } from "@/components/ui/button"
 import {
   Popover,

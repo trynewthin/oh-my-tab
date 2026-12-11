@@ -1,12 +1,7 @@
 import type { GridItem, TabEntry } from "./types"
-import type { GridPositions } from "./grid-layout"
+import type { GridPositions, LayoutState } from "@/lib/grid/grid-layout"
 import { supportsComponentAction } from "./registry"
 import { createFolderItem } from "@/lib/grid/factory"
-type GridData = {
-  items: GridItem[]
-  layouts: Record<number, GridPositions>
-  lastLayoutColumns?: number
-}
 
 export type GroupAction =
   { kind: "disabled" } | { kind: "move"; folderId: string } | { kind: "create" }
@@ -45,7 +40,7 @@ export function resolveGroupAction(items: GridItem[]): GroupAction {
 }
 
 export function groupComponents(
-  before: GridData,
+  before: LayoutState,
   ids: string[],
   name?: string
 ) {

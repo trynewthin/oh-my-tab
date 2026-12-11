@@ -1,6 +1,6 @@
 import SettingItem from "../shared/setting-item"
 import { storeBackgroundImage } from "@/application/storage-management"
-import { useImageAsset } from "@/lib/use-image-asset"
+import { useImageAsset } from "@/hooks/use-image-asset"
 import { useState } from "react"
 import { i18n } from "@/i18n"
 import { useTranslation } from "react-i18next"

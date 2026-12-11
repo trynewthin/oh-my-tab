@@ -11,7 +11,7 @@ import {
 import { Button } from "@/components/ui/button"
 import AppSidebarLayout, {
   type ApplicationNavigationGroup,
-} from "@/components/application/app-sidebar-layout"
+} from "@/components/app-window/app-sidebar-layout"
 import {
   Dialog,
   DialogContent,

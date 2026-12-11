@@ -10,7 +10,7 @@ import {
 import { itemHeight, itemWidth } from "@/lib/grid/grid-layout"
 import { getComponentDefinition } from "@/lib/grid/registry"
 import EffectSurface from "@/components/effects/effect-surface"
-import GridTileContent from "../grid-tile-content"
+import { WidgetTile } from "@/components/tab-grid/widget-ui"
 import { mixHexColor } from "../folder-drop"
 import type { DragSession, Intent } from "./model"
 
@@ -180,10 +180,11 @@ export default function GridDragOverlay({
                 </span>
               </div>
             ) : (
-              <GridTileContent
+              <WidgetTile
                 item={overlayItem ?? dragging.item}
                 onOpen={ignoreOpen}
                 preview
+                effectScope="preview"
                 compactTab={releaseProgress < 1}
               />
             )}

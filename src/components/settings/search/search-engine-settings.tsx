@@ -12,7 +12,7 @@ import {
 } from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
-import { ApplicationHeaderActions } from "@/components/application/app-sidebar-layout"
+import { ApplicationHeaderActions } from "@/components/app-window/app-sidebar-layout"
 import { Badge } from "@/components/ui/badge"
 import { Switch } from "@/components/ui/switch"
 import EngineIcon from "@/components/search/engine-icon"

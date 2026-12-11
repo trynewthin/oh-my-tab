@@ -14,7 +14,7 @@ import {
   settleGarden,
 } from "@/lib/garden"
 import { useEffect, useState } from "react"
-import { useWallClock } from "@/components/effects/use-wall-clock"
+import { useWallClock } from "@/hooks/use-wall-clock"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import SettingItem from "@/components/settings/shared/setting-item"

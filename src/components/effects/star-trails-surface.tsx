@@ -11,7 +11,7 @@ import {
   type BurningFrameScope,
 } from "./burning-clock"
 import { createStarTrailsCanvas } from "./star-trails-canvas"
-import { useVisualTransition } from "./use-visual-transition"
+import { useVisualTransition } from "@/hooks/use-visual-transition"
 
 export default function StarTrailsSurface({
   color,

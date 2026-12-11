@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next"
-import type { AppFrameDetails } from "@/components/application/app-registry"
-import AppWindowFrame from "@/components/application/app-window-frame"
+import type { AppFrameDetails } from "@/components/app-window/app-registry"
+import AppWindowFrame from "@/components/app-window/app-window-frame"
 import "./app-status-card.css"
 
 const dotColors = {

@@ -11,7 +11,7 @@ import {
 } from "react"
 import { createPortal } from "react-dom"
 
-import AppWindowFrame from "@/components/application/app-window-frame"
+import AppWindowFrame from "@/components/app-window/app-window-frame"
 import { Button } from "@/components/ui/button"
 import CloseIcon from "@/components/ui/close-icon"
 import {

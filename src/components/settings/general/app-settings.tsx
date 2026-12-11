@@ -1,6 +1,6 @@
 import { SquaresFour } from "@phosphor-icons/react"
 import { useTranslation } from "react-i18next"
-import { appRegistry } from "@/components/application/app-registry"
+import { appRegistry } from "@/components/app-window/app-registry"
 import { Button } from "@/components/ui/button"
 import { appIds } from "@/lib/apps/ids"
 import { useSystemOverlayStore } from "@/stores/system-overlay-store"

@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test"
 import {
   groupComponents,
   resolveGroupAction,
-} from "../../src/lib/grid/grid-operations"
+} from "../../src/lib/grid/grouping"
 import type { GridItem } from "../../src/lib/grid/types"
 
 const tab = (id: string, name = id): Extract<GridItem, { kind: "tab" }> => ({

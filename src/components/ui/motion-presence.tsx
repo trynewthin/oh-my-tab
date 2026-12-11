@@ -1,5 +1,5 @@
 import { useRef, type ComponentProps } from "react"
-import { useVisualTransition } from "./use-visual-transition"
+import { useVisualTransition } from "@/hooks/use-visual-transition"
 
 export default function MotionPresence({
   visible,

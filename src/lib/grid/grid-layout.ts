@@ -326,9 +326,12 @@ export function deriveLayout(
   return positionsOnly(placeItems(ordered, columns, {}))
 }
 
-export type LayoutState = {
+export type GridData = {
   items: GridItem[]
   layouts: Record<number, GridPositions>
+}
+
+export type LayoutState = GridData & {
   lastLayoutColumns?: number
 }
 

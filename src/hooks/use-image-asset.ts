@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react"
-import { getAsset } from "./storage"
+import { readImageAsset } from "@/application/image-assets"
+
 export function useImageAsset(id: string | null) {
   const [loaded, setLoaded] = useState<{ id: string; url: string } | null>(null)
   useEffect(() => {
     if (!id?.startsWith("asset:")) return
     let cancelled = false
     let url: string | undefined
-    void getAsset(id)
+    void readImageAsset(id)
       .then((blob) => {
         if (cancelled) return
         url = URL.createObjectURL(blob)

@@ -1,4 +1,4 @@
-import MotionPresence from "@/components/effects/motion-presence"
+import MotionPresence from "@/components/ui/motion-presence"
 import { useEffect, useState, type ComponentProps, type ReactNode } from "react"
 import { Selection, FolderPlus, Trash, Check } from "@phosphor-icons/react"
 import MarqueeSelection from "./marquee-selection"
@@ -16,7 +16,7 @@ import {
 import { useGridSelectionStore } from "@/stores/grid-selection-store"
 import { groupItems, removeItems } from "@/application/grid-actions"
 import { useTabGridStore } from "@/stores/tab-grid-store"
-import { resolveGroupAction } from "@/lib/grid/grid-operations"
+import { resolveGroupAction } from "@/lib/grid/grouping"
 import { useTranslation } from "react-i18next"
 
 function BulkActionButton({

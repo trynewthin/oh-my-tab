@@ -1,15 +1,10 @@
 import type { GridItem, TabEntry, TodoTask } from "./types"
-import type { GridPositions } from "./grid-layout"
+import type { GridData } from "@/lib/grid/grid-layout"
 import { getItemResizeOptions, supportsComponentAction } from "./registry"
 import { createTabItem } from "@/lib/grid/factory"
 import { findBookmarkByUrl } from "@/lib/bookmark-lookup"
 import { normalizeTabUrl } from "./types"
 import { canvasDimensions, dotDimensions, resizeDots } from "./dot-canvas-data"
-
-export type GridData = {
-  items: GridItem[]
-  layouts: Record<number, GridPositions>
-}
 
 const mapItem = (
   items: GridItem[],
@@ -144,9 +139,7 @@ export function removeFolderTab(
   )
 }
 
-export type RemoveResult = {
-  items: GridItem[]
-  layouts: Record<number, GridPositions>
+export type RemoveResult = GridData & {
   removed: GridItem[]
 }
 

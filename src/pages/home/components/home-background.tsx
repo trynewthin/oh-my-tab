@@ -1,4 +1,4 @@
-import { useImageAsset } from "@/lib/use-image-asset"
+import { useImageAsset } from "@/hooks/use-image-asset"
 import {
   backgroundPaletteStyle,
   getBackgroundPalette,

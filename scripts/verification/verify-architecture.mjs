@@ -10,9 +10,13 @@ const sourceDir = path.join(root, "src")
 const extensions = [".ts", ".tsx"]
 
 const boundaryRules = [
-  { from: "lib", to: ["application", "components", "pages", "stores"] },
-  { from: "application", to: ["components", "pages"] },
-  { from: "stores", to: ["application", "components", "pages"] },
+  {
+    from: "lib",
+    to: ["application", "components", "hooks", "pages", "stores"],
+  },
+  { from: "application", to: ["components", "hooks", "pages"] },
+  { from: "stores", to: ["application", "components", "hooks", "pages"] },
+  { from: "hooks", to: ["components", "pages"] },
   { from: "components", to: ["pages"] },
 ]
 
@@ -259,7 +263,7 @@ for (const [file, specifiers] of specifiersByFile) {
 
 const uiStorageViolations = []
 for (const [file, specifiers] of specifiersByFile) {
-  if (area(file) !== "components" && area(file) !== "pages") continue
+  if (!["components", "hooks", "pages"].includes(area(file))) continue
   for (const specifier of specifiers) {
     const imported = resolveSpecifier(file, specifier)
     const target = imported
@@ -314,7 +318,7 @@ if (storeViolations.length) {
 if (uiStorageViolations.length) {
   failed = true
   console.error(
-    "Components and pages must access storage through application APIs:"
+    "Components, hooks and pages must access storage through application APIs:"
   )
   uiStorageViolations.forEach((violation) => console.error(`  ${violation}`))
 }

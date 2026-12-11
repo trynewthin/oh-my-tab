@@ -1,5 +1,5 @@
 import { project } from "@/lib/data/projection"
-import { groupComponents } from "@/lib/grid/grid-operations"
+import { groupComponents } from "@/lib/grid/grouping"
 import { mergeBookmarks, type ImportedBookmark } from "@/lib/bookmark-import"
 import { ensureLayoutColumns } from "@/lib/grid/grid-layout"
 import { create } from "zustand"

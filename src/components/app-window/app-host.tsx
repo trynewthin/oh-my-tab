@@ -8,12 +8,12 @@ import {
 } from "react"
 import { useTranslation } from "react-i18next"
 import { appRepository } from "@/application/apps"
-import { appRegistry } from "@/components/application/app-registry"
-import AppStatusCard from "@/components/application/app-status-card"
+import { appRegistry } from "@/components/app-window/app-registry"
+import AppStatusCard from "@/components/app-window/app-status-card"
 import {
   AppWindowExpansionContext,
   useAppWindowExpansion,
-} from "@/components/application/app-window-expansion"
+} from "@/components/app-window/app-window-expansion"
 import { Dialog, DialogOverlay, DialogPortal } from "@/components/ui/dialog"
 import { isAppWindow, type AppId } from "@/lib/apps/ids"
 import { useSystemOverlayStore } from "@/stores/system-overlay-store"

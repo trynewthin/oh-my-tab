@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest"
 import { decodeBackup, encodeBackup } from "@/lib/backup-codec"
-import { createCatalogComponent } from "@/application/grid-catalog"
+import { createCatalogComponent } from "@/application/grid/catalog"
 import { utilityWidgetKinds } from "@/lib/widgets/types"
 import { validGridItem } from "@/lib/grid/validation"
 import { resources } from "@/i18n"

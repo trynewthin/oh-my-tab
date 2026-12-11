@@ -2,7 +2,7 @@ import { ImageSquare, PencilSimple } from "@phosphor-icons/react"
 import { useTranslation } from "react-i18next"
 import type { UtilityWidgetItem } from "@/lib/widgets/types"
 import { NOTE_MAX_LENGTH } from "@/lib/widgets/model"
-import { updateUtilityWidget } from "@/application/widget-actions"
+import { updateUtilityWidget } from "@/application/grid/widgets"
 import { WidgetEmpty, WidgetSurface, type WidgetProps } from "./surface"
 import "./content-widgets.css"
 

@@ -8,7 +8,7 @@ import {
   occupancyMark,
   sizeLabel,
 } from "@/lib/grid/registry"
-import { createCatalogComponent } from "@/application/grid-catalog"
+import { createCatalogComponent } from "@/application/grid/catalog"
 import { utilityWidgetKinds } from "@/lib/widgets/types"
 import { validGridItem } from "@/lib/grid/validation"
 

@@ -8,7 +8,7 @@ import {
 import { GRID_CELL_SIZE, GRID_GAP } from "@/lib/grid/grid-layout"
 import HomeSurface from "@/components/home/home-surface"
 import { TileRenderer } from "./tile-renderer"
-import { createCatalogComponent } from "@/application/grid-catalog"
+import { createCatalogComponent } from "@/application/grid/catalog"
 import { canvasDimensions, resizeDots } from "@/lib/grid/dot-canvas-data"
 import { useTranslation } from "react-i18next"
 

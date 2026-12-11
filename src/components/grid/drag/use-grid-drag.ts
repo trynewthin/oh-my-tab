@@ -16,7 +16,9 @@ import type {
   GridPositions,
 } from "@/lib/grid/grid-layout"
 import type { GridItem, TabItem, TodoTask } from "@/lib/grid/types"
-import { useTabGridStore } from "@/stores/tab-grid-store"
+import { transferTab } from "@/application/grid/folders"
+import { setLayout } from "@/application/grid/layout"
+import { transferIntoSlot, updateTodoTasks } from "@/application/grid/widgets"
 import type { GridDragData } from "./drag-types"
 import {
   confirmedFolderDrop,
@@ -67,7 +69,7 @@ export function useGridDrag({
   closeFolder: () => void
   /** Base placements for a column count, from the stored layout (no preview). */
   resolvePlacements: (columns: number) => Record<string, GridPlacement>
-  /** Where a grid drop lands. Defaults to the store; previews pass local state. */
+  /** Where a grid drop lands. Defaults to the application action; previews pass local state. */
   commitLayout?: (columns: number, positions: GridPositions) => void
   /** Returning null rejects the drop (tiles revert); defaults to placeItems. */
   resolveDrop?: (
@@ -75,10 +77,6 @@ export function useGridDrag({
     target: { id: string; position: GridPosition }
   ) => GridPositions | null
 }) {
-  const setLayout = useTabGridStore((state) => state.setLayout)
-  const transferTab = useTabGridStore((state) => state.transferTab)
-  const transferIntoSlot = useTabGridStore((state) => state.transferIntoSlot)
-  const updateTodoTasks = useTabGridStore((state) => state.updateTodoTasks)
   const [dragging, setDragging] = useState<DragSession | null>(null)
   const sessionRef = useRef<DragSession | null>(null)
   const [intent, setIntent] = useState<Intent>({ kind: "none" })

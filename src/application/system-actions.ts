@@ -1,46 +1,20 @@
-import { i18n } from "@/i18n"
-import { placeItems, positionsOnly } from "@/lib/grid/grid-layout"
+import { tidyGrid } from "@/application/grid/layout"
 import type { SettingsSection } from "@/lib/settings-sections"
 import type { SystemActionId } from "@/lib/system-actions"
 import { useGridSelectionStore } from "@/stores/grid-selection-store"
 import { useSystemOverlayStore } from "@/stores/system-overlay-store"
-import { useTabGridStore } from "@/stores/tab-grid-store"
-import { useThemeStore, type Theme } from "@/stores/theme-store"
-import { toast } from "@/stores/toast-store"
+import { useThemeStore } from "@/stores/theme-store"
 
 export type SystemActionRequest =
-  | SystemActionId
-  | { id: "set-theme"; theme: Theme }
-  | { id: "open-settings"; section: SettingsSection }
+  SystemActionId | { id: "open-settings"; section: SettingsSection }
 
 function assertNever(action: never): never {
   throw new Error(`Unhandled system action: ${String(action)}`)
 }
 
-function tidyGrid() {
-  const state = useTabGridStore.getState()
-  const columns = state.lastLayoutColumns
-  if (!columns || !state.items.length) return
-  const previous = state.layouts[columns] ?? {}
-  const ordered = [...state.items].sort((leftItem, rightItem) => {
-    const left = previous[leftItem.id] ?? { x: 0, y: 0 }
-    const right = previous[rightItem.id] ?? { x: 0, y: 0 }
-    return left.y - right.y || left.x - right.x
-  })
-  state.setLayout(columns, positionsOnly(placeItems(ordered, columns, {})))
-  toast(i18n.t("shell.moreActions.tidyDone"), "success", {
-    label: i18n.t("shell.moreActions.undo"),
-    run: () => useTabGridStore.getState().setLayout(columns, previous),
-  })
-}
-
 export function runSystemAction(request: SystemActionRequest) {
   if (typeof request !== "string") {
-    if (request.id === "set-theme")
-      useThemeStore.getState().setTheme(request.theme)
-    else {
-      useSystemOverlayStore.getState().openSettings(request.section)
-    }
+    useSystemOverlayStore.getState().openSettings(request.section)
     return
   }
 

@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { runHomeSearch, selectSearchEngine } from "@/application/home-search"
+import {
+  runHomeSearch,
+  selectBrowserSearch,
+  selectSearchEngine,
+} from "@/application/home-search"
 import {
   applyNetworkChoices,
   networkAllowed,
@@ -96,6 +100,9 @@ describe("privacy application", () => {
     })
     selectSearchEngine("bing")
     expect(usePrivacyStore.getState().browserSearch).toBe(false)
+    expect(useSearchEngineStore.getState().selectedId).toBe("bing")
+    selectBrowserSearch()
+    expect(usePrivacyStore.getState().browserSearch).toBe(true)
     expect(useSearchEngineStore.getState().selectedId).toBe("bing")
   })
 })

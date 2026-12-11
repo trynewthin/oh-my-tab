@@ -12,7 +12,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
-import { useTabGridStore } from "@/stores/tab-grid-store"
+import { setAllTabDynamicEffects } from "@/application/grid/items"
 import SettingItem from "../shared/setting-item"
 import { settingsControlSurface } from "../shared/control-styles"
 
@@ -23,7 +23,6 @@ export default function TabPlaybackSetting() {
   const setEnabled = useHomeSettingsStore(
     (state) => state.setNewTabsDynamicEffect
   )
-  const setAll = useTabGridStore((state) => state.setAllTabDynamicEffects)
   const [applyExisting, setApplyExisting] = useState<boolean | null>(null)
   return (
     <>
@@ -75,7 +74,8 @@ export default function TabPlaybackSetting() {
             </AlertDialogCancel>
             <AlertDialogAction
               onClick={() => {
-                if (applyExisting !== null) setAll(applyExisting)
+                if (applyExisting !== null)
+                  setAllTabDynamicEffects(applyExisting)
                 setApplyExisting(null)
               }}
             >

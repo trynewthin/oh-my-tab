@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test"
-import { createCatalogComponent } from "../../src/application/grid-catalog"
+import { createCatalogComponent } from "../../src/application/grid/catalog"
 import {
   GRID_OCCUPANCY,
   catalogComponentKinds,

@@ -4,7 +4,7 @@ import {
   workdayReading,
   validWorkdaySchedule,
 } from "@/lib/widgets/workday"
-import { createCatalogComponent } from "@/application/grid-catalog"
+import { createCatalogComponent } from "@/application/grid/catalog"
 import {
   getComponentSizeOptions,
   getItemGridDimensions,

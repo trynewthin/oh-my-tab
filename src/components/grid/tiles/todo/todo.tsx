@@ -5,7 +5,7 @@ import EffectSurface from "@/components/effects/effect-surface"
 import { useState, type ComponentType } from "react"
 import { Plus, ListChecks, Check, X } from "@phosphor-icons/react"
 import ComponentBackground from "@/components/grid/shared/component-background"
-import { useTabGridStore } from "@/stores/tab-grid-store"
+import { updateTodoTasks } from "@/application/grid/widgets"
 import type { CollectionExpansionProps } from "@/components/grid/shared/collection-expansion"
 import type { TodoTaskRowProps } from "./task-row"
 import {
@@ -42,7 +42,6 @@ export default function Todo({
   const [open, setOpen] = useState(false)
   const [adding, setAdding] = useState(false)
   const [draft, setDraft] = useState("")
-  const update = useTabGridStore((state) => state.updateTodoTasks)
   const remaining = displayItem.tasks.filter((t) => !t.done)
   const next = remaining[0]
   const draftRow = adding ? (
@@ -52,7 +51,7 @@ export default function Todo({
         event.preventDefault()
         const text = draft.trim()
         if (!text || item.tasks.length >= 200) return
-        update(item.id, (tasks) =>
+        updateTodoTasks(item.id, (tasks) =>
           tasks.length < 200
             ? [{ id: crypto.randomUUID(), text, done: false }, ...tasks]
             : tasks
@@ -142,7 +141,7 @@ export default function Todo({
                   checked={false}
                   disabled={preview}
                   onCheckedChange={() =>
-                    update(item.id, (tasks) =>
+                    updateTodoTasks(item.id, (tasks) =>
                       tasks.map((t) =>
                         t.id === next.id ? { ...t, done: true } : t
                       )

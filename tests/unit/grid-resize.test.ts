@@ -1,4 +1,4 @@
-import { createCatalogComponent } from "@/application/grid-catalog"
+import { createCatalogComponent } from "@/application/grid/catalog"
 import { expect, test } from "vitest"
 import { createFolderItem, createTabItem } from "@/lib/grid/factory"
 import { resolveResizeSize } from "@/lib/grid/resize"

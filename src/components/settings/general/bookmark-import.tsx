@@ -7,7 +7,7 @@ import {
 } from "@/lib/browser-bookmarks"
 import { flushStorageWrites } from "@/application/storage-management"
 import { rehydrateData } from "@/application/hydrate"
-import { importBookmarks } from "@/application/grid-actions"
+import { importBookmarks } from "@/application/grid/items"
 import { toast } from "@/stores/toast-store"
 import SettingItem from "../shared/setting-item"
 

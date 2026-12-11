@@ -1,11 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { prepareData, rehydrateData } from "@/application/hydrate"
-import { saveGardenWidget } from "@/application/garden"
-import { createCatalogComponent } from "@/application/grid-catalog"
+import {
+  gardenAlbumPlantKey,
+  removeGardenAlbumPlants,
+  saveGardenWidget,
+} from "@/application/grid/garden"
+import { createCatalogComponent } from "@/application/grid/catalog"
 import { localWorkspace } from "@/lib/data/local-workspace"
 import { clearAllData, flushStorage, writeEntries } from "@/lib/storage"
 import { defaultConfig } from "@/lib/data/config"
 import { STORAGE_VERSION } from "@/lib/data-version"
+import type { GardenPlant } from "@/lib/grid/types"
+import { useGardenStore } from "@/stores/garden-store"
+import { useToastStore } from "@/stores/toast-store"
 import { legacyLocalStorage } from "./setup"
 
 let stop: (() => void) | undefined
@@ -60,6 +67,34 @@ describe("workspace startup", () => {
       lastCheckIn: "2026-11-17",
     })
     expect(config.grid.items[0]).not.toHaveProperty("lastCheckIn")
+  })
+
+  it("persists album deletions and restores only the selected plants on undo", async () => {
+    await localWorkspace.initialize()
+    const removed: GardenPlant = {
+      slot: 4,
+      plantedAt: 100,
+      species: "flowers",
+      seed: 1,
+      appearance: "varied",
+    }
+    const retained = { ...removed, plantedAt: 200, seed: 2 }
+    await rehydrateData()
+    useGardenStore.projection.update({ album: [removed, retained] })
+    await flushStorage()
+
+    expect(removeGardenAlbumPlants([gardenAlbumPlantKey(removed)])).toBe(true)
+    await flushStorage()
+    expect((await localWorkspace.read()).config.garden.album).toEqual([
+      retained,
+    ])
+
+    useToastStore.getState().messages.at(-1)!.action!.run()
+    await flushStorage()
+    expect((await localWorkspace.read()).config.garden.album).toEqual([
+      removed,
+      retained,
+    ])
   })
   it("seeds the development demo for a fresh workspace after automatic garden migration", async () => {
     stop = await prepareData()

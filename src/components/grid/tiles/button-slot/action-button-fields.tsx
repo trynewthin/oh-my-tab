@@ -14,7 +14,7 @@ import {
   systemActionRegistry,
 } from "@/lib/system-actions"
 import type { GridItem } from "@/lib/grid/types"
-import { updateGridItem } from "@/application/widget-actions"
+import { updateGridItem } from "@/application/grid/items"
 
 export default function ActionButtonFields({
   item,

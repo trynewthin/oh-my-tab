@@ -9,6 +9,11 @@ export function selectSearchEngine(id: string) {
   useSearchEngineStore.getState().selectEngine(id)
 }
 
+export function selectBrowserSearch() {
+  if (canSelectBrowserSearch())
+    usePrivacyStore.getState().setBrowserSearch(true)
+}
+
 export function runHomeSearch(query: string, t: (key: string) => string) {
   const { engines, selectedId, openInNewTab } = useSearchEngineStore.getState()
   if (usePrivacyStore.getState().browserSearch && canSelectBrowserSearch()) {

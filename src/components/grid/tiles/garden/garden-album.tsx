@@ -6,13 +6,15 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
-import { useGardenStore, setGardenState } from "@/stores/garden-store"
-import { plantSeed, plantName } from "@/lib/garden"
-import { toast } from "@/stores/toast-store"
+import {
+  gardenAlbumPlantKey,
+  removeGardenAlbumPlants,
+} from "@/application/grid/garden"
+import { useGardenStore } from "@/stores/garden-store"
+import { plantName } from "@/lib/garden"
 import type { EcosystemItem, GardenPlant } from "@/lib/grid/types"
 import Ecosystem from "./ecosystem"
 import { useTranslation } from "react-i18next"
-const keyOf = (plant: GardenPlant) => `${plantSeed(plant)}-${plant.plantedAt}`
 export default function GardenAlbum({
   value,
   canDisplay,
@@ -29,32 +31,7 @@ export default function GardenAlbum({
   const [selecting, setSelecting] = useState(false)
   const [selected, setSelected] = useState<string[]>([])
   function removeSelected() {
-    const current = useGardenStore.getState().album
-    const removed = current.filter((plant) => selected.includes(keyOf(plant)))
-    if (!removed.length) return
-    setGardenState({
-      album: current.filter((plant) => !selected.includes(keyOf(plant))),
-    })
-    setSelected([])
-    toast(
-      t("grid.ecosystem.albumRemoved", { count: removed.length }),
-      "success",
-      {
-        label: t("grid.notify.undo"),
-        run: () => {
-          const latest = useGardenStore.getState().album
-          setGardenState({
-            album: [
-              ...latest,
-              ...removed.filter(
-                (plant) =>
-                  !latest.some((entry) => keyOf(entry) === keyOf(plant))
-              ),
-            ].sort((a, b) => a.plantedAt - b.plantedAt),
-          })
-        },
-      }
-    )
+    if (removeGardenAlbumPlants(selected)) setSelected([])
   }
   return (
     <Dialog
@@ -91,7 +68,9 @@ export default function GardenAlbum({
                   variant="outline"
                   onClick={() =>
                     setSelected(
-                      selected.length === album.length ? [] : album.map(keyOf)
+                      selected.length === album.length
+                        ? []
+                        : album.map(gardenAlbumPlantKey)
                     )
                   }
                 >
@@ -126,10 +105,12 @@ export default function GardenAlbum({
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               {album.map((plant) => (
                 <button
-                  key={keyOf(plant)}
+                  key={gardenAlbumPlantKey(plant)}
                   role={selecting ? "checkbox" : undefined}
                   aria-checked={
-                    selecting ? selected.includes(keyOf(plant)) : undefined
+                    selecting
+                      ? selected.includes(gardenAlbumPlantKey(plant))
+                      : undefined
                   }
                   aria-label={plantName(plant)}
                   disabled={!selecting && !canDisplay}
@@ -141,13 +122,15 @@ export default function GardenAlbum({
                   onClick={() =>
                     selecting
                       ? setSelected((previous) =>
-                          previous.includes(keyOf(plant))
-                            ? previous.filter((key) => key !== keyOf(plant))
-                            : [...previous, keyOf(plant)]
+                          previous.includes(gardenAlbumPlantKey(plant))
+                            ? previous.filter(
+                                (key) => key !== gardenAlbumPlantKey(plant)
+                              )
+                            : [...previous, gardenAlbumPlantKey(plant)]
                         )
                       : onDisplay(plant)
                   }
-                  className={`min-w-0 rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 ${selected.includes(keyOf(plant)) ? "ring-2 ring-primary ring-inset" : ""}`}
+                  className={`min-w-0 rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 ${selected.includes(gardenAlbumPlantKey(plant)) ? "ring-2 ring-primary ring-inset" : ""}`}
                 >
                   <div className="aspect-square">
                     <Ecosystem

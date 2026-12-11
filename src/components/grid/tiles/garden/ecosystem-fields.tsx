@@ -1,5 +1,5 @@
 import GardenAlbum from "./garden-album"
-import { saveGardenWidget } from "@/application/garden"
+import { saveGardenWidget } from "@/application/grid/garden"
 import { useGardenStore } from "@/stores/garden-store"
 import {
   careForPlant,

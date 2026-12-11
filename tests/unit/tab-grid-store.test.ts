@@ -1,11 +1,11 @@
+import { addFolderTab, groupItems } from "@/application/grid/folders"
 import {
-  addFolderTab,
-  groupItems,
   importBookmarks,
   removeItems,
   saveItem,
+  setAllTabDynamicEffects,
   upsertBookmark,
-} from "@/application/grid-actions"
+} from "@/application/grid/items"
 import { describe, expect, it, beforeEach } from "vitest"
 import { useTabGridStore } from "@/stores/tab-grid-store"
 import { useToastStore } from "@/stores/toast-store"
@@ -183,12 +183,12 @@ describe("grid actions", () => {
       dynamicEffect: false,
     } satisfies FolderItem
     reset([root, container])
-    useTabGridStore.getState().setAllTabDynamicEffects(true)
+    setAllTabDynamicEffects(true)
     const items = useTabGridStore.getState().items
     expect((items[0] as TabItem).dynamicEffect).toBe(true)
     expect((items[1] as FolderItem).tabs[0].dynamicEffect).toBe(false)
     expect((items[1] as FolderItem).dynamicEffect).toBe(true)
-    useTabGridStore.getState().setAllTabDynamicEffects(false)
+    setAllTabDynamicEffects(false)
     const disabled = useTabGridStore.getState().items
     expect((disabled[0] as TabItem).dynamicEffect).toBe(false)
     expect((disabled[1] as FolderItem).dynamicEffect).toBe(false)

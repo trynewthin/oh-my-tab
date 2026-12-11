@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/popover"
 import type { ButtonSlotControl } from "@/lib/grid/types"
 import { systemActionRegistry } from "@/lib/system-actions"
-import { useTabGridStore } from "@/stores/tab-grid-store"
+import { removeSlotControl } from "@/application/grid/widgets"
 
 export default function ButtonSlotRemovePopover({
   slotId,
@@ -29,7 +29,7 @@ export default function ButtonSlotRemovePopover({
   const { t } = useTranslation()
   const [failed, setFailed] = useState(false)
   function remove(mode: "delete" | "release") {
-    const removed = useTabGridStore.getState().removeSlotControl({
+    const removed = removeSlotControl({
       slotId,
       controlId: control.id,
       mode,

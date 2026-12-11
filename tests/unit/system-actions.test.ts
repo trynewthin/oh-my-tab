@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, test } from "vitest"
 
 import { runSystemAction } from "@/application/system-actions"
+import { createTabItem } from "@/lib/grid/factory"
 import { useGridSelectionStore } from "@/stores/grid-selection-store"
 import {
   isSystemActionOnSurface,
@@ -9,7 +10,9 @@ import {
 } from "@/lib/system-actions"
 import { defaultSettingsSection } from "@/lib/settings-sections"
 import { useSystemOverlayStore } from "@/stores/system-overlay-store"
+import { useTabGridStore } from "@/stores/tab-grid-store"
 import { useThemeStore } from "@/stores/theme-store"
+import { useToastStore } from "@/stores/toast-store"
 
 describe("system button actions", () => {
   beforeEach(() => {
@@ -29,10 +32,27 @@ describe("system button actions", () => {
   })
 
   test("sets the requested theme without cycling through modes", () => {
-    runSystemAction({ id: "set-theme", theme: "system" })
+    useThemeStore.getState().setTheme("system")
     expect(useThemeStore.getState().theme).toBe("system")
-    runSystemAction({ id: "set-theme", theme: "dark" })
+    useThemeStore.getState().setTheme("dark")
     expect(useThemeStore.getState().theme).toBe("dark")
+  })
+
+  test("tidies the active grid layout and restores it on undo", () => {
+    const item = createTabItem({ name: "Example", url: "https://example.com" })
+    const previous = { [item.id]: { x: 4, y: 4 } }
+    useTabGridStore.setState({
+      items: [item],
+      layouts: { 24: previous },
+      lastLayoutColumns: 24,
+    })
+
+    runSystemAction("tidy-grid")
+    expect(useTabGridStore.getState().layouts[24]).toEqual({
+      [item.id]: { x: 0, y: 0 },
+    })
+    useToastStore.getState().messages.at(-1)!.action!.run()
+    expect(useTabGridStore.getState().layouts[24]).toEqual(previous)
   })
 
   test("toggles multi-select mode", () => {

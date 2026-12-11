@@ -7,7 +7,7 @@ import {
 import { validGridItem } from "@/lib/grid/validation"
 import { applyUtilityConfiguration, localDateKey } from "@/lib/widgets/model"
 import { useTabGridStore } from "@/stores/tab-grid-store"
-import { updateUtilityWidget } from "@/application/widget-actions"
+import { updateUtilityWidget } from "@/application/grid/widgets"
 
 export type WidgetFieldsProps<Kind extends UtilityWidgetKind> = {
   draft: Extract<UtilityWidgetItem, { kind: Kind }>

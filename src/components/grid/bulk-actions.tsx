@@ -14,7 +14,8 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog"
 import { useGridSelectionStore } from "@/stores/grid-selection-store"
-import { groupItems, removeItems } from "@/application/grid-actions"
+import { groupItems } from "@/application/grid/folders"
+import { removeItems } from "@/application/grid/items"
 import { useTabGridStore } from "@/stores/tab-grid-store"
 import { resolveGroupAction } from "@/lib/grid/grouping"
 import { useTranslation } from "react-i18next"

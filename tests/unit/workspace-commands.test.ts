@@ -6,7 +6,7 @@ import {
 import { WorkspaceService, configEntries } from "@/lib/data/workspace"
 import { configSchema, defaultConfig } from "@/lib/data/config"
 import type { WorkspaceCommand } from "@/lib/data/commands"
-import { createCatalogComponent } from "@/application/grid-catalog"
+import { createCatalogComponent } from "@/application/grid/catalog"
 import { cacheDeletionPlan } from "@/lib/data/maintenance"
 import { STORAGE_VERSION } from "@/lib/data-version"
 import { decodeBackup, encodeBackup } from "@/lib/backup-codec"

@@ -1,4 +1,4 @@
-import { upsertBookmark } from "@/application/grid-actions"
+import { upsertBookmark } from "@/application/grid/items"
 import { flushStorageWrites } from "@/application/storage-management"
 import { rehydrateData } from "@/application/hydrate"
 import { findBookmarkByUrl } from "@/lib/bookmark-lookup"

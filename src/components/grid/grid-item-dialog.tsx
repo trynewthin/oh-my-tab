@@ -1,6 +1,6 @@
 import { useState } from "react"
 import CatalogComponentPreview from "./catalog-component-preview"
-import { saveItem } from "@/application/grid-actions"
+import { saveItem } from "@/application/grid/items"
 import {
   CalendarCheck,
   DotsNine,
@@ -29,7 +29,7 @@ import {
   type CatalogSection,
   type GridItemSize,
 } from "@/lib/grid/registry"
-import { createCatalogComponent } from "@/application/grid-catalog"
+import { createCatalogComponent } from "@/application/grid/catalog"
 import { useTranslation } from "react-i18next"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
 

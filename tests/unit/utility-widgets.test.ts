@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest"
-import { createCatalogComponent } from "@/application/grid-catalog"
+import { createCatalogComponent } from "@/application/grid/catalog"
 import {
   catalogComponentKinds,
   getComponentSizeOptions,

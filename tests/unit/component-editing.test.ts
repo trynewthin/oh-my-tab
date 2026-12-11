@@ -1,19 +1,17 @@
 import { beforeEach, expect, test } from "vitest"
-import { createCatalogComponent } from "@/application/grid-catalog"
+import { createCatalogComponent } from "@/application/grid/catalog"
 import { createTabItem } from "@/lib/grid/factory"
 import { applyUtilityConfiguration } from "@/lib/widgets/model"
 import { useTabGridStore } from "@/stores/tab-grid-store"
-import {
-  updateGridItem,
-  updateUtilityWidget,
-} from "@/application/widget-actions"
+import { resizeItem, updateGridItem } from "@/application/grid/items"
+import { updateUtilityWidget } from "@/application/grid/widgets"
 
 beforeEach(() => useTabGridStore.setState({ items: [], layouts: {} }))
 
 test("live field updates preserve the latest resized shape", () => {
   const item = createTabItem({ name: "KEEP", url: "https://example.com" })
   useTabGridStore.setState({ items: [item] })
-  useTabGridStore.getState().resizeItem(item.id, "square-medium")
+  resizeItem(item.id, "square-medium")
   updateGridItem(item.id, (current) => ({ ...current, color: "#123456" }))
   expect(useTabGridStore.getState().items).toEqual([
     { ...item, size: "square-medium", color: "#123456" },

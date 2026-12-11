@@ -1,4 +1,7 @@
-import { selectSearchEngine } from "@/application/home-search"
+import {
+  selectBrowserSearch,
+  selectSearchEngine,
+} from "@/application/home-search"
 import { canSelectBrowserSearch } from "@/application/privacy"
 import { usePrivacyStore } from "@/stores/privacy-store"
 import { useState } from "react"
@@ -102,7 +105,7 @@ export default function SearchEngineSelect({
             className="w-full justify-start"
             aria-pressed={browserSearch}
             onClick={() => {
-              usePrivacyStore.getState().setBrowserSearch(true)
+              selectBrowserSearch()
               setOpen(false)
             }}
           >

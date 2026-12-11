@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next"
 import SettingItem from "@/components/settings/shared/setting-item"
 import { Input } from "@/components/ui/input"
 import { normalizeTabUrl, type TabItem } from "@/lib/grid/types"
-import { updateGridItem } from "@/application/widget-actions"
+import { updateGridItem } from "@/application/grid/items"
 import TabIconControls from "./tab-icon-controls"
 
 export default function TabFields({

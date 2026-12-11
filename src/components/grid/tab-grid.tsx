@@ -15,6 +15,8 @@ import {
 } from "@/lib/grid/grid-layout"
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { DndContext, type DragMoveEvent } from "@dnd-kit/core"
+import { resizeItem } from "@/application/grid/items"
+import { ensureLayout, setLayout } from "@/application/grid/layout"
 import { useTabGridStore } from "@/stores/tab-grid-store"
 import DraggableGridItem from "./drag/draggable-grid-item"
 import GridCollectionExpansion from "./drag/grid-collection-expansion"
@@ -59,7 +61,6 @@ export default function TabGrid({
   const toggleSelection = useGridSelectionStore((state) => state.toggle)
   const storeItems = useTabGridStore((state) => state.items)
   const savedItems = itemsOverride ?? storeItems
-  const resizeItem = useTabGridStore((state) => state.resizeItem)
   const gridRef = useRef<HTMLDivElement>(null)
   const {
     selecting,
@@ -83,7 +84,6 @@ export default function TabGrid({
     closeEditSession,
   } = useGridEditingSession(savedItems, preview, gridRef)
   const layouts = useTabGridStore((state) => state.layouts)
-  const ensureLayout = useTabGridStore((state) => state.ensureLayout)
   const wideGridColumns = useHomeSettingsStore((state) => state.wideGridColumns)
   const narrowGridColumns = useHomeSettingsStore(
     (state) => state.narrowGridColumns
@@ -207,16 +207,7 @@ export default function TabGrid({
   useEffect(() => {
     if (preview || width <= 0 || dragging || resizePreview) return
     ensureLayout(columns)
-  }, [
-    preview,
-    columns,
-    width,
-    items,
-    layouts,
-    dragging,
-    resizePreview,
-    ensureLayout,
-  ])
+  }, [preview, columns, width, items, layouts, dragging, resizePreview])
 
   const sensors = useGridSensors({ columnStep, rowStep })
 
@@ -384,9 +375,7 @@ export default function TabGrid({
                             [id]
                           )
                           resizeItem(id, size)
-                          useTabGridStore
-                            .getState()
-                            .setLayout(columns, positionsOnly(nextPlacements))
+                          setLayout(columns, positionsOnly(nextPlacements))
                         },
                       }
                     : undefined

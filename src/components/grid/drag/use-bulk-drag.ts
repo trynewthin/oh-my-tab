@@ -1,6 +1,6 @@
 import { useEffect, useState, type RefObject } from "react"
 import { useGridSelectionStore } from "@/stores/grid-selection-store"
-import { useTabGridStore } from "@/stores/tab-grid-store"
+import { setLayout } from "@/application/grid/layout"
 import {
   placeItems,
   positionsOnly,
@@ -123,8 +123,7 @@ export function useBulkDrag({
           () => window.removeEventListener("click", suppressClick, true),
           0
         )
-        if (deltaX || deltaY)
-          useTabGridStore.getState().setLayout(columns, positionsOnly(next))
+        if (deltaX || deltaY) setLayout(columns, positionsOnly(next))
       }
       cancel()
     }

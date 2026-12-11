@@ -10,7 +10,7 @@ import {
   type FormEvent,
 } from "react"
 import { Plus, Tray, Trash } from "@phosphor-icons/react"
-import { useTabGridStore } from "@/stores/tab-grid-store"
+import { updateTodoTasks } from "@/application/grid/widgets"
 import {
   CollectionGrid,
   CollectionViewport,
@@ -59,12 +59,11 @@ export default function TodoList({
   })
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null)
   const [text, setText] = useState("")
-  const update = useTabGridStore((state) => state.updateTodoTasks)
   function add(event: FormEvent) {
     event.preventDefault()
     const title = text.trim()
     if (!title || preview || item.tasks.length >= 200) return
-    update(item.id, (tasks) => [
+    updateTodoTasks(item.id, (tasks) => [
       { id: crypto.randomUUID(), text: title, done: false },
       ...tasks,
     ])
@@ -162,7 +161,7 @@ export default function TodoList({
                     checked={task.done}
                     disabled={preview}
                     onCheckedChange={() =>
-                      update(item.id, (tasks) =>
+                      updateTodoTasks(item.id, (tasks) =>
                         tasks.map((t) =>
                           t.id === task.id ? { ...t, done: !t.done } : t
                         )
@@ -191,7 +190,7 @@ export default function TodoList({
                           setConfirmDelete(task.id)
                           return
                         }
-                        update(item.id, (tasks) =>
+                        updateTodoTasks(item.id, (tasks) =>
                           tasks.filter((t) => t.id !== task.id)
                         )
                         setConfirmDelete(null)

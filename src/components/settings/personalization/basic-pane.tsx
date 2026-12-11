@@ -5,7 +5,6 @@ import UiAppearanceSettings from "./ui-appearance-settings"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
 import { useThemeStore } from "@/stores/theme-store"
-import { runSystemAction } from "@/application/system-actions"
 import { useTranslation } from "react-i18next"
 import { Desktop, Moon, Palette, Sun } from "@phosphor-icons/react"
 
@@ -23,6 +22,7 @@ const themeOptions = [
 export default function BasicPane() {
   const { t } = useTranslation()
   const theme = useThemeStore((state) => state.theme)
+  const setTheme = useThemeStore((state) => state.setTheme)
   const color = useHomeSettingsStore((state) => state.color)
   const setColor = useHomeSettingsStore((state) => state.setColor)
   return (
@@ -49,7 +49,7 @@ export default function BasicPane() {
             onValueChange={(values) => {
               const value = values[0]
               if (value === "light" || value === "dark" || value === "system")
-                runSystemAction({ id: "set-theme", theme: value })
+                setTheme(value)
             }}
           >
             {themeOptions.map((option) => (

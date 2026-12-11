@@ -9,7 +9,7 @@ import {
   ContextMenuTrigger,
 } from "@/components/ui/context-menu"
 import type { GridItem } from "@/lib/grid/types"
-import { removeItem } from "@/application/grid-actions"
+import { removeItem } from "@/application/grid/items"
 import { useTranslation } from "react-i18next"
 
 export default function GridItemContextMenu({

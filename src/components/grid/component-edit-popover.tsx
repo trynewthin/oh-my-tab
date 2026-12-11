@@ -14,8 +14,7 @@ import {
 } from "@/lib/grid/registry"
 import type { GridItem } from "@/lib/grid/types"
 import { isUtilityWidget } from "@/lib/widgets/types"
-import { updateGridItem } from "@/application/widget-actions"
-import { useTabGridStore } from "@/stores/tab-grid-store"
+import { randomizeItemColor, updateGridItem } from "@/application/grid/items"
 import ItemEditPopover from "./shared/item-edit-popover"
 import ActionButtonFields from "./tiles/button-slot/action-button-fields"
 import TabFields from "./tiles/bookmark/tab-fields"
@@ -108,9 +107,7 @@ export default function ComponentEditPopover({
               size="icon"
               className={controlClassName}
               aria-label={t("grid.menu.randomColor")}
-              onClick={() =>
-                useTabGridStore.getState().randomizeItemColor(item.id)
-              }
+              onClick={() => randomizeItemColor(item.id)}
             >
               <Shuffle />
             </Button>

@@ -12,7 +12,7 @@ import FolderTabRow, {
   type FolderTabRendererProps,
 } from "@/components/grid/tiles/folder/folder-tab-row"
 import { useTranslation } from "react-i18next"
-import { useTabGridStore } from "@/stores/tab-grid-store"
+import { removeFolderTab } from "@/application/grid/folders"
 import type { FolderTabDragData } from "./drag-types"
 
 export default function DraggableFolderTab({
@@ -30,7 +30,6 @@ export default function DraggableFolderTab({
   const openingEditor = useRef(false)
   const [anchor, setAnchor] = useState<HTMLDivElement | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
-  const removeFolderTab = useTabGridStore((state) => state.removeFolderTab)
   const { t } = useTranslation()
   const node = useRef<HTMLDivElement | null>(null)
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({

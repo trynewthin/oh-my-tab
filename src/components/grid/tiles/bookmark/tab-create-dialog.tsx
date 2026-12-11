@@ -3,7 +3,7 @@ import { useState } from "react"
 import SettingItem from "@/components/settings/shared/setting-item"
 import ColorPicker from "@/components/ui/color-picker"
 import { Input } from "@/components/ui/input"
-import { saveItem } from "@/application/grid-actions"
+import { saveItem } from "@/application/grid/items"
 import { normalizeTabUrl, type TabItem } from "@/lib/grid/types"
 import {
   componentDefaultName,

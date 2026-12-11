@@ -2,6 +2,7 @@ import { z } from "zod"
 import { materialOverridesSchema } from "@/lib/material/config"
 import {
   materialStyles,
+  normalizeMaterialStyle,
   supportsMaterial,
   type MaterialTarget,
 } from "@/lib/material/registry"
@@ -64,8 +65,14 @@ const settingsMaterialTargets = {
 
 function materialFor(slot: keyof typeof settingsMaterialTargets) {
   return z
-    .enum(materialStyles)
-    .refine((style) => supportsMaterial(style, settingsMaterialTargets[slot]))
+    .preprocess(
+      normalizeMaterialStyle,
+      z
+        .enum(materialStyles)
+        .refine((style) =>
+          supportsMaterial(style, settingsMaterialTargets[slot])
+        )
+    )
     .optional()
 }
 

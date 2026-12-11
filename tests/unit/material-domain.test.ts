@@ -63,6 +63,7 @@ test("material resolution preserves legacy overrides, inherited values and zero 
   const inherited = {
     burningAmplitude: 1.5,
     burningV2: { ...materialRegistry["burning-v2"].defaults, intensity: 83 },
+    sunCaustics: { ...materialRegistry["sun-caustics"].defaults, speed: 0 },
     fairIsle: { ...materialRegistry["fair-isle"].defaults, stitchSize: 12 },
     liquidGlass: { ...materialRegistry["liquid-glass"].defaults, clarity: 91 },
   }
@@ -89,7 +90,16 @@ test("material resolution preserves legacy overrides, inherited values and zero 
       fromTheme.settingsAppearance?.materialParameters?.background
     )["burning-v2"].params
   ).toEqual(inherited.burningV2)
-  expect(control.particles.params.amplitude).toBe(1)
+  expect(control["topo-contour"].params).toEqual(
+    materialRegistry["topo-contour"].defaults
+  )
+  expect(control["sun-caustics"].params).toEqual(inherited.sunCaustics)
+  const topo = { ...control["topo-contour"].params, density: 10 }
+  expect(
+    resolveMaterials(target, inherited, { "topo-contour": topo })[
+      "topo-contour"
+    ].params
+  ).toEqual(topo)
   expect(control["liquid-glass"].params.clarity).toBe(91)
   expect(materialOverride(control.burning)).toEqual({ burning: 0 })
 
@@ -127,7 +137,7 @@ test("setMaterialPreference clamps amplitudes and preserves unchanged fairIsle a
   )
 
   store.getState().setMaterialPreference({
-    id: "particles",
+    id: "burning",
     params: { amplitude: Number.NaN },
   })
   expect(store.getState().burningAmplitude).toBe(

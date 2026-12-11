@@ -182,7 +182,7 @@ describe("tab appearance tiers", () => {
     try {
       store.getState().applyUnifiedTabAppearance(tabDensityPatch("comfortable"))
       store.getState().applyUnifiedTabAppearance(tabIconShapePatch("circle"))
-      store.getState().setUnifiedTabTexture("particles")
+      store.getState().setUnifiedTabTexture("topo-contour")
       store.getState().setUnifiedTabEffectCoverage(tabCoverageValue("large"))
       await flushStorage()
 
@@ -207,8 +207,8 @@ describe("tab appearance tiers", () => {
       })
       expect(seen[1].tabAppearance.iconRadius).toBe(50)
       expect(seen[1].squareTabAppearance.iconRadius).toBe(50)
-      expect(seen[2].tabTexture).toBe("particles")
-      expect(seen[2].squareTabTexture).toBe("particles")
+      expect(seen[2].tabTexture).toBe("topo-contour")
+      expect(seen[2].squareTabTexture).toBe("topo-contour")
       expect(seen[3].tabEffectCoverage).toBe(90)
       expect(seen[3].squareTabEffectCoverage).toBe(90)
 

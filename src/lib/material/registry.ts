@@ -1,5 +1,13 @@
 import { z } from "zod"
 import {
+  DEFAULT_TOPO_CONTOUR,
+  topoContourSettingsSchema,
+} from "@/lib/material/topo-contour"
+import {
+  DEFAULT_SUN_CAUSTICS,
+  sunCausticsSettingsSchema,
+} from "@/lib/material/sun-caustics"
+import {
   burningV2SettingsSchema,
   DEFAULT_BURNING_V2,
 } from "@/lib/material/burning-v2"
@@ -70,13 +78,17 @@ export const materialRegistry = {
     schema: burningV2SettingsSchema,
     defaults: DEFAULT_BURNING_V2,
   },
-  particles: {
-    labelKey: "settings.effects.particles",
+  "topo-contour": {
+    labelKey: "settings.effects.topoContour",
     placements: { settings: materialPlacements, preview: background },
-    schema: amplitudeParams,
-    defaults: amplitudeDefaults,
-    range: materialAmplitudeRange,
-    rangeLabelKey: "settings.material.breathingAmplitude",
+    schema: topoContourSettingsSchema,
+    defaults: DEFAULT_TOPO_CONTOUR,
+  },
+  "sun-caustics": {
+    labelKey: "settings.effects.sunCaustics",
+    placements: { settings: materialPlacements, preview: background },
+    schema: sunCausticsSettingsSchema,
+    defaults: DEFAULT_SUN_CAUSTICS,
   },
   "star-trails": {
     labelKey: "settings.effects.starTrails",
@@ -121,10 +133,18 @@ export const materialStyles = Object.keys(materialRegistry) as MaterialStyle[]
 export const homeMaterialStyles = [
   "burning",
   "burning-v2",
-  "particles",
+  "topo-contour",
+  "sun-caustics",
   "none",
 ] as const satisfies readonly MaterialStyle[]
-export const homeMaterialSchema = z.enum(homeMaterialStyles)
+export function normalizeMaterialStyle(value: unknown) {
+  return value === "particles" ? "topo-contour" : value
+}
+
+export const homeMaterialSchema = z.preprocess(
+  normalizeMaterialStyle,
+  z.enum(homeMaterialStyles)
+)
 export type HomeMaterial = z.output<typeof homeMaterialSchema>
 
 export type MaterialParams<Id extends MaterialStyle> = z.output<

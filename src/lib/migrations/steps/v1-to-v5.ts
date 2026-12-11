@@ -10,6 +10,7 @@ import {
   defaultTraditionalTopSpacing,
 } from "@/lib/home"
 import { defaultSearchShortcuts } from "@/lib/search/search-shortcuts"
+import { normalizeMaterialStyle } from "@/lib/material/registry"
 import { sanitizeTabAppearance } from "@/lib/appearance/tab-appearance"
 import { DEFAULT_FOLDER_BORDER } from "@/lib/appearance/folder-border"
 import { MOCK_DATA_VERSION } from "@/lib/grid/mock-version"
@@ -31,10 +32,15 @@ export function record(value: unknown): Record<string, unknown> {
 // 补齐旧主页字段，保留已保存的显式设置。
 export function migrateHomeState(value: unknown) {
   const home = { ...record(value) }
-  home.tabTexture ??=
-    home.effectStyle === "none" || home.effectStyle === "particles"
-      ? home.effectStyle
-      : "burning"
+  const legacyStyle = normalizeMaterialStyle(home.effectStyle)
+  home.tabTexture = normalizeMaterialStyle(
+    home.tabTexture ??
+      (legacyStyle === "none" || legacyStyle === "topo-contour"
+        ? legacyStyle
+        : "burning")
+  )
+  if (home.squareTabTexture !== undefined)
+    home.squareTabTexture = normalizeMaterialStyle(home.squareTabTexture)
   home.backgroundType ??= "solid"
   if (home.backgroundType === "explore") home.backgroundType = "solid"
   home.layoutMode ??= "traditional"

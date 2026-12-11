@@ -4,7 +4,8 @@ import { readStoredState } from "../helpers/storage"
 for (const [theme, effectStyle] of [
   ["light", "burning"],
   ["dark", "burning"],
-  ["dark", "particles"],
+  ["dark", "topo-contour"],
+  ["light", "sun-caustics"],
 ] as const) {
   test(`popup uses shared ${effectStyle} background and opaque ${theme} controls`, async ({
     page,
@@ -20,7 +21,7 @@ for (const [theme, effectStyle] of [
           JSON.stringify({
             state: {
               color: "#a58bc6",
-              effectStyle,
+              tabTexture: effectStyle,
               burningAmplitude: 1,
               transitionsEnabled: false,
             },
@@ -46,6 +47,19 @@ for (const [theme, effectStyle] of [
     await expect(
       page.locator(`[data-effect-style="${effectStyle}"]`)
     ).toBeVisible()
+    if (effectStyle !== "burning") {
+      const canvas = page.locator(`[data-${effectStyle}-canvas]`)
+      await expect
+        .poll(() =>
+          canvas.evaluate((node: HTMLCanvasElement) =>
+            node
+              .getContext("2d")!
+              .getImageData(0, 0, node.width, node.height)
+              .data.some((value, index) => index % 4 === 3 && value > 0)
+          )
+        )
+        .toBe(true)
+    }
     for (const name of ["名称", "链接"]) {
       const appearance = await page
         .getByLabel(name, { exact: true })

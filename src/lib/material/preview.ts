@@ -31,7 +31,8 @@ export const materialPreviewPresets: Record<
 > = {
   burning: backgroundScene("burning"),
   "burning-v2": backgroundScene("burning-v2"),
-  particles: backgroundScene("particles"),
+  "topo-contour": backgroundScene("topo-contour"),
+  "sun-caustics": backgroundScene("sun-caustics"),
   "star-trails": backgroundScene("star-trails"),
   "fair-isle": backgroundScene("fair-isle"),
   "liquid-glass": {

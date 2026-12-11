@@ -1,5 +1,4 @@
 import { createPixiEffect, type PixiEffect } from "./pixi-effect"
-import { createParticleCell, particleCell } from "./particle-texture"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
 import { useVisualTransition } from "@/hooks/use-visual-transition"
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
@@ -15,6 +14,8 @@ import {
 } from "./burning-clock"
 import type { EffectStyle } from "@/lib/home"
 import BurningV2Surface from "./burning-v2-surface"
+import SunCausticsSurface from "./sun-caustics-surface"
+import TopoContourSurface from "./topo-contour-surface"
 
 import { textureGrid, TEXTURE_CELL_SIZE, TEXTURE_GAP } from "./texture-grid"
 
@@ -31,6 +32,7 @@ type EffectSurfaceProps = {
   entrance?: boolean
   glass?: boolean
   transparent?: boolean
+  thumbnail?: boolean
   scope?: BurningFrameScope
   className?: string
 }
@@ -45,9 +47,10 @@ export default function EffectSurface({
     (state) => state.tabTexture
   )
   const effectStyle = effectStyleOverride ?? configuredEffectStyle
-  return effectStyle === "burning-v2" ? (
-    <BurningV2Surface {...props} />
-  ) : (
+  if (effectStyle === "burning-v2") return <BurningV2Surface {...props} />
+  if (effectStyle === "topo-contour") return <TopoContourSurface {...props} />
+  if (effectStyle === "sun-caustics") return <SunCausticsSurface {...props} />
+  return (
     <LegacyEffectSurface
       {...props}
       effectStyle={effectStyle}
@@ -71,7 +74,7 @@ function LegacyEffectSurface({
   transparent = false,
   scope,
 }: Omit<EffectSurfaceProps, "effectStyle"> & {
-  effectStyle: Exclude<EffectStyle, "burning-v2">
+  effectStyle: "burning" | "none"
 }) {
   const amplitude = useHomeSettingsStore(
     (state) => amplitudeOverride ?? state.burningAmplitude
@@ -136,7 +139,6 @@ function LegacyEffectSurface({
       seed,
       initial.grid,
       textureRow,
-      effectStyle,
       fill
     )
     pixi.current = effect
@@ -169,17 +171,11 @@ function LegacyEffectSurface({
           cell,
           x,
           y,
-          particle:
-            effectStyle === "particles"
-              ? createParticleCell(color, seed, x, y, grid.columns, fill)
-              : null,
           backgroundColor: "",
-          transform: "",
         }
       }
     )
     const burning = createBurningTexture(color, seed, grid.columns, fill)
-    const pointer = null
     const paint = (time?: number) => {
       const effect = pixi.current
       if (effect) {
@@ -190,26 +186,17 @@ function LegacyEffectSurface({
     }
     const paintCells = (time?: number) => {
       cells.forEach((entry) => {
-        const { cell, x, y, particle } = entry
-        const appearance = particle
-          ? particle(time, reveal.current.value, amplitude, pointer)
-          : {
-              backgroundColor: burning(
-                x,
-                y,
-                time,
-                reveal.current.value,
-                amplitude
-              ),
-              transform: "none",
-            }
-        if (entry.backgroundColor !== appearance.backgroundColor) {
-          cell.style.backgroundColor = appearance.backgroundColor
-          entry.backgroundColor = appearance.backgroundColor
-        }
-        if (entry.transform !== appearance.transform) {
-          cell.style.transform = appearance.transform
-          entry.transform = appearance.transform
+        const { cell, x, y } = entry
+        const backgroundColor = burning(
+          x,
+          y,
+          time,
+          reveal.current.value,
+          amplitude
+        )
+        if (entry.backgroundColor !== backgroundColor) {
+          cell.style.backgroundColor = backgroundColor
+          entry.backgroundColor = backgroundColor
         }
       })
     }
@@ -291,33 +278,17 @@ function LegacyEffectSurface({
                   key={index}
                   data-burn-cell
                   style={{
-                    ...(effectStyle === "particles"
-                      ? particleCell(
-                          color,
-                          seed,
-                          x,
-                          y,
-                          grid.columns,
-                          undefined,
-                          initialVisibility,
-                          amplitude,
-                          null,
-                          fill
-                        )
-                      : {
-                          backgroundColor: burningCell(
-                            color,
-                            seed,
-                            x,
-                            y,
-                            grid.columns,
-                            undefined,
-                            initialVisibility,
-                            amplitude,
-                            fill
-                          ),
-                          transform: "none",
-                        }),
+                    backgroundColor: burningCell(
+                      color,
+                      seed,
+                      x,
+                      y,
+                      grid.columns,
+                      undefined,
+                      initialVisibility,
+                      amplitude,
+                      fill
+                    ),
                   }}
                 />
               )

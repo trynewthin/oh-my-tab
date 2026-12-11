@@ -3,11 +3,6 @@ import {
   burningCell,
   createBurningTexture,
 } from "@/components/effects/burning-texture"
-import {
-  particleCell,
-  createParticleCell,
-} from "@/components/effects/particle-texture"
-
 const frames: [number | undefined, number, number][] = [
   [undefined, 1, 1],
   [0, 1, 1],
@@ -46,59 +41,16 @@ describe("effect textures", () => {
     }
   })
 
-  it("prepared particles preserve pointer, reduced motion and reveal states", () => {
-    for (let y = 0; y < 14; y++) {
-      for (let x = 0; x < 19; x++) {
-        const paint = createParticleCell("#eb9970", 739281, x, y, 19)
-        for (const [time, visibility, amplitude] of frames) {
-          for (const pointer of [
-            null,
-            { x: x * 9 + 4, y: y * 9 + 4 },
-            { x: 160, y: 100 },
-          ]) {
-            expect(paint(time, visibility, amplitude, pointer)).toEqual(
-              particleCell(
-                "#eb9970",
-                739281,
-                x,
-                y,
-                19,
-                time,
-                visibility,
-                amplitude,
-                pointer
-              )
-            )
-          }
-        }
-      }
-    }
-  })
-
   it("full coverage reaches every cell in static and animated frames while hidden surfaces stay hidden", () => {
     for (const columns of [1, 19, 37]) {
       for (const seed of [1, 183477, 739281]) {
         const paint = createBurningTexture("#3478f6", seed, columns, 1)
         for (let y = 0; y < 24; y++)
           for (let x = 0; x < columns; x++) {
-            const particle = createParticleCell(
-              "#3478f6",
-              seed,
-              x,
-              y,
-              columns,
-              1
-            )
             for (const time of [undefined, 0, 2.5, 40])
               for (const amplitude of [0, 1, 2]) {
                 expect(paint(x, y, time, 1, amplitude)).not.toBe("transparent")
-                expect(
-                  particle(time, 1, amplitude, null).backgroundColor
-                ).not.toBe("transparent")
                 expect(paint(x, y, time, 0, amplitude)).toBe("transparent")
-                expect(particle(time, 0, amplitude, null).backgroundColor).toBe(
-                  "transparent"
-                )
               }
           }
       }

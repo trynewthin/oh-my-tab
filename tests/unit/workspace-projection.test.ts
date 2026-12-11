@@ -94,17 +94,43 @@ describe("business projections", () => {
         materialParameters: { control: { particles: 0 } },
       },
     } as const
-    const config = { ...defaultConfig(), version: 5, theme }
-    expect(configSchema.safeParse(config).success).toBe(true)
+    const defaults = defaultConfig()
+    const home = {
+      ...defaults.home,
+      tabTexture: "particles",
+      squareTabTexture: "particles",
+      popupAppearance: {
+        ...defaults.home.popupAppearance,
+        effect: "particles",
+      },
+    }
+    const config = { ...defaults, version: 5, theme, home }
+    const normalizedTheme = {
+      ...theme,
+      settingsAppearance: {
+        ...theme.settingsAppearance,
+        controlMaterial: "topo-contour",
+        materialParameters: { control: {} },
+      },
+    }
+    const parsed = configSchema.parse(config)
+    expect(parsed.theme).toEqual(normalizedTheme)
+    expect(parsed.home).toMatchObject({
+      tabTexture: "topo-contour",
+      squareTabTexture: "topo-contour",
+      popupAppearance: { effect: "topo-contour" },
+    })
     expect(sanitizeState("omt.theme-mode", theme)).toEqual({
       ok: true,
-      state: theme,
+      state: normalizedTheme,
       partial: false,
     })
 
     const backup = await readBackup(await encodeBackup(config))
     await restoreBackup(backup, (await workspace.read()).revision)
-    expect((await workspace.capture()).config.theme).toEqual(theme)
+    const restored = (await workspace.capture()).config
+    expect(restored.theme).toEqual(normalizedTheme)
+    expect(restored.home).toEqual(parsed.home)
 
     await useThemeStore.projection.rehydrate()
     expect(useThemeStore.getState()).toMatchObject({
@@ -115,7 +141,7 @@ describe("business projections", () => {
     useThemeStore.getState().setUiRadius("small")
     await flushStorage()
     expect((await workspace.capture()).config.theme).toEqual({
-      ...theme,
+      ...normalizedTheme,
       uiRadius: "small",
     })
   })

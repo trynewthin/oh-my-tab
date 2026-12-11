@@ -4,11 +4,22 @@ import type { InheritedMaterials } from "@/lib/material/config"
 
 export function useMaterialDefaults(): InheritedMaterials {
   return useHomeSettingsStore(
-    useShallow(({ burningAmplitude, burningV2, fairIsle, liquidGlass }) => ({
-      burningAmplitude,
-      burningV2,
-      fairIsle,
-      liquidGlass,
-    }))
+    useShallow(
+      ({
+        burningAmplitude,
+        burningV2,
+        topoContour,
+        sunCaustics,
+        fairIsle,
+        liquidGlass,
+      }) => ({
+        burningAmplitude,
+        burningV2,
+        topoContour,
+        sunCaustics,
+        fairIsle,
+        liquidGlass,
+      })
+    )
   )
 }

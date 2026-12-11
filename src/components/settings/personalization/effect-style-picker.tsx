@@ -62,6 +62,7 @@ export default function EffectStylePicker({
               >
                 <EffectSurface
                   scope="preview"
+                  thumbnail
                   effectStyle={style}
                   color={color}
                   textureId={`effect-option-${style}`}

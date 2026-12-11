@@ -13,6 +13,8 @@ import AppearanceTabs from "../appearance-tabs"
 import BurningV2SettingsFields from "./burning-v2-settings"
 import FairIsleSettingsFields from "./fair-isle-settings"
 import LiquidGlassSettingsFields from "./liquid-glass-settings"
+import TopoContourSettingsFields from "./topo-contour-settings"
+import SunCausticsSettingsFields from "./sun-caustics-settings"
 
 type FairIslePreviewFields = Pick<
   ComponentProps<typeof FairIsleSettingsFields>,
@@ -55,6 +57,34 @@ export default function MaterialParameterFields({
       >
         {children}
       </BurningV2SettingsFields>
+    )
+  }
+  if (material.id === "topo-contour") {
+    return (
+      <TopoContourSettingsFields
+        color={color}
+        value={material.params}
+        onChange={(params) => onChange({ id: material.id, params })}
+        onReset={onReset}
+        resetDisabled={resetDisabled}
+        renderSection={renderSection}
+      >
+        {children}
+      </TopoContourSettingsFields>
+    )
+  }
+  if (material.id === "sun-caustics") {
+    return (
+      <SunCausticsSettingsFields
+        color={color}
+        value={material.params}
+        onChange={(params) => onChange({ id: material.id, params })}
+        onReset={onReset}
+        resetDisabled={resetDisabled}
+        renderSection={renderSection}
+      >
+        {children}
+      </SunCausticsSettingsFields>
     )
   }
   if (material.id === "fair-isle") {

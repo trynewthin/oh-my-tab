@@ -107,7 +107,7 @@ test("material cards configure independent preview surfaces and enforce placemen
     name: "像素燃烧 V2",
     exact: true,
   })
-  const particlesCard = catalog.getByRole("button", { name: "浮游点阵" })
+  const topoCard = catalog.getByRole("button", { name: "等高地貌" })
   const starTrailsCard = catalog.getByRole("button", { name: "星轨唱片" })
   const previous = catalog.getByRole("button", { name: "上一个材质" })
   const next = catalog.getByRole("button", { name: "下一个材质" })
@@ -148,11 +148,13 @@ test("material cards configure independent preview surfaces and enforce placemen
   await viewport.hover()
   const scrollTopBeforeWheel = await configurationScroll()
   await page.mouse.wheel(0, 100)
-  await expect.poll(() => leadingOffset(particlesCard)).toBeLessThan(2)
+  await expect.poll(() => leadingOffset(topoCard)).toBeLessThan(2)
   expect(await configurationScroll()).toBe(scrollTopBeforeWheel)
-  await particlesCard.click()
-  await expect(particlesCard).toHaveAttribute("aria-pressed", "true")
-  await expect(stage.locator('[data-effect-style="particles"]')).toHaveCount(1)
+  await topoCard.click()
+  await expect(topoCard).toHaveAttribute("aria-pressed", "true")
+  await expect(stage.locator('[data-effect-style="topo-contour"]')).toHaveCount(
+    1
+  )
   await customize.click()
   await expect(controls.getByRole("combobox")).toHaveCount(3)
 
@@ -166,7 +168,7 @@ test("material cards configure independent preview surfaces and enforce placemen
   await chooseMaterial("背景")
   await expect(materialOption("折光玻璃")).toHaveCount(0)
   await expect(materialOption("玻璃预览背景")).toBeVisible()
-  await expect(materialOption("浮游点阵")).toHaveAttribute(
+  await expect(materialOption("等高地貌")).toHaveAttribute(
     "aria-selected",
     "true"
   )
@@ -183,8 +185,8 @@ test("material cards configure independent preview surfaces and enforce placemen
     exact: true,
   })
   await expect(starTrailsName).toBeVisible()
-  await expect(particlesCard).toHaveAttribute("aria-pressed", "true")
-  await expect.poll(() => leadingOffset(particlesCard)).toBeLessThan(2)
+  await expect(topoCard).toHaveAttribute("aria-pressed", "true")
+  await expect.poll(() => leadingOffset(topoCard)).toBeLessThan(2)
 
   await starTrailsName.click()
   await expect(starTrailsCard).toHaveAttribute("aria-pressed", "true")
@@ -261,67 +263,120 @@ test("material cards configure independent preview surfaces and enforce placemen
   expect(scrolledControlTop).toBeCloseTo(controlTop, 0)
   expect((await controls.boundingBox())!.y).toBeCloseTo(controlsTop, 0)
   await controls.getByRole("button", { name: "重置材质预览" }).click()
-  await expect(backgroundMaterial).toHaveText("浮游点阵")
+  await expect(backgroundMaterial).toHaveText("等高地貌")
   await expect(
     preview.locator('[data-material-placement="card"] dd')
   ).toHaveText("无")
   await expect(
     preview.locator('[data-material-placement="control"] dd')
   ).toHaveText("无")
-  await expect(particlesCard).toHaveAttribute("aria-pressed", "true")
+  await expect(topoCard).toHaveAttribute("aria-pressed", "true")
   await controls.getByRole("button", { name: "收起自定义" }).click()
   await expect(customize).toHaveAttribute("aria-expanded", "false")
   await expect(controls.getByRole("combobox")).toHaveCount(0)
-  await expect(stage.locator('[data-effect-style="particles"]')).toHaveCount(1)
+  await expect(stage.locator('[data-effect-style="topo-contour"]')).toHaveCount(
+    1
+  )
 })
 
-test("particle style switches across surfaces and persists", async ({
+test("new materials render on tab previews and persist their parameters independently", async ({
   page,
 }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" })
   await page.getByRole("button", { name: "打开设置", exact: true }).click()
   const dialog = page.getByRole("dialog", { name: "设置", exact: true })
-  await openStripTabSettings(dialog)
+  const catalog = dialog.getByRole("group", { name: "材质列表" })
+  const styleButton = dialog.getByRole("button", { name: "选择背景样式" })
   const preview = dialog.locator("[data-appearance-preview]")
-  await dialog.getByRole("button", { name: "选择背景样式" }).click()
-  await page.getByRole("radio", { name: "浮游点阵", exact: true }).click()
-  await page.keyboard.press("Escape")
-  const surfaces = preview.locator('[data-effect-style="particles"]')
-  await expect(surfaces).toHaveCount(4)
-  await expect(surfaces.first()).toHaveAttribute("data-effect-phase", "visible")
-  await expect(
-    surfaces.first().locator("canvas[data-particle-canvas]")
-  ).toBeAttached()
-  await dialog.getByRole("button", { name: "材质", exact: true }).click()
-  const slider = dialog.getByRole("slider", { name: "呼吸幅度" })
-  await slider.focus()
-  await slider.press("Home")
-  await expect(slider).toHaveValue("0")
+  const selectStyle = async (name: string) => {
+    await styleButton.click()
+    await page.getByRole("radio", { name, exact: true }).click()
+    await page.keyboard.press("Escape")
+  }
+  const hasPaint = (canvas: Locator) =>
+    canvas.evaluate((node: HTMLCanvasElement) =>
+      node
+        .getContext("2d")!
+        .getImageData(0, 0, node.width, node.height)
+        .data.some((value, index) => index % 4 === 3 && value > 0)
+    )
+
+  for (const [name, id, presetName, sliderName, value] of [
+    ["等高地貌", "topo-contour", "冰川山脊", "等高线密度", "6"],
+    ["水光焦散", "sun-caustics", "晶棱星芒", "光纹锐度", "1.4"],
+  ] as const) {
+    await openStripTabSettings(dialog)
+    await selectStyle(name)
+    const surfaces = preview.locator(`[data-effect-style="${id}"]`)
+    await expect(surfaces).toHaveCount(4)
+    await expect(surfaces.first()).toHaveAttribute(
+      "data-effect-phase",
+      "visible"
+    )
+    await expect
+      .poll(() => hasPaint(surfaces.first().locator(`[data-${id}-canvas]`)))
+      .toBe(true)
+    await dialog.getByRole("button", { name: "材质", exact: true }).click()
+    const option = catalog.getByRole("button", { name, exact: true })
+    await option.click()
+    const stage = dialog.locator(
+      `[data-material-preview-stage] [data-${id}-canvas]`
+    )
+    await expect.poll(() => hasPaint(stage)).toBe(true)
+    await expect(option.locator(`[data-${id}-canvas]`)).toHaveCount(1)
+    const dark = await stage.evaluate((node: HTMLCanvasElement) =>
+      node.toDataURL()
+    )
+    await page.evaluate(() => document.documentElement.classList.toggle("dark"))
+    await expect
+      .poll(() => stage.evaluate((node: HTMLCanvasElement) => node.toDataURL()))
+      .not.toBe(dark)
+    const preset = dialog.getByRole("combobox", { name: "预设", exact: true })
+    await preset.click()
+    await page.getByRole("option", { name: presetName, exact: true }).click()
+    const slider = dialog.getByRole("slider", { name: sliderName })
+    await expect(slider).toHaveValue(value)
+    await slider.press("End")
+    await expect(preset).toContainText("自定义")
+    await slider.press("ArrowLeft")
+  }
   await expect
     .poll(async () => {
       const state = await readStoredState<{
         tabTexture: string
         burningAmplitude: number
+        topoContour: { density: number }
+        sunCaustics: { sharpness: number }
       }>(page, "omt.home-settings")
-      return [state.tabTexture, state.burningAmplitude]
+      return [
+        state.tabTexture,
+        state.burningAmplitude,
+        state.topoContour?.density,
+        state.sunCaustics?.sharpness,
+      ]
     })
-    .toEqual(["particles", 0])
+    .toEqual(["sun-caustics", 1, 10, 1.55])
+
   await page.reload()
   await page.getByRole("button", { name: "打开设置", exact: true }).click()
   await openStripTabSettings(dialog)
-  await expect(
-    dialog.getByRole("button", { name: "选择背景样式" })
-  ).toContainText("浮游点阵")
+  await expect(styleButton).toContainText("水光焦散")
   await dialog.getByRole("button", { name: "材质", exact: true }).click()
-  await expect(dialog.getByRole("slider", { name: "呼吸幅度" })).toHaveValue(
-    "0"
+  await catalog.getByRole("button", { name: "水光焦散", exact: true }).click()
+  await expect(dialog.getByRole("slider", { name: "光纹锐度" })).toHaveValue(
+    "1.55"
   )
-  await openStripTabSettings(dialog)
-  await dialog.getByRole("button", { name: "选择背景样式" }).click()
-  await page.getByRole("radio", { name: "像素燃烧", exact: true }).click()
-  await page.keyboard.press("Escape")
-  await expect(
-    preview.locator('[data-effect-style="burning"]').first()
-  ).toBeVisible()
+  await dialog
+    .getByRole("button", { name: "恢复水光焦散默认值", exact: true })
+    .click()
+  await expect(dialog.getByRole("slider", { name: "光纹锐度" })).toHaveValue(
+    "1"
+  )
+  await catalog.getByRole("button", { name: "上一个材质", exact: true }).click()
+  await catalog.getByRole("button", { name: "等高地貌", exact: true }).click()
+  await expect(dialog.getByRole("slider", { name: "等高线密度" })).toHaveValue(
+    "10"
+  )
 })
 
 test("Pixel burn V2 paints a still canvas, saves presets and resets its own parameters", async ({

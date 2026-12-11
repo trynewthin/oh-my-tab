@@ -474,7 +474,7 @@ test("square styles share the common radius while preserving other settings thro
     backgroundRotation: 90,
     backgroundFlipX: true,
   })
-  state.setSquareTabTexture("particles")
+  state.setSquareTabTexture("sun-caustics")
   state.setSquareTabEffectCoverage(84)
   await storage.flushStorage()
   const saved = snapshot()
@@ -498,7 +498,7 @@ test("square styles share the common radius while preserving other settings thro
       backgroundRotation: 90,
       backgroundFlipX: true,
     },
-    squareTabTexture: "particles",
+    squareTabTexture: "sun-caustics",
     squareTabEffectCoverage: 84,
   })
   useHomeSettingsStore

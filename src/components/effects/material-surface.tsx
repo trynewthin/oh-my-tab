@@ -10,6 +10,8 @@ import BurningV2Surface from "./burning-v2-surface"
 import EffectSurface from "./effect-surface"
 import LiquidGlassSurface from "./liquid-glass-surface"
 import StarTrailsSurface from "./star-trails-surface"
+import SunCausticsSurface from "./sun-caustics-surface"
+import TopoContourSurface from "./topo-contour-surface"
 
 export type FairIslePreview = {
   texture: FairIsleTexture
@@ -93,6 +95,24 @@ export default function MaterialSurface({
   if (material.id === "burning-v2") {
     return (
       <BurningV2Surface
+        {...props}
+        params={material.params}
+        thumbnail={thumbnail}
+      />
+    )
+  }
+  if (material.id === "topo-contour") {
+    return (
+      <TopoContourSurface
+        {...props}
+        params={material.params}
+        thumbnail={thumbnail}
+      />
+    )
+  }
+  if (material.id === "sun-caustics") {
+    return (
+      <SunCausticsSurface
         {...props}
         params={material.params}
         thumbnail={thumbnail}

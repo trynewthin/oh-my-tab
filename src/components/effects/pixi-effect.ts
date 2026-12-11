@@ -1,7 +1,6 @@
 import { isDocumentHidden } from "@/lib/visibility-motion"
 import { acquirePixiRenderer, presentPixi } from "@/lib/pixi-renderer"
 import { createBurningSampler } from "./burning-texture"
-import { createParticleSampler } from "./particle-texture"
 import {
   TEXTURE_CELL_SIZE,
   TEXTURE_STEP,
@@ -23,13 +22,12 @@ export function createPixiEffect(
   seed: number,
   geometry: TextureGrid,
   textureRow: number,
-  mode: "burning" | "particles",
   fill = 0
 ): PixiEffect {
   const canvas = document.createElement("canvas")
   canvas.style.cssText = "position:absolute;top:0;left:0"
   canvas.setAttribute("aria-hidden", "true")
-  canvas.dataset[mode === "burning" ? "burningCanvas" : "particleCanvas"] = ""
+  canvas.dataset.burningCanvas = ""
   canvas.dataset.renderer = "pixi"
   const grid = region.firstElementChild as HTMLElement
   const previous = grid.style.visibility
@@ -78,15 +76,7 @@ export function createPixiEffect(
           const sprite = new Sprite(Texture.WHITE)
           sprite.tint = color
           stage.addChild(sprite)
-          return {
-            x,
-            y,
-            sprite,
-            sample:
-              mode === "particles"
-                ? createParticleSampler(seed, x, textureRow + y, columns, fill)
-                : null,
-          }
+          return { x, y, sprite }
         })
       const cells = createCells()
       updateScene = (previous) => {
@@ -108,21 +98,22 @@ export function createPixiEffect(
         if (stopped || failed) return false
         if (isDocumentHidden()) return true
         const [time, visibility, amplitude] = latest
-        for (const { x, y, sprite, sample } of cells) {
-          const { alpha, dx, dy, scale } = sample
-            ? sample(time, visibility, amplitude)
-            : burning(x, textureRow + y, time, visibility, amplitude)
+        for (const { x, y, sprite } of cells) {
+          const { alpha, scale } = burning(
+            x,
+            textureRow + y,
+            time,
+            visibility,
+            amplitude
+          )
           sprite.visible = alpha > 0
           if (!sprite.visible) continue
           sprite.alpha = alpha
-          const scaled = TEXTURE_CELL_SIZE * scale
-          const left = geometry.left + x * TEXTURE_STEP
-          const top = geometry.top + y * TEXTURE_STEP
           sprite.position.set(
-            sample ? left + TEXTURE_CELL_SIZE / 2 + dx - scaled / 2 : left,
-            sample ? top + TEXTURE_CELL_SIZE / 2 + dy - scaled / 2 : top
+            geometry.left + x * TEXTURE_STEP,
+            geometry.top + y * TEXTURE_STEP
           )
-          sprite.width = sprite.height = scaled
+          sprite.width = sprite.height = TEXTURE_CELL_SIZE * scale
         }
         try {
           presentPixi(

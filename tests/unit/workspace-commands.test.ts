@@ -50,7 +50,7 @@ describe("domain transactions", () => {
       width: 480,
       padding: 28,
       color: "#8844cc",
-      effect: "particles" as const,
+      effect: "sun-caustics" as const,
       animated: false,
     }
     await service.execute(

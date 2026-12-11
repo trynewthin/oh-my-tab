@@ -117,7 +117,7 @@ describe("home domain", () => {
     const home = defaultHomeSettings()
     expect(
       applyMaterialPreference(home, {
-        id: "particles",
+        id: "burning",
         params: { amplitude: 9 },
       })
     ).toEqual({ burningAmplitude: 2 })
@@ -224,8 +224,8 @@ describe("home domain", () => {
         gap: 34,
         iconRadius: 20,
       },
-      tabTexture: "particles",
-      squareTabTexture: "particles",
+      tabTexture: "topo-contour",
+      squareTabTexture: "topo-contour",
       tabEffectCoverage: 90,
       squareTabEffectCoverage: 85,
     })
@@ -260,4 +260,41 @@ describe("home domain", () => {
       unsubscribe()
     }
   })
+})
+
+it("defaults missing new material settings and persists both independently", async () => {
+  const { topoContour, sunCaustics, ...legacy } = defaultHomeSettings()
+  const parsed = homeSchema.parse(legacy)
+  expect(sanitizeHomeSettings(parsed)).toMatchObject({
+    topoContour,
+    sunCaustics,
+  })
+
+  await workspace.initialize()
+  const store = useHomeSettingsStore
+  await store.projection.rehydrate()
+  const contour = { ...topoContour, preset: "custom" as const, density: 10 }
+  const caustics = {
+    ...sunCaustics,
+    preset: "custom" as const,
+    dispersion: 0.25,
+  }
+  const amplitude = store.getState().burningAmplitude
+  store
+    .getState()
+    .setMaterialPreference({ id: "topo-contour", params: contour })
+  store
+    .getState()
+    .setMaterialPreference({ id: "sun-caustics", params: caustics })
+  await flushStorage()
+  await store.projection.rehydrate()
+  const expected = {
+    topoContour: contour,
+    sunCaustics: caustics,
+    burningAmplitude: amplitude,
+  }
+  expect(store.getState()).toMatchObject(expected)
+  expect((await workspace.readSections(["home"])).data.home).toMatchObject(
+    expected
+  )
 })

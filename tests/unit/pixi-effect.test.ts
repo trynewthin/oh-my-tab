@@ -67,8 +67,7 @@ test("initializes the texture with the latest width when a folder changes column
     "#3478f6",
     seed,
     initial,
-    0,
-    "burning"
+    0
   )
 
   function expectTexture(geometry: TextureGrid) {

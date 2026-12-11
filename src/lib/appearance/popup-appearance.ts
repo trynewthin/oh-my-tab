@@ -1,5 +1,8 @@
 import { z } from "zod"
-import { homeMaterialStyles } from "@/lib/material/registry"
+import {
+  homeMaterialStyles,
+  normalizeMaterialStyle,
+} from "@/lib/material/registry"
 
 export const popupEffects = [
   "inherit",
@@ -22,7 +25,7 @@ export const popupAppearanceSchema = z.object({
     .int()
     .min(popupSizeLimits.padding.min)
     .max(popupSizeLimits.padding.max),
-  effect: z.enum(popupEffects),
+  effect: z.preprocess(normalizeMaterialStyle, z.enum(popupEffects)),
   color: z
     .string()
     .regex(/^#[0-9a-f]{6}$/i)

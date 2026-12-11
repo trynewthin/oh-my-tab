@@ -31,7 +31,8 @@ const effectLabels = {
   none: "settings.background.solid",
   burning: materialRegistry.burning.labelKey,
   "burning-v2": materialRegistry["burning-v2"].labelKey,
-  particles: materialRegistry.particles.labelKey,
+  "topo-contour": materialRegistry["topo-contour"].labelKey,
+  "sun-caustics": materialRegistry["sun-caustics"].labelKey,
 } as const
 
 export default function PopupSettings() {

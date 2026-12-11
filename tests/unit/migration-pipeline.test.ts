@@ -115,7 +115,7 @@ describe("configuration migration pipeline", () => {
       configSchema.parse(runConfigMigrations(fixture, { steps }))
     const oldest = migrated(v1)
     expect(oldest.home).toMatchObject({
-      tabTexture: "particles",
+      tabTexture: "topo-contour",
       transitionsEnabled: true,
       backgroundType: "solid",
     })

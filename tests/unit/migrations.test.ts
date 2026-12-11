@@ -288,12 +288,12 @@ describe("committed local migrations", () => {
       await rehydrateData()
       expect(await envelope("omt.home-settings")).toMatchObject({
         version: STORAGE_VERSION,
-        state: { text: "KEEP", gridScale: 1.8, tabTexture: "particles" },
+        state: { text: "KEEP", gridScale: 1.8, tabTexture: "topo-contour" },
       })
       expect(useHomeSettingsStore.getState()).toMatchObject({
         text: "KEEP",
         gridScale: 1.8,
-        tabTexture: "particles",
+        tabTexture: "topo-contour",
       })
       expect(await envelope("omt.privacy")).toEqual({
         version: STORAGE_VERSION,
@@ -371,7 +371,7 @@ describe("committed local migrations", () => {
     const home = await envelope("omt.home-settings")
     expect(home.version).toBe(STORAGE_VERSION)
     expect(home.state).toMatchObject({
-      tabTexture: "particles",
+      tabTexture: "topo-contour",
       transitionsEnabled: true,
       backgroundType: "solid",
       layoutMode: "traditional",
@@ -427,7 +427,7 @@ describe("committed local migrations", () => {
     await rehydrateData()
     expect(writes).not.toHaveBeenCalled()
     expect(await storage.readEntries(Object.keys(before))).toEqual(before)
-    expect(useHomeSettingsStore.getState().tabTexture).toBe("particles")
+    expect(useHomeSettingsStore.getState().tabTexture).toBe("topo-contour")
     await storage.clearAllData()
     await migrateStoredData()
     expect(
@@ -696,7 +696,7 @@ describe("backup migration boundary", () => {
     expect(config.version).toBe(CONFIG_VERSION)
     expect(config.garden.pointsUpdatedAt).toBe(now)
     expect(config.garden.points).toBe(9)
-    expect(config.home.tabTexture).toBe("particles")
+    expect(config.home.tabTexture).toBe("topo-contour")
     expect(config.home).not.toHaveProperty("effectStyle")
     vi.spyOn(Date, "now").mockReturnValue(now + 10000)
     expect(migrateConfig(config)).toEqual(config)

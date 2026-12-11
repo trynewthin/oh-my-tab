@@ -206,46 +206,92 @@ describe("persisted WebDAV connections", () => {
 })
 
 describe("WebDAV snapshot sync", () => {
-  it("accepts snapshots created before newer config defaults were introduced", async () => {
-    const oldConfig = { ...structuredClone(initial), version: 1 }
-    delete (oldConfig.home as Partial<Config["home"]>).newTabsDynamicEffect
-    const blob = await encodeBackup(oldConfig)
-    const hash = await contentHash(oldConfig)
-    const id = crypto.randomUUID()
-    const file = `oh-my-tab-snapshot-${id}.zip`
-    files.set(file, { blob, etag: '"old-snapshot"' })
-    files.set("oh-my-tab-sync.json", {
-      blob: new Blob([
-        JSON.stringify({
-          version: 1,
-          snapshotLimit: 5,
-          snapshots: [
-            {
-              id,
-              file,
-              deviceId: "old-release",
-              uploadedAt: Date.now(),
-              hash,
-              change: null,
-            },
-          ],
-          garbage: [],
-        }),
-      ]),
-      etag: '"old-index"',
-    })
-    await saveWebdavSettings(connection, 5)
+  it.each([1, 5])(
+    "downloads legacy v%s textures and reaches an equal sync baseline",
+    async (version) => {
+      const oldHome: Record<string, unknown> = {
+        ...structuredClone(initial.home),
+        squareTabTexture: "particles",
+        popupAppearance: {
+          ...initial.home.popupAppearance,
+          effect: "particles",
+        },
+      }
+      delete oldHome.topoContour
+      delete oldHome.sunCaustics
+      if (version === 1) {
+        delete oldHome.tabTexture
+        delete oldHome.newTabsDynamicEffect
+        oldHome.effectStyle = "particles"
+      } else {
+        oldHome.tabTexture = "particles"
+      }
+      const oldConfig = {
+        ...structuredClone(initial),
+        version,
+        home: oldHome,
+        theme: {
+          ...initial.theme,
+          settingsAppearance: {
+            controlMaterial: "particles",
+            materialParameters: { control: { particles: 0 } },
+          },
+        },
+      }
+      const blob = await encodeBackup(oldConfig)
+      const hash = await contentHash(oldConfig)
+      const id = crypto.randomUUID()
+      const file = `oh-my-tab-snapshot-${id}.zip`
+      files.set(file, { blob, etag: '"old-snapshot"' })
+      files.set("oh-my-tab-sync.json", {
+        blob: new Blob([
+          JSON.stringify({
+            version: 1,
+            snapshotLimit: 5,
+            snapshots: [
+              {
+                id,
+                file,
+                deviceId: "old-release",
+                uploadedAt: Date.now(),
+                hash,
+                change: null,
+              },
+            ],
+            garbage: [],
+          }),
+        ]),
+        etag: '"old-index"',
+      })
+      await saveWebdavSettings(connection, 5)
 
-    const plan = await prepareSync()
+      const plan = await prepareSync()
 
-    expect(plan.direction).toBe("download")
-    expect(plan.remote.backup?.config.home.newTabsDynamicEffect).toBe(false)
-    await executeSync(plan, "download")
-    expect((await currentBackup()).config.home.newTabsDynamicEffect).toBe(false)
-    const restored = await prepareSync()
-    expect(restored.localBackup.config).toEqual(restored.remote.backup?.config)
-    expect(restored.direction).toBe("equal")
-  })
+      expect(plan.direction).toBe("download")
+      const expectedHome = {
+        newTabsDynamicEffect: false,
+        tabTexture: "topo-contour",
+        squareTabTexture: "topo-contour",
+        popupAppearance: { effect: "topo-contour" },
+      }
+      expect(plan.remote.backup?.config.home).toMatchObject(expectedHome)
+      await executeSync(plan, "download")
+      const { config } = await currentBackup()
+      expect(config.home).toMatchObject(expectedHome)
+      expect(config.theme.settingsAppearance).toMatchObject({
+        controlMaterial: "topo-contour",
+        materialParameters: { control: {} },
+      })
+      expect(
+        config.theme.settingsAppearance?.materialParameters?.control
+      ).not.toHaveProperty("particles")
+      const restored = await prepareSync()
+      expect(restored.localBackup.config).toEqual(
+        restored.remote.backup?.config
+      )
+      expect(restored.direction).toBe("equal")
+    }
+  )
 
   it("uploads an initial snapshot, persists the baseline and excludes credentials from ZIP", async () => {
     await saveWebdavSettings(connection, 5)

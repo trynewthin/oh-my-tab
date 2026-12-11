@@ -1,7 +1,7 @@
 import { Gear, SquaresFour, type Icon } from "@phosphor-icons/react"
 import { lazy, type ComponentType } from "react"
 import type { AppId } from "@/lib/apps/ids"
-import type { AppStorage } from "@/lib/apps/storage"
+import type { AppStorage } from "@/application/apps"
 
 export type AppFrameDetails = {
   id: AppId

@@ -38,6 +38,26 @@ async function collectSource(dir) {
   return files
 }
 
+const isTypeOnlyImportClause = (clause) =>
+  Boolean(
+    clause &&
+    (clause.isTypeOnly ||
+      (!clause.name &&
+        clause.namedBindings &&
+        ts.isNamedImports(clause.namedBindings) &&
+        clause.namedBindings.elements.length > 0 &&
+        clause.namedBindings.elements.every((element) => element.isTypeOnly)))
+  )
+
+const isTypeOnlyExport = (node) =>
+  Boolean(
+    node.isTypeOnly ||
+    (node.exportClause &&
+      ts.isNamedExports(node.exportClause) &&
+      node.exportClause.elements.length > 0 &&
+      node.exportClause.elements.every((element) => element.isTypeOnly))
+  )
+
 function readSpecifiers(file, source) {
   const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true)
   const specifiers = []
@@ -47,9 +67,13 @@ function readSpecifiers(file, source) {
   }
   function visit(node) {
     if (ts.isImportDeclaration(node)) {
-      add(node.moduleSpecifier, "static", !node.importClause?.isTypeOnly)
+      add(
+        node.moduleSpecifier,
+        "static",
+        !isTypeOnlyImportClause(node.importClause)
+      )
     } else if (ts.isExportDeclaration(node)) {
-      add(node.moduleSpecifier, "static", !node.isTypeOnly)
+      add(node.moduleSpecifier, "static", !isTypeOnlyExport(node))
     } else if (ts.isImportEqualsDeclaration(node)) {
       if (ts.isExternalModuleReference(node.moduleReference))
         add(node.moduleReference.expression, "static", !node.isTypeOnly)
@@ -120,6 +144,13 @@ function resolveSpecifier(importer, specifier) {
   return candidates.find((candidate) => sourceFiles.has(candidate)) ?? null
 }
 
+function targetPath(importer, specifier) {
+  const imported = resolveSpecifier(importer, specifier)
+  if (imported) return relative(imported)
+  const resolved = specifierPath(importer, specifier)
+  return resolved ? relative(resolved) : specifier
+}
+
 // importer -> imported -> { static }
 const edges = new Map()
 const specifiersByFile = new Map()
@@ -127,10 +158,7 @@ for (const file of files) {
   const outgoing = new Map()
   edges.set(file, outgoing)
   const specifiers = readSpecifiers(file, await readFile(file, "utf8"))
-  specifiersByFile.set(
-    file,
-    specifiers.map(({ specifier }) => specifier)
-  )
+  specifiersByFile.set(file, specifiers)
   for (const { specifier, kind, runtime } of specifiers) {
     const target = resolveSpecifier(file, specifier)
     if (!target) continue
@@ -244,7 +272,7 @@ for (const file of files)
   if (relative(file).startsWith("src/lib/home/")) visitDomain(file)
 const domainViolations = []
 for (const file of domainFiles) {
-  for (const specifier of specifiersByFile.get(file) ?? [])
+  for (const { specifier } of specifiersByFile.get(file) ?? [])
     if (
       /^(?:react(?:-dom|-i18next)?|zustand|dexie)(?:\/|$)/.test(specifier) ||
       specifier.startsWith("@/i18n") ||
@@ -253,10 +281,19 @@ for (const file of domainFiles) {
       domainViolations.push(`${relative(file)} -> ${specifier}`)
 }
 
+const libReactViolations = []
+for (const [file, specifiers] of specifiersByFile) {
+  if (area(file) !== "lib") continue
+  for (const { specifier, runtime } of specifiers) {
+    if (runtime && /^react(?:-dom|-i18next)?(?:\/|$)/.test(specifier))
+      libReactViolations.push(`${relative(file)} -> ${specifier}`)
+  }
+}
+
 const dataLocalizationViolations = []
 for (const [file, specifiers] of specifiersByFile) {
   if (!relative(file).startsWith("src/lib/data/")) continue
-  for (const specifier of specifiers) {
+  for (const { specifier } of specifiers) {
     const imported = resolveSpecifier(file, specifier)
     if (imported && area(imported) === "i18n")
       dataLocalizationViolations.push(`${relative(file)} -> ${specifier}`)
@@ -267,7 +304,7 @@ const storeViolations = []
 for (const [file, specifiers] of specifiersByFile) {
   if (area(file) !== "stores") continue
   const importer = relative(file)
-  for (const specifier of specifiers) {
+  for (const { specifier } of specifiers) {
     const imported = resolveSpecifier(file, specifier)
     if (!imported || area(imported) !== "stores") continue
     const isHomeSliceComposition =
@@ -279,22 +316,48 @@ for (const [file, specifiers] of specifiersByFile) {
   }
 }
 
+const uiForbiddenLibPattern =
+  /^src\/lib\/(?:storage|backup-codec|apps\/(?:storage|dexie-app-repository))(?:\.[cm]?[jt]sx?|\/|$)|^src\/lib\/(?:data|migrations)(?:\/|$)/
+
 const uiStorageViolations = []
 for (const [file, specifiers] of specifiersByFile) {
   if (!["components", "hooks", "pages"].includes(area(file))) continue
-  for (const specifier of specifiers) {
-    const imported = resolveSpecifier(file, specifier)
-    const target = imported
-      ? relative(imported)
-      : specifier.replace(/^@\//, "src/")
-    if (
-      /^src\/lib\/(?:storage(?:\.[cm]?[jt]sx?|$)|(?:data|migrations)(?:\/|$))/.test(
-        target
-      )
-    )
+  for (const { specifier } of specifiers) {
+    if (uiForbiddenLibPattern.test(targetPath(file, specifier)))
       uiStorageViolations.push(`${relative(file)} -> ${specifier}`)
   }
 }
+
+const syncBackendViolations = []
+for (const [file, specifiers] of specifiersByFile) {
+  const importer = relative(file)
+  if (
+    !importer.startsWith("src/application/sync/") ||
+    importer.startsWith("src/application/sync/backends/") ||
+    importer === "src/application/sync/provider.ts"
+  )
+    continue
+  for (const { specifier } of specifiers) {
+    if (
+      targetPath(file, specifier).startsWith("src/application/sync/backends/")
+    )
+      syncBackendViolations.push(`${importer} -> ${specifier}`)
+  }
+}
+
+const entrypoints = new Set(["src/main.tsx", "src/popup.tsx"])
+const importedFiles = new Set()
+for (const [importer, outgoing] of edges) {
+  for (const target of outgoing.keys()) {
+    if (target !== importer) importedFiles.add(target)
+  }
+}
+const orphanModules = files
+  .filter(
+    (file) => !entrypoints.has(relative(file)) && !importedFiles.has(file)
+  )
+  .map(relative)
+  .sort()
 
 const storeLocalizationViolations = []
 for (const file of files) {
@@ -321,6 +384,13 @@ if (domainViolations.length) {
   )
   domainViolations.forEach((violation) => console.error(`  ${violation}`))
 }
+if (libReactViolations.length) {
+  failed = true
+  console.error(
+    "src/lib modules must not have runtime React or react-i18next dependencies:"
+  )
+  libReactViolations.forEach((violation) => console.error(`  ${violation}`))
+}
 if (dataLocalizationViolations.length) {
   failed = true
   console.error("Data modules must not import application translations:")
@@ -339,6 +409,20 @@ if (uiStorageViolations.length) {
     "Components, hooks and pages must access storage through application APIs:"
   )
   uiStorageViolations.forEach((violation) => console.error(`  ${violation}`))
+}
+if (syncBackendViolations.length) {
+  failed = true
+  console.error(
+    "Core sync engine modules must not import concrete sync backends directly:"
+  )
+  syncBackendViolations.forEach((violation) => console.error(`  ${violation}`))
+}
+if (orphanModules.length) {
+  failed = true
+  console.error(
+    `Orphan source modules with zero importers in src/ (${orphanModules.length}):`
+  )
+  orphanModules.forEach((file) => console.error(`  ${file}`))
 }
 if (storeLocalizationViolations.length) {
   failed = true

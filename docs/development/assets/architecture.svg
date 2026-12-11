@@ -97,7 +97,7 @@
 <text x="812" y="1064" font-size="14" font-weight="400" fill="#608273" text-anchor="start" font-family="DejaVu Sans Mono, monospace">execute · capture · restore</text>
 <text x="812" y="1093" font-size="14" font-weight="400" fill="#608273" text-anchor="start" font-family="DejaVu Sans Mono, monospace">repository · Dexie</text>
 </a>
-<text x="280" y="1188" font-size="15" font-weight="400" fill="#74818b" text-anchor="start" font-family="DejaVu Sans, WenQuanYi Micro Hei, Noto Sans CJK SC, Microsoft YaHei, sans-serif">UI 也可直接复用 lib；这里省略该连线。WebDAV 实现在 application/backends。</text>
+<text x="280" y="1188" font-size="15" font-weight="400" fill="#74818b" text-anchor="start" font-family="DejaVu Sans, WenQuanYi Micro Hei, Noto Sans CJK SC, Microsoft YaHei, sans-serif">UI 也可直接复用 lib；这里省略该连线。WebDAV 适配器在 application/sync/backends/webdav。</text>
 <rect x="80" y="1231" width="324" height="94" rx="13" fill="#fffdf7" stroke="#e5dcc9"/>
 <text x="96" y="1259" font-size="20" font-weight="600" fill="#816332" text-anchor="start" font-family="DejaVu Sans, WenQuanYi Micro Hei, Noto Sans CJK SC, Microsoft YaHei, sans-serif">统一业务数据库</text>
 <text x="96" y="1287" font-size="16" font-weight="400" fill="#857352" text-anchor="start" font-family="DejaVu Sans, WenQuanYi Micro Hei, Noto Sans CJK SC, Microsoft YaHei, sans-serif">Dexie / IndexedDB</text>

@@ -1,4 +1,4 @@
-import { validGardenPlant } from "@/lib/garden-plant"
+import { validGardenPlant } from "@/lib/garden/garden-plant"
 import { isComponentSize, isGridItemKind } from "@/lib/grid/registry"
 import { isUtilityWidget } from "@/lib/widgets/types"
 import { validUtilityWidget } from "@/lib/widgets/model"

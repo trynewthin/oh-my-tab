@@ -18,7 +18,7 @@ import {
   defaultPopupAppearance,
   popupEffects,
   popupSizeLimits,
-} from "@/lib/popup-appearance"
+} from "@/lib/appearance/popup-appearance"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
 import { AppearancePreviewFrame } from "../personalization/appearance-preview-stage"
 import AppearanceResetButton from "../personalization/appearance-reset-button"

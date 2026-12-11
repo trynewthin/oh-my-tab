@@ -18,7 +18,7 @@ import {
 import {
   MAX_SEARCH_SHORTCUTS,
   type SearchShortcutControl,
-} from "@/lib/search-shortcuts"
+} from "@/lib/search/search-shortcuts"
 import { systemActionIdsFor, systemActionRegistry } from "@/lib/system-actions"
 import { cn } from "@/lib/utils"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"

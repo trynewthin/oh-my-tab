@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next"
 import DotMatrix from "@/components/grid/tiles/dot-matrix/dot-matrix"
 import SearchPrompt from "@/components/search/search-prompt"
 import SurfaceScope from "@/components/ui/surface-scope"
-import { traditionalTopInsets } from "@/lib/home-top-spacing"
+import { traditionalTopInsets } from "@/lib/home"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
 
 // Lay out at the track's 768px maximum, then scale the whole composition;

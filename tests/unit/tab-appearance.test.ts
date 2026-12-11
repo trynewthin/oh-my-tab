@@ -17,11 +17,11 @@ import {
   backgroundKeys,
   textKeys,
   iconKeys,
-} from "@/lib/tab-appearance"
-import { sanitizeHomeSettings } from "@/lib/home-settings"
+} from "@/lib/appearance/tab-appearance"
+import { sanitizeHomeSettings } from "@/lib/home"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
 import { createTabItem } from "@/lib/grid/factory"
-import { DEFAULT_FOLDER_BORDER } from "@/lib/folder-border"
+import { DEFAULT_FOLDER_BORDER } from "@/lib/appearance/folder-border"
 import FolderBorder from "@/components/grid/tiles/folder/folder-border"
 import TabBackground from "@/components/grid/shared/tab-background"
 import TabContent from "@/components/grid/shared/tab-content"

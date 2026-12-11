@@ -25,28 +25,74 @@ import {
   sanitizeTabStyleSettings,
   tabStyleFields,
 } from "@/lib/home/tab-style-settings"
-import type { TabAppearance } from "@/lib/tab-appearance"
+import type { TabAppearance } from "@/lib/appearance/tab-appearance"
 
 export type { BackgroundType } from "@/lib/home/background"
-export type {
-  TopComponent,
-  MatrixContent,
+export {
+  isDotMatrixColor,
+  sanitizeDotMatrixText,
+  type TopComponent,
+  type MatrixContent,
 } from "@/lib/home/dot-matrix-settings"
-export type { FolderStyle } from "@/lib/home/folder-settings"
-export type { HomeLayoutMode } from "@/lib/home/layout"
-export type { SearchBoxStyle } from "@/lib/home/search-settings"
-export type { EffectStyle, TabTexture } from "@/lib/home/tab-style-settings"
 export {
   DEFAULT_FOLDER_RADIUS,
   MAX_FOLDER_RADIUS,
   clampFolderRadius,
+  defaultFolderStyle,
+  type FolderStyle,
 } from "@/lib/home/folder-settings"
+export {
+  clampNarrowGridColumns,
+  sanitizeLayout,
+  type HomeLayoutMode,
+} from "@/lib/home/layout"
+export {
+  applyMaterialPreference,
+  type MaterialPreference,
+} from "@/lib/home/material-settings"
+export { isMatrixPet, matrixPets, type MatrixPet } from "@/lib/home/matrix-pets"
+export {
+  MAX_QUICK_CONTROLS_PER_SIDE,
+  defaultQuickBar,
+  emptyQuickBar,
+  normalizeQuickSite,
+  placeQuickControl,
+  sanitizeQuickBarConfig,
+  validQuickBarConfig,
+  validQuickBarControl,
+  type QuickBarCenter,
+  type QuickBarConfig,
+  type QuickBarControl,
+  type QuickBarSide,
+} from "@/lib/home/quick-bar"
+export {
+  addQuickSiteControl,
+  addQuickSystemControl,
+  removeQuickControl,
+  updateQuickSiteControl,
+} from "@/lib/home/quick-bar-settings"
+export type { SearchBoxStyle } from "@/lib/home/search-settings"
 export {
   DEFAULT_TAB_EFFECT_COVERAGE,
   MIN_TAB_EFFECT_COVERAGE,
   MAX_TAB_EFFECT_COVERAGE,
+  DEFAULT_TAB_TEXTURE,
+  clampTabEffectCoverage,
   normalizeHomeTabAppearance,
+  patchTabAppearance,
+  patchUnifiedTabAppearance,
+  resetAllTabStyles,
+  resetSquareTabStyle,
+  resetTabStyle,
+  syncTabRadius,
+  type EffectStyle,
+  type TabTexture,
 } from "@/lib/home/tab-style-settings"
+export {
+  defaultTraditionalTopSpacing,
+  isTraditionalTopSpacing,
+  traditionalTopInsets,
+} from "@/lib/home/top-spacing"
 
 export const homeFieldShapes = {
   ...layoutFields,

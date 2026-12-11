@@ -11,7 +11,7 @@ import {
 import {
   mergeSurfaceOverrides,
   resolveSurfaceScope,
-} from "@/lib/surface/surface-scope"
+} from "@/lib/appearance/surface-scope"
 
 test("root and home-search always land complete global appearance levels", () => {
   expect(resolveSurfaceScope({ surface: "root" })).toEqual({

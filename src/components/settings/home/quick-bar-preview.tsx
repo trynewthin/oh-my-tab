@@ -28,7 +28,7 @@ import {
   MAX_QUICK_CONTROLS_PER_SIDE,
   type QuickBarControl,
   type QuickBarSide,
-} from "@/lib/quick-bar"
+} from "@/lib/home"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
 import { QuickBarSideEditor, SiteFields } from "./quick-bar-pane"
 

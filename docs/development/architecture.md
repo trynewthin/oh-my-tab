@@ -16,7 +16,7 @@
 
 `components/`、`hooks/` 和 `pages/` 经 `application/` 访问 `lib/storage`、`lib/data/*` 和 `lib/migrations/*`。`npm run verify:architecture` 检查上述依赖边界、领域核心的框架依赖及静态循环。
 
-`src/components/grid/` 的根目录与 `drag/` 编排网格交互，书签、文件夹和小组件在 `tiles/` 下按类型组织。共用表面和集合控件放在 `shared/`。单元可复用这些控件，拖拽由网格层接入。`<SurfaceScope>`（`src/components/ui/surface-scope.tsx`、`src/lib/surface/surface-scope.ts`）统一管理表面外观及 Portal 继承规则，预览以 `isolated` 隔离外层材质。
+`src/components/grid/` 的根目录与 `drag/` 编排网格交互，书签、文件夹和小组件在 `tiles/` 下按类型组织。共用表面和集合控件放在 `shared/`。单元可复用这些控件，拖拽由网格层接入。`<SurfaceScope>`（`src/components/ui/surface-scope.tsx`、`src/lib/appearance/surface-scope.ts`）统一管理表面外观及 Portal 继承规则，预览以 `isolated` 隔离外层材质。
 
 设置表单复用 `settings/shared/` 的设置行、控件表面样式与数值滑块；需要数值输入时由同一个滑块组件提供，不在页面内另建组合控件。分类底部重置保留独立的确认交互。
 
@@ -32,15 +32,15 @@
 
 应用通过 `src/application/workspace.ts` 访问 `WorkspaceService`，替换实现经 `src/lib/data/service-client.ts` 在初始化前配置。`src/lib/data/` 将 Zod 契约、信封（`envelope.ts`）、编码（`codec.ts`）、幂等（`idempotency.ts`）和资源回收规则（`asset-gc.ts`）与 Dexie、界面及文案解耦，写入协调与旧库切换分别归 `write-coordinator.ts` 和 `legacy-cutover.ts`。
 
-`src/lib/home/` 的字段定义是主页设置的唯一来源，供 `src/lib/data/config.ts` 校验、`src/lib/home-settings.ts` 归一化及 `src/stores/home/` 切片复用。
+主页设置的字段定义、归一化和默认值统一通过 `@/lib/home` 提供，配置校验和 store 切片共用这套模型。
 
 命令使用预期 revision 防止静默覆盖，使用 requestId 支持有期限的幂等重试。配置、资源引用、文档版本与回执在同一事务提交；图片解码、哈希、压缩和网络操作在事务外完成。通知只触发重新读取，页面重新激活时也会刷新权威数据。
 
 ## 存储与迁移
 
-扩展和网页的本地实现统一使用 Dexie / IndexedDB。`src/lib/storage.ts` 保留底层与旧调用的兼容入口，不承载新的业务规则。完成迁移和投影加载后才渲染主界面。
+扩展和网页的本地实现统一使用 Dexie / IndexedDB。`src/lib/storage.ts` 提供设备偏好、缓存和旧数据迁移所需的本地键值访问及存储维护操作。工作区文档由 `WorkspaceService` 管理。完成迁移和投影加载后才渲染主界面。
 
-- 版本由 `src/lib/data-version.ts` 定义。配置迁移由 `src/lib/migrations/pipeline.ts` 按 `vN -> vN+1` 执行 `src/lib/migrations/steps/` 中声明的连续步骤，历史样本见 `tests/fixtures/migrations/`。存储数据先转换、校验、保存，再加载 store。
+- 版本由 `src/lib/data/version.ts` 定义。配置迁移由 `src/lib/migrations/pipeline.ts` 按 `vN -> vN+1` 执行 `src/lib/migrations/steps/` 中声明的连续步骤，历史样本见 `tests/fixtures/migrations/`。存储数据先转换、校验、保存，再加载 store。
 - 首次切换从扩展的 Chrome Storage 或网页旧 IndexedDB 复制数据，在新库完成事务后记录检查点，保留旧源和救援数据；旧扩展再次修改业务数据时阻止静默混写。当前存储优先于更早的 localStorage，包括删除标记；提交成功后才清理 localStorage 副本。
 - 逐项检查存储版本。`src/lib/data/envelope.ts` 提供统一的信封校验和版本写保护，覆盖 `omt.locale` 等所有版本化键。领先于当前版本的迁移标记必须保留，已发布的数据版本不得复用。
 - 导入保留原文件。`src/lib/backup-codec.ts` 检查备份结构与完整性，本地备份与 WebDAV 共用快照、恢复预览和条件提交。未来版本的 ZIP 容器、配置和远端索引返回 `UNSUPPORTED_VERSION`，保护数据免遭覆盖或清理。资源清理限于 `asset:` 命名空间，并保护当前背景与救援副本的引用。
@@ -50,7 +50,7 @@
 
 ## 动效
 
-`src/lib/environment/visibility-motion.ts` 提供共享的页面可见性与减少动态效果订阅。共享的显示时钟与过渡 hooks 归 `src/hooks/`。视觉效果组件负责离屏暂停、测量与卸载时释放图形资源。`effects/` 中的 `burning-texture.ts` 和 `particle-texture.ts` 提供数值纹理采样。
+`src/lib/visibility-motion.ts` 提供共享的页面可见性与减少动态效果订阅。共享的显示时钟与过渡 hooks 归 `src/hooks/`。视觉效果组件负责离屏暂停、测量与卸载时释放图形资源。`effects/` 中的 `burning-texture.ts` 和 `particle-texture.ts` 提供数值纹理采样。
 
 标签样式与纹理几何独立：纹理使用固定尺寸的正方形像素，顶部从完整一行开始，向下铺满容器；末行超出底边的部分裁切，不额外留白，也不拉伸像素。文件夹跨行连续性通过纹理行序号表达，不能用局部高度反算像素步长或裁切首行；边框限定纹理区域，圆角负责轮廓裁切。DOM 与 Canvas 渲染器遵循同一几何规则。
 

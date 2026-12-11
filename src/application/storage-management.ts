@@ -18,7 +18,7 @@ export { localizeStorageError } from "@/application/storage-messages"
 export {
   clearMigrationReport,
   readMigrationReport,
-} from "@/lib/migration-report"
+} from "@/lib/migrations/report"
 
 export async function flushStorageWrites() {
   await flushStorage().catch((error: unknown) => {

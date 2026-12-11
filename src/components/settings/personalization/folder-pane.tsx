@@ -14,7 +14,7 @@ import SettingItem from "../shared/setting-item"
 import AppearancePreviewStage from "./appearance-preview-stage"
 import AppearancePreviewTile from "./appearance-preview-tile"
 import AppearanceResetButton from "./appearance-reset-button"
-import { tileAppearanceLevels } from "@/lib/tile-appearance"
+import { tileAppearanceLevels } from "@/lib/appearance/tile-appearance"
 import AppearanceTabs from "./appearance-tabs"
 
 const appIcon = `${import.meta.env.BASE_URL}icons/mark-128.png`

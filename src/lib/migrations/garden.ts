@@ -1,6 +1,6 @@
 import type { GardenPlant, GridItem } from "@/lib/grid/types"
-import { plantSeed, settleGarden } from "@/lib/garden-state"
-import type { SharedGarden } from "@/lib/shared-garden"
+import { plantSeed, settleGarden } from "@/lib/garden/garden-state"
+import type { SharedGarden } from "@/lib/garden/shared-garden"
 
 export function migrateGarden(items: GridItem[], now: number): SharedGarden {
   const pots = items.filter((item) => item.kind === "ecosystem")

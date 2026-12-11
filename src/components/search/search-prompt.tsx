@@ -34,7 +34,7 @@ import {
 } from "@/components/search/search-surface-styles"
 import { useSearchEngineStore } from "@/stores/search-engine-store"
 
-import type { SearchBoxStyle } from "@/stores/home-settings-store"
+import type { SearchBoxStyle } from "@/lib/home"
 
 type SearchPromptProps = {
   onSubmit?: (message: string) => void

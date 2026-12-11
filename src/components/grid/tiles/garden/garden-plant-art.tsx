@@ -7,7 +7,7 @@ import {
   plantName,
   plantFamilyName,
   plantStageName,
-} from "@/lib/garden"
+} from "@/lib/garden/garden"
 import { useTranslation } from "react-i18next"
 
 // Stable structural ids: `data-family` hooks and CSS stay language-independent,

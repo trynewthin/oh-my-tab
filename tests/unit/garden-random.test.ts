@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { generateGardenSeed, plantFamily } from "@/lib/garden"
+import { generateGardenSeed, plantFamily } from "@/lib/garden/garden"
 
 describe("garden seed generation", () => {
   it("keeps new plant families balanced and avoids the two most recent", () => {

@@ -63,7 +63,7 @@ export default function CatalogComponentPreview({
             data-catalog-preview-content
             aria-hidden="true"
             inert
-            className={`absolute top-0 left-0 isolate origin-top-left overflow-hidden rounded-(--ui-radius-tile) ${definition.tileBorder ? "border" : ""}`}
+            className={`absolute top-0 left-0 isolate origin-top-left overflow-hidden rounded-(--ui-radius-tile) ${definition.surface.frameBorder === "none" ? "" : "border"}`}
             style={{
               width,
               height,

@@ -7,14 +7,14 @@ import Toaster from "@/components/ui/toaster"
 import {
   backgroundPaletteStyle,
   getBackgroundPalette,
-} from "@/lib/background-palettes"
+} from "@/lib/appearance/background-palettes"
 import { runHomeSearch } from "@/application/home-search"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
 import { useOnboardingStore } from "@/stores/onboarding-store"
 import HomeContentContainer from "@/pages/home/components/home-content-container"
 import SearchPrompt from "@/components/search/search-prompt"
 import { gridTrackWidth, resolveGridGeometry } from "@/lib/grid/grid-layout"
-import { traditionalTopInsets } from "@/lib/home-top-spacing"
+import { traditionalTopInsets } from "@/lib/home"
 import QuickBar from "@/components/home/quick-bar"
 import HomeContextMenu from "@/components/home/home-context-menu"
 

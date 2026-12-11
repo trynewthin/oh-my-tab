@@ -4,7 +4,7 @@ import {
   type UiAppearanceOverrides,
   type UiDepth,
   type UiRadius,
-} from "@/lib/ui-appearance"
+} from "@/lib/appearance/ui-appearance"
 
 /**
  * 表面作用域角色。

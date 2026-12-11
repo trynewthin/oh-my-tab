@@ -2,7 +2,7 @@ import EffectSurface from "@/components/effects/effect-surface"
 import type { TabItem } from "@/lib/grid/types"
 import type { ComponentProps } from "react"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
-import type { TabAppearance } from "@/lib/tab-appearance"
+import type { TabAppearance } from "@/lib/appearance/tab-appearance"
 import { useTabStyle } from "./use-tab-style"
 
 export default function TabBackground({

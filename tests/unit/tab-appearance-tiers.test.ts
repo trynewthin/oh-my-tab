@@ -4,13 +4,13 @@ import {
   defaultHomeSettings,
   DEFAULT_TAB_EFFECT_COVERAGE,
   pickHomeSettings,
-} from "@/lib/home-settings"
+} from "@/lib/home"
 import {
   DEFAULT_SQUARE_TAB_APPEARANCE,
   DEFAULT_TAB_APPEARANCE,
   sanitizeSquareTabAppearance,
   sanitizeTabAppearance,
-} from "@/lib/tab-appearance"
+} from "@/lib/appearance/tab-appearance"
 import {
   tabCoverageLevel,
   tabCoverageValue,
@@ -24,8 +24,8 @@ import {
   tabIconShapePatch,
   tabIconShapes,
   tabShadowLevel,
-} from "@/lib/tab-appearance-tiers"
-import { uiTileRadiusPx } from "@/lib/ui-appearance"
+} from "@/lib/appearance/tab-appearance-tiers"
+import { uiTileRadiusPx } from "@/lib/appearance/ui-appearance"
 import { flushStorage } from "@/lib/storage"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
 

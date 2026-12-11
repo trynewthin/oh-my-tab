@@ -1,9 +1,9 @@
-import type { HomeSettings } from "@/lib/home-settings"
 import {
+  type HomeSettings,
   isDotMatrixColor,
   sanitizeDotMatrixText,
-} from "@/lib/home/dot-matrix-settings"
-import { clampNarrowGridColumns } from "@/lib/home/layout"
+  clampNarrowGridColumns,
+} from "@/lib/home"
 import { clampGridScale } from "@/lib/grid/grid-layout"
 import type { SetHomeSettings } from "@/stores/home/types"
 

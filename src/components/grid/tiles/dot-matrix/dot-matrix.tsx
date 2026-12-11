@@ -1,11 +1,8 @@
-import {
-  isDocumentHidden,
-  reducedMotionQuery,
-} from "@/lib/environment/visibility-motion"
+import { isDocumentHidden, reducedMotionQuery } from "@/lib/visibility-motion"
 import PixiMatrix from "./pixi-matrix"
 import { useMatrixRendererStore } from "@/stores/matrix-renderer-store"
 import { fitBitmap, textBitmap } from "./bitmap-font"
-import { matrixPets } from "@/lib/matrix-pets"
+import { matrixPets } from "@/lib/home"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"

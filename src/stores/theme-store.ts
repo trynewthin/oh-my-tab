@@ -1,6 +1,6 @@
 import { project } from "@/lib/data/projection"
 import { themeSchema, type Config } from "@/lib/data/config"
-import type { UiDepth, UiRadius } from "@/lib/ui-appearance"
+import type { UiDepth, UiRadius } from "@/lib/appearance/ui-appearance"
 import { create } from "zustand"
 
 export type Theme = Config["theme"]["theme"]

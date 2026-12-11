@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from "react"
 import {
   backgroundPaletteStyle,
   type BackgroundPaletteId,
-} from "@/lib/background-palettes"
+} from "@/lib/appearance/background-palettes"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
 
 // Solid palette background for previews of the home page. Image backgrounds

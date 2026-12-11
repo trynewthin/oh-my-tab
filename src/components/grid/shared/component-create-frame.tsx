@@ -17,8 +17,10 @@ import HomeSurface from "@/components/home/home-surface"
 import { gridOccupancyBox, resolveGridGeometry } from "@/lib/grid/grid-layout"
 import { cn } from "@/lib/utils"
 import {
+  getComponentDefinition,
   occupancyMark,
   type ComponentSizeDefinition,
+  type GridItemKind,
 } from "@/lib/grid/registry"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
 import { useTranslation } from "react-i18next"
@@ -46,9 +48,7 @@ export default function ComponentCreateFrame({
   width,
   height,
   preview,
-  previewBorder = true,
-  previewClip = true,
-  previewBorderTransparent = false,
+  kind,
   previewInteractive = false,
   previewOverlap = true,
   sizeOptions = [],
@@ -69,9 +69,7 @@ export default function ComponentCreateFrame({
   width: number
   height: number
   preview: ReactNode
-  previewBorder?: boolean
-  previewClip?: boolean
-  previewBorderTransparent?: boolean
+  kind: GridItemKind
   previewInteractive?: boolean
   previewOverlap?: boolean
   sizeOptions?: readonly ComponentSizeDefinition[]
@@ -85,6 +83,8 @@ export default function ComponentCreateFrame({
   children?: ReactNode
 }) {
   const { t } = useTranslation()
+  const { surface } = getComponentDefinition(kind)
+  const previewClip = surface.preview !== "unclipped"
   const wideGridColumns = useHomeSettingsStore((state) => state.wideGridColumns)
   const narrowGridColumns = useHomeSettingsStore(
     (state) => state.narrowGridColumns
@@ -200,11 +200,10 @@ export default function ComponentCreateFrame({
               <div
                 data-component-editor-preview
                 inert={previewInteractive ? undefined : true}
-                className={`absolute top-0 left-0 isolate origin-top-left ${previewClip ? "overflow-hidden rounded-(--ui-radius-tile)" : ""} ${previewBorder ? "border" : ""}`}
+                className={`absolute top-0 left-0 isolate origin-top-left ${previewClip ? "overflow-hidden rounded-(--ui-radius-tile)" : ""} ${surface.frameBorder === "none" ? "" : "border"}`}
                 style={{
-                  borderColor: previewBorderTransparent
-                    ? "transparent"
-                    : undefined,
+                  borderColor:
+                    surface.frameBorder === "inset" ? "transparent" : undefined,
                   width: box.width,
                   height: box.height,
                   transform: `scale(${scale})`,

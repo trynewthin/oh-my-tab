@@ -6,8 +6,8 @@ import {
   storageOptions,
   writeEntries,
 } from "@/lib/storage"
-import { sanitizeState } from "@/lib/sanitize"
-import { STORAGE_VERSION } from "@/lib/data-version"
+import { sanitizeState } from "@/lib/data/sanitize"
+import { STORAGE_VERSION } from "@/lib/data/version"
 
 const storage = storageOptions().storage!
 

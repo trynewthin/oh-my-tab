@@ -1,4 +1,4 @@
-import { acquirePixiRenderer, presentPixi } from "@/lib/pixi/shared-renderer"
+import { acquirePixiRenderer, presentPixi } from "@/lib/pixi-renderer"
 import {
   resolveBurningFrameScope,
   subscribeBurningFrame,

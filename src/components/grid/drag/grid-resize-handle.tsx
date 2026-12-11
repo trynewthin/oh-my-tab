@@ -5,7 +5,10 @@ import type { GridPlacement } from "@/lib/grid/grid-layout"
 import { GRID_CELL_SIZE, GRID_GAP } from "@/lib/grid/grid-layout"
 import { getItemResizeOptions } from "@/lib/grid/registry"
 import { resolveResizeSize } from "@/lib/grid/resize"
-import { defaultUiAppearance, uiTileRadiusPx } from "@/lib/ui-appearance"
+import {
+  defaultUiAppearance,
+  uiTileRadiusPx,
+} from "@/lib/appearance/ui-appearance"
 import { useThemeStore } from "@/stores/theme-store"
 
 type Session = {

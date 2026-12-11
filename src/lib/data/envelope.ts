@@ -1,4 +1,4 @@
-import { STORAGE_VERSION } from "@/lib/data-version"
+import { STORAGE_VERSION } from "@/lib/data/version"
 
 export type StoredEnvelope<T> = {
   state: T

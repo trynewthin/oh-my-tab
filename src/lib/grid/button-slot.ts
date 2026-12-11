@@ -12,7 +12,7 @@ import type {
   ButtonItem,
 } from "./types"
 import { reconcileLayouts, type GridPositions } from "./grid-layout"
-import { validQuickBarControl } from "@/lib/quick-bar"
+import { validQuickBarControl } from "@/lib/home"
 import { isActiveSystemActionOnSurface } from "@/lib/system-actions"
 import { validTabIcon } from "./tab-icon"
 

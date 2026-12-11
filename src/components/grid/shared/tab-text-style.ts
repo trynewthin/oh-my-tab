@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react"
-import type { TabAppearance } from "@/lib/tab-appearance"
+import type { TabAppearance } from "@/lib/appearance/tab-appearance"
 
 const fontFamilies = {
   system: "inherit",

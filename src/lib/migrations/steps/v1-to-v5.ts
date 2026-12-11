@@ -6,12 +6,12 @@ import {
 import {
   DEFAULT_TAB_EFFECT_COVERAGE,
   DEFAULT_FOLDER_RADIUS,
-} from "@/lib/home-settings"
-import { defaultQuickBar } from "@/lib/quick-bar"
-import { defaultSearchShortcuts } from "@/lib/search-shortcuts"
-import { defaultTraditionalTopSpacing } from "@/lib/home-top-spacing"
-import { sanitizeTabAppearance } from "@/lib/tab-appearance"
-import { DEFAULT_FOLDER_BORDER } from "@/lib/folder-border"
+  defaultQuickBar,
+  defaultTraditionalTopSpacing,
+} from "@/lib/home"
+import { defaultSearchShortcuts } from "@/lib/search/search-shortcuts"
+import { sanitizeTabAppearance } from "@/lib/appearance/tab-appearance"
+import { DEFAULT_FOLDER_BORDER } from "@/lib/appearance/folder-border"
 import { MOCK_DATA_VERSION } from "@/lib/grid/mock-version"
 import { validGridItem } from "@/lib/grid/validation"
 import { migrateDotCanvas } from "@/lib/migrations/dot-canvas"

@@ -48,11 +48,7 @@ export default function ComponentEditPopover({
     1
   const nameValid = name.trim().length > 0
   const colorLabel = t(
-    item.kind === "folder"
-      ? "grid.editor.folderColor"
-      : item.kind === "clock"
-        ? "widgets.clockColor"
-        : "grid.editor.backgroundColor"
+    definition.surface.colorLabelKey ?? "grid.editor.backgroundColor"
   )
   return (
     <ItemEditPopover

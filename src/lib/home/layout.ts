@@ -11,7 +11,7 @@ import {
   defaultTraditionalTopSpacing,
   isTraditionalTopSpacing,
   type TraditionalTopSpacing,
-} from "@/lib/home-top-spacing"
+} from "@/lib/home/top-spacing"
 
 const gridColumns = z.custom<GridComponentColumnCount>(
   isGridComponentColumnCount

@@ -1,7 +1,4 @@
-import {
-  isDocumentHidden,
-  subscribeVisibility,
-} from "@/lib/environment/visibility-motion"
+import { isDocumentHidden, subscribeVisibility } from "@/lib/visibility-motion"
 import { useEffect, useEffectEvent, useLayoutEffect, useRef } from "react"
 import { DEFAULT_STAR_TRAIL_SPEED } from "@/lib/material/star-trails"
 import { textureSeed } from "./burning-texture"

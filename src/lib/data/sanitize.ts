@@ -1,12 +1,12 @@
-import { sanitizeHomeSettings } from "@/lib/home-settings"
+import { sanitizeHomeSettings } from "@/lib/home"
 import { sanitizePersisted } from "@/lib/grid/persisted"
-import { validGardenPlant } from "@/lib/garden-plant"
-import { validSharedGarden } from "@/lib/shared-garden"
+import { validGardenPlant } from "@/lib/garden/garden-plant"
+import { validSharedGarden } from "@/lib/garden/shared-garden"
 import {
   settingsAppearanceSchema,
   uiDepthOptions,
   uiRadiusOptions,
-} from "@/lib/ui-appearance"
+} from "@/lib/appearance/ui-appearance"
 
 // Tolerant per-key readers: an envelope whose version this client does not
 // fully understand is reduced to the fields it can still interpret instead

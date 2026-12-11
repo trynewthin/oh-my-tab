@@ -2,8 +2,8 @@ import {
   DEFAULT_SQUARE_TAB_APPEARANCE,
   DEFAULT_TAB_APPEARANCE,
   type TabAppearance,
-} from "@/lib/tab-appearance"
-import type { TileAppearanceLevel } from "@/lib/tile-appearance"
+} from "@/lib/appearance/tab-appearance"
+import type { TileAppearanceLevel } from "@/lib/appearance/tile-appearance"
 
 export type UnifiedTabAppearancePatch = {
   strip: Partial<TabAppearance>

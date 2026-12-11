@@ -1,6 +1,6 @@
 import { readBackupContents, type Backup } from "@/application/backup"
 import { i18n } from "@/i18n"
-import { CONFIG_VERSION } from "@/lib/data-version"
+import { CONFIG_VERSION } from "@/lib/data/version"
 import { DataError } from "@/lib/data/errors"
 import { ConfigMigrationError } from "@/lib/migrations/pipeline"
 import type { SyncBackend } from "@/lib/sync/backend"

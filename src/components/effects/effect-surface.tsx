@@ -13,7 +13,7 @@ import {
   subscribeBurningFrame,
   type BurningFrameScope,
 } from "./burning-clock"
-import type { EffectStyle } from "@/stores/home-settings-store"
+import type { EffectStyle } from "@/lib/home"
 
 import { textureGrid, TEXTURE_CELL_SIZE, TEXTURE_GAP } from "./texture-grid"
 

@@ -1,5 +1,5 @@
-import { acquirePixiRenderer, presentPixi } from "@/lib/pixi/shared-renderer"
-import type { resolveFolderGlow } from "@/lib/folder-glow"
+import { acquirePixiRenderer, presentPixi } from "@/lib/pixi-renderer"
+import type { resolveFolderGlow } from "@/lib/appearance/folder-glow"
 import {
   resolveBurningFrameScope,
   subscribeBurningFrame,

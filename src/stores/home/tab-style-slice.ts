@@ -1,18 +1,21 @@
-import type { HomeSettings } from "@/lib/home-settings"
 import {
+  type HomeSettings,
   clampTabEffectCoverage,
   patchTabAppearance,
   patchUnifiedTabAppearance,
   resetAllTabStyles,
   resetSquareTabStyle,
   resetTabStyle,
-} from "@/lib/home/tab-style-settings"
-import { defaultFolderStyle } from "@/lib/home/folder-settings"
-import { sanitizeFolderBorder, type FolderBorder } from "@/lib/folder-border"
+  defaultFolderStyle,
+} from "@/lib/home"
+import {
+  sanitizeFolderBorder,
+  type FolderBorder,
+} from "@/lib/appearance/folder-border"
 import {
   sanitizeSquareTabAppearance,
   type TabAppearance,
-} from "@/lib/tab-appearance"
+} from "@/lib/appearance/tab-appearance"
 import type { SetHomeSettings } from "@/stores/home/types"
 
 export function createTabStyleSlice(set: SetHomeSettings) {

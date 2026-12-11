@@ -1,6 +1,9 @@
 import { project } from "@/lib/data/projection"
 import { create } from "zustand"
-import { validSharedGarden, type SharedGarden } from "@/lib/shared-garden"
+import {
+  validSharedGarden,
+  type SharedGarden,
+} from "@/lib/garden/shared-garden"
 
 export const useGardenStore = create<SharedGarden>()(
   project<SharedGarden, SharedGarden>(

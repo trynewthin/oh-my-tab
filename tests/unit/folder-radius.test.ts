@@ -3,7 +3,7 @@ import {
   DEFAULT_FOLDER_RADIUS,
   MAX_FOLDER_RADIUS,
   sanitizeHomeSettings,
-} from "@/lib/home-settings"
+} from "@/lib/home"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
 import { importConfig, validateConfig } from "@/application/config-transfer"
 import { snapshot } from "../helpers/config-projection"
@@ -12,7 +12,7 @@ import * as storage from "@/lib/storage"
 import {
   DEFAULT_FOLDER_BORDER,
   sanitizeFolderBorder,
-} from "@/lib/folder-border"
+} from "@/lib/appearance/folder-border"
 
 beforeEach(async () => {
   await storage.flushStorage()

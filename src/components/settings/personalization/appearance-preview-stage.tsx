@@ -1,6 +1,6 @@
 import type { ComponentProps, ReactNode } from "react"
 import SurfaceScope from "@/components/ui/surface-scope"
-import type { UiAppearanceOverrides } from "@/lib/ui-appearance"
+import type { UiAppearanceOverrides } from "@/lib/appearance/ui-appearance"
 import { cn } from "@/lib/utils"
 
 /** 预览外框属于设置窗的面板，沿用设置窗的面板材质。 */

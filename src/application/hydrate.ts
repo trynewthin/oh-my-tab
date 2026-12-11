@@ -23,7 +23,7 @@ import {
   subscribeStorage,
   subscribeStorageErrors,
 } from "@/lib/storage"
-import { appendMigrationReport } from "@/lib/migration-report"
+import { appendMigrationReport } from "@/lib/migrations/report"
 import { i18n } from "@/i18n"
 import { toast } from "@/stores/toast-store"
 import { workspace } from "@/application/workspace"

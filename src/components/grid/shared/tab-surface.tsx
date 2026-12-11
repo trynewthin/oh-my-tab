@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
 import type { TabSize } from "@/lib/grid/types"
-import type { TabAppearance } from "@/lib/tab-appearance"
+import type { TabAppearance } from "@/lib/appearance/tab-appearance"
 import { useTabAppearance } from "./use-tab-style"
 import "./tab-surface.css"
 

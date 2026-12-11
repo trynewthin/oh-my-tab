@@ -104,7 +104,9 @@ export default function GridDragOverlay({
     dragging && compactSize && fullHeight !== undefined
       ? compactSize.height + (fullHeight - compactSize.height) * releaseProgress
       : dragging?.height
-  const searchWidget = dragging?.item.kind === "search-minimal"
+  const surface = dragging && getComponentDefinition(dragging.item.kind).surface
+  const border = surface?.frameBorder ?? "none"
+  const embeddedInput = surface?.preview === "embedded-input"
   const contentWidth =
     overlayWidth === undefined ? undefined : overlayWidth / contentScale
   const contentHeight =
@@ -136,7 +138,7 @@ export default function GridDragOverlay({
           style={{ width: overlayWidth, height: overlayHeight }}
         >
           <div
-            className={`absolute top-0 left-0 isolate rounded-(--ui-radius-tile) ${dragging.item.kind === "tab" ? "" : searchWidget ? "overflow-hidden [&_[data-search-input-shell]]:border-transparent [&_[data-search-input-shell]]:ring-0" : "overflow-hidden"}`}
+            className={`absolute top-0 left-0 isolate rounded-(--ui-radius-tile) ${surface?.preview === "unclipped" ? "" : embeddedInput ? "overflow-hidden [&_[data-search-input-shell]]:border-transparent [&_[data-search-input-shell]]:ring-0" : "overflow-hidden"}`}
             style={{
               width: contentWidth,
               height: contentHeight,
@@ -145,23 +147,20 @@ export default function GridDragOverlay({
               // No lift shadow while previewing. The settled tile's 1px border
               // must stay, or the padding box shifts and children slide.
               boxShadow:
-                !preview &&
-                releaseProgress > 0 &&
-                getComponentDefinition(dragging.item.kind).tileBorder
+                !preview && releaseProgress > 0 && border !== "none"
                   ? `0 10px 15px -3px rgb(0 0 0 / ${0.1 * releaseProgress}), 0 4px 6px -4px rgb(0 0 0 / ${0.1 * releaseProgress})`
                   : undefined,
               borderWidth:
-                searchWidget ||
-                !getComponentDefinition(dragging.item.kind).tileBorder
+                border === "none"
                   ? 0
                   : preview || releaseProgress > 0
-                    ? dragging.item.kind === "folder"
+                    ? border === "inset"
                       ? 1
                       : "var(--ui-tile-border-width)"
                     : 0,
               borderStyle: "solid",
               borderColor:
-                dragging.item.kind === "folder"
+                border === "inset"
                   ? "transparent"
                   : preview
                     ? "var(--ui-border-tile)"

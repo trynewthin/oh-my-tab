@@ -20,7 +20,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 import type { AppId } from "@/lib/apps/ids"
-import type { SurfaceOverrides } from "@/lib/surface/surface-scope"
+import type { SurfaceOverrides } from "@/lib/appearance/surface-scope"
 import { cn } from "@/lib/utils"
 
 export type ApplicationNavigationItem<RouteId extends string> = {

@@ -1,31 +1,28 @@
-import { describe, expect, it } from "vitest"
-import { workspace } from "@/application/workspace"
-import { homeFields, homeSchema } from "@/lib/data/config"
 import {
+  placeQuickControl,
   defaultHomeSettings,
   HOME_SETTING_KEYS,
   pickHomeSettings,
   sanitizeHomeSettings,
-} from "@/lib/home-settings"
-import { sanitizeLayout } from "@/lib/home/layout"
-import { applyMaterialPreference } from "@/lib/home/material-settings"
-import {
+  sanitizeLayout,
+  applyMaterialPreference,
   addQuickSiteControl,
   addQuickSystemControl,
-  placeQuickControl,
   removeQuickControl,
   updateQuickSiteControl,
-} from "@/lib/home/quick-bar-settings"
-import {
   resetSquareTabStyle,
   resetTabStyle,
-} from "@/lib/home/tab-style-settings"
-import { defaultQuickBar, MAX_QUICK_CONTROLS_PER_SIDE } from "@/lib/quick-bar"
+  defaultQuickBar,
+  MAX_QUICK_CONTROLS_PER_SIDE,
+} from "@/lib/home"
+import { describe, expect, it } from "vitest"
+import { workspace } from "@/application/workspace"
+import { homeFields, homeSchema } from "@/lib/data/config"
 import { flushStorage } from "@/lib/storage"
 import {
   DEFAULT_SQUARE_TAB_APPEARANCE,
   DEFAULT_TAB_APPEARANCE,
-} from "@/lib/tab-appearance"
+} from "@/lib/appearance/tab-appearance"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
 
 describe("home domain", () => {

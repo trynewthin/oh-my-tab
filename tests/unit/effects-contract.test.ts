@@ -11,7 +11,7 @@ import {
 import {
   isDocumentHidden,
   subscribeVisibilityMotion,
-} from "@/lib/environment/visibility-motion"
+} from "@/lib/visibility-motion"
 import {
   setHomeBurningFramesPaused,
   subscribeBurningFrame,

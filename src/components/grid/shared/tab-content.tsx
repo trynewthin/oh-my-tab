@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from "react"
 import type { TabSize } from "@/lib/grid/types"
-import type { TabAppearance } from "@/lib/tab-appearance"
+import type { TabAppearance } from "@/lib/appearance/tab-appearance"
 import { tabTextStyle } from "./tab-text-style"
 
 const alignment = { start: "flex-start", center: "center", end: "flex-end" }

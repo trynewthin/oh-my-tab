@@ -2,7 +2,7 @@ import type { GridItem, TabEntry, TodoTask } from "./types"
 import type { GridData } from "@/lib/grid/grid-layout"
 import { getItemResizeOptions, supportsComponentAction } from "./registry"
 import { createTabItem } from "@/lib/grid/factory"
-import { findBookmarkByUrl } from "@/lib/bookmark-lookup"
+import { findBookmarkByUrl } from "@/lib/bookmarks/bookmark-lookup"
 import { normalizeTabUrl } from "./types"
 import { canvasDimensions, dotDimensions, resizeDots } from "./dot-canvas-data"
 

@@ -77,12 +77,11 @@ export default function TabCreateDialog({
 
   return (
     <ComponentCreateFrame
+      kind="tab"
       title={t("grid.editor.configTitle", { label: componentLabel("tab", t) })}
       description={t("grid.editor.descriptionWithName")}
       width={current.width}
       height={current.height}
-      previewBorder={false}
-      previewClip={false}
       preview={
         <TabSurface size={preview.size} showShadow>
           <TabBackground item={preview} />

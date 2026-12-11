@@ -1,5 +1,5 @@
 import { i18n } from "@/i18n"
-import { CONFIG_VERSION } from "@/lib/data-version"
+import { CONFIG_VERSION } from "@/lib/data/version"
 import {
   ConfigMigrationError,
   runConfigMigrations,

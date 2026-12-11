@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { isMatrixPet, type MatrixPet } from "@/lib/matrix-pets"
+import { isMatrixPet, type MatrixPet } from "@/lib/home/matrix-pets"
 
 const MAX_TEXT_LENGTH = 80
 const hexColor = /^#[0-9a-f]{6}$/i

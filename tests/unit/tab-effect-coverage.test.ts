@@ -5,8 +5,8 @@ import {
   DEFAULT_TAB_EFFECT_COVERAGE,
   MAX_TAB_EFFECT_COVERAGE,
   MIN_TAB_EFFECT_COVERAGE,
-  useHomeSettingsStore,
-} from "@/stores/home-settings-store"
+} from "@/lib/home"
+import { useHomeSettingsStore } from "@/stores/home-settings-store"
 
 beforeEach(() => {
   useHomeSettingsStore.setState({

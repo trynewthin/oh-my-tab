@@ -13,31 +13,21 @@ import {
 import { appEnvironment } from "@/lib/app-environment"
 import {
   defaultSettingsSection,
+  settingsNav,
+  type SettingsNavNode,
+  type SettingsNavRoute,
   type SettingsSection,
 } from "@/lib/settings-sections"
-import config from "./settings-nav.json"
-
-export type SettingsNavNode = {
-  id: string
-  labelKey: string
-  icon?: string
-  requires?: "toolbarPopup"
-  children?: SettingsNavNode[]
-}
-
-export const settingsNav = config.nav as SettingsNavNode[]
 
 export function availableSettingsNav(): SettingsNavNode[] {
   const hasToolbarPopup = appEnvironment.hasToolbarPopup
-  function filterRoutes(nodes: SettingsNavNode[]): SettingsNavNode[] {
-    return nodes.flatMap((node) => {
-      if (node.requires === "toolbarPopup" && !hasToolbarPopup) return []
-      if (!node.children?.length) return [node]
-      const children = filterRoutes(node.children)
-      return children.length ? [{ ...node, children }] : []
-    })
-  }
-  return filterRoutes(settingsNav)
+  const available = (route: SettingsNavRoute) =>
+    route.requires !== "toolbarPopup" || hasToolbarPopup
+  return settingsNav.flatMap((node): SettingsNavNode[] => {
+    if (!node.children) return available(node) ? [node] : []
+    const children = node.children.filter(available)
+    return children.length ? [{ ...node, children }] : []
+  })
 }
 
 export function resolveSettingsSection(
@@ -72,13 +62,13 @@ export function settingsIcon(name?: string) {
 }
 
 export function collectSettingsRoutes(
-  nodes: SettingsNavNode[] = settingsNav,
-  parent?: SettingsNavNode
-): { route: SettingsNavNode; parent?: SettingsNavNode }[] {
-  return nodes.flatMap((node) =>
-    node.children?.length
-      ? collectSettingsRoutes(node.children, node)
-      : [{ route: node, parent }]
+  nodes: readonly SettingsNavNode[] = settingsNav
+) {
+  return nodes.flatMap<{ route: SettingsNavRoute; parent?: SettingsNavNode }>(
+    (node) =>
+      node.children
+        ? node.children.map((route) => ({ route, parent: node }))
+        : [{ route: node }]
   )
 }
 
@@ -88,8 +78,4 @@ export function findSettingsRoute(section: string) {
 
 export function settingsRouteSurface(section: string) {
   return findSettingsRoute(section)?.parent?.id
-}
-
-export function isSettingsRouteId(value: string) {
-  return collectSettingsRoutes().some(({ route }) => route.id === value)
 }

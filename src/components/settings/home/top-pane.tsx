@@ -1,4 +1,4 @@
-import { matrixPets, isMatrixPet } from "@/lib/matrix-pets"
+import { matrixPets, isMatrixPet, isTraditionalTopSpacing } from "@/lib/home"
 import { Input } from "@/components/ui/input"
 import {
   Select,
@@ -8,7 +8,6 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
-import { isTraditionalTopSpacing } from "@/lib/home-top-spacing"
 import { useTranslation } from "react-i18next"
 import SettingItem from "../shared/setting-item"
 

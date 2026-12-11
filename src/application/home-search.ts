@@ -1,4 +1,4 @@
-import { buildSearchUrl } from "@/lib/search-engines"
+import { buildSearchUrl } from "@/lib/search/search-engines"
 import { canSelectBrowserSearch, extensionApi } from "@/application/privacy"
 import { usePrivacyStore } from "@/stores/privacy-store"
 import { useSearchEngineStore } from "@/stores/search-engine-store"

@@ -9,7 +9,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import { isPresetEngine, type SearchEngine } from "@/lib/search-engines"
+import { isPresetEngine, type SearchEngine } from "@/lib/search/search-engines"
 
 type DeleteSearchEngineDialogProps = {
   engine: SearchEngine

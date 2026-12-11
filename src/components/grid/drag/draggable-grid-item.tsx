@@ -55,7 +55,8 @@ export default function DraggableGridItem({
     disabled: !!resize || !!selection,
   })
 
-  const definition = getComponentDefinition(item.kind)
+  const { surface } = getComponentDefinition(item.kind)
+  const border = surface.frameBorder
 
   const setAnchor = useCallback(
     (element: HTMLElement | null) => {
@@ -115,9 +116,9 @@ export default function DraggableGridItem({
       <div
         ref={visualRef}
         data-grid-resize-surface
-        className={`relative h-full w-full origin-top-left rounded-[inherit] ${definition.tileBorder ? (item.kind === "folder" ? "border border-transparent" : "border border-ui-border-tile") : ""}`}
+        className={`relative h-full w-full origin-top-left rounded-[inherit] ${border === "inset" ? "border border-transparent" : border === "visible" ? "border border-ui-border-tile" : ""}`}
         style={
-          definition.tileBorder && item.kind !== "folder"
+          border === "visible"
             ? { borderWidth: "var(--ui-tile-border-width)" }
             : undefined
         }

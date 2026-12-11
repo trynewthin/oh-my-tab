@@ -5,7 +5,7 @@ import {
   EntryDatabase,
 } from "@/lib/data/dexie-repository"
 import { WorkspaceService, configEntries } from "@/lib/data/workspace"
-import { STORAGE_VERSION } from "@/lib/data-version"
+import { STORAGE_VERSION } from "@/lib/data/version"
 import { readLegacyEntries } from "@/lib/data/legacy-storage"
 
 const databases: EntryDatabase[] = []

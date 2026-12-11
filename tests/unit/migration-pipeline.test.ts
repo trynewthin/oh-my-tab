@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest"
-import { CONFIG_VERSION, STORAGE_VERSION } from "@/lib/data-version"
+import { CONFIG_VERSION, STORAGE_VERSION } from "@/lib/data/version"
 import { configSchema } from "@/lib/data/config"
 import {
   canonicalJson,

@@ -1,5 +1,5 @@
 import gsap from "gsap"
-import { prefersReducedMotion } from "@/lib/environment/visibility-motion"
+import { prefersReducedMotion } from "@/lib/visibility-motion"
 
 const EXPAND_DURATION = 0.42
 const COLLAPSE_DURATION = 0.3

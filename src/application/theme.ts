@@ -1,5 +1,5 @@
 import { useThemeStore } from "@/stores/theme-store"
-import { resolveSurfaceScope } from "@/lib/surface/surface-scope"
+import { resolveSurfaceScope } from "@/lib/appearance/surface-scope"
 
 export function startThemeSync() {
   const media = window.matchMedia("(prefers-color-scheme: dark)")

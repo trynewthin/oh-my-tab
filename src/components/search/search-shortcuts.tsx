@@ -7,7 +7,7 @@ import { systemActionIcons } from "@/components/system-action-icons"
 import { useSystemActionState } from "@/components/system-action-state"
 import { Button } from "@/components/ui/button"
 import { systemActionRegistry, type SystemActionId } from "@/lib/system-actions"
-import { searchShortcutGroups } from "@/lib/search-shortcuts"
+import { searchShortcutGroups } from "@/lib/search/search-shortcuts"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
 import { compactSearchButtonClassName } from "./search-surface-styles"
 

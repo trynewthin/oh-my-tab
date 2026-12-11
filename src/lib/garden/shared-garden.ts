@@ -1,5 +1,5 @@
 import type { GardenPlant } from "@/lib/grid/types"
-import { validGardenPlant } from "@/lib/garden-plant"
+import { validGardenPlant } from "@/lib/garden/garden-plant"
 
 export type SharedGarden = {
   points: number

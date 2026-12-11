@@ -18,7 +18,7 @@ import type { ButtonSlotItem, GridItem } from "@/lib/grid/types"
 import { decodeBackup, encodeBackup } from "@/lib/backup-codec"
 import { validateConfig } from "@/application/config-transfer"
 import { snapshot } from "../helpers/config-projection"
-import { CONFIG_VERSION } from "@/lib/data-version"
+import { CONFIG_VERSION } from "@/lib/data/version"
 
 function slot(size: ButtonSlotItem["size"] = "wide"): ButtonSlotItem {
   const item = createCatalogComponent("button-slot", size)

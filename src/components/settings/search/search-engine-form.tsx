@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
 import { DialogFooter } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
-import { isSearchUrl, type SearchEngine } from "@/lib/search-engines"
+import { isSearchUrl, type SearchEngine } from "@/lib/search/search-engines"
 import { useSearchEngineStore } from "@/stores/search-engine-store"
 
 export default function SearchEngineForm({

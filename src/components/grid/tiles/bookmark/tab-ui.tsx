@@ -1,5 +1,5 @@
 import type { TabItem } from "@/lib/grid/types"
-import type { TabAppearance } from "@/lib/tab-appearance"
+import type { TabAppearance } from "@/lib/appearance/tab-appearance"
 import { useTabAppearance } from "@/components/grid/shared/use-tab-style"
 import TabContent from "@/components/grid/shared/tab-content"
 import TabIcon from "@/components/grid/shared/tab-icon"

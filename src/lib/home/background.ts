@@ -2,7 +2,7 @@ import { z } from "zod"
 import {
   isBackgroundPaletteId,
   type BackgroundPaletteId,
-} from "@/lib/background-palette-model"
+} from "@/lib/appearance/background-palette-model"
 
 export const backgroundFields = {
   backgroundType: z.enum(["solid", "image"]),

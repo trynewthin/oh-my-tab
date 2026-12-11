@@ -62,6 +62,17 @@ export type ComponentSizeDefinition = {
 
 export type CatalogSection = "common" | "productivity" | "dots" | "fun"
 
+export type ComponentSurface = Readonly<{
+  /** System uses the shared tile surface, partial adopts some theme chrome,
+   * and custom draws its own surface. */
+  mode: "system" | "partial" | "custom"
+  /** The outer grid frame. An inset border is drawn by the tile; its frame
+   * reserves the original space with a transparent border. */
+  frameBorder: "none" | "visible" | "inset"
+  colorLabelKey?: "grid.editor.folderColor" | "widgets.clockColor"
+  preview?: "unclipped" | "embedded-input"
+}>
+
 export function gridSize(
   value: GridItemSize,
   occupancy: GridOccupancyId,
@@ -103,7 +114,17 @@ function utilityDefinition(
     catalogSection,
     detailPreviewWidth: kind === "rss" ? "wide" : "compact",
     showNameInEditor: kind !== "clock",
-    tileBorder: kind !== "clock",
+    surface:
+      kind === "clock"
+        ? {
+            mode: "partial",
+            frameBorder: "none",
+            colorLabelKey: "widgets.clockColor",
+          }
+        : {
+            mode: kind === "photo" ? "partial" : "system",
+            frameBorder: "visible",
+          },
     openAction: "edit",
     actions: {
       randomColor: appearance,
@@ -127,7 +148,7 @@ export type ComponentDefinition = {
   catalogSection?: CatalogSection
   detailPreviewWidth: "compact" | "wide"
   showNameInEditor: boolean
-  tileBorder: boolean
+  surface: ComponentSurface
   openAction: "edit" | "expand" | "none"
   actions: Readonly<Record<ComponentAction, boolean>>
 }
@@ -167,7 +188,7 @@ export const componentRegistry = defineComponents({
     catalogSection: "common",
     detailPreviewWidth: "compact",
     showNameInEditor: true,
-    tileBorder: false,
+    surface: { mode: "system", frameBorder: "none" },
     openAction: "edit",
     actions: {
       randomColor: true,
@@ -193,7 +214,7 @@ export const componentRegistry = defineComponents({
     catalogDirectAdd: false,
     detailPreviewWidth: "compact",
     showNameInEditor: true,
-    tileBorder: false,
+    surface: { mode: "system", frameBorder: "none", preview: "unclipped" },
     openAction: "none",
     actions: {
       randomColor: true,
@@ -219,7 +240,11 @@ export const componentRegistry = defineComponents({
     catalogDirectAdd: false,
     detailPreviewWidth: "compact",
     showNameInEditor: true,
-    tileBorder: true,
+    surface: {
+      mode: "system",
+      frameBorder: "inset",
+      colorLabelKey: "grid.editor.folderColor",
+    },
     openAction: "expand",
     actions: {
       randomColor: true,
@@ -240,7 +265,7 @@ export const componentRegistry = defineComponents({
     catalogSection: "common",
     detailPreviewWidth: "compact",
     showNameInEditor: false,
-    tileBorder: false,
+    surface: { mode: "system", frameBorder: "none" },
     openAction: "edit",
     actions: {
       randomColor: true,
@@ -266,7 +291,7 @@ export const componentRegistry = defineComponents({
     catalogSection: "dots",
     detailPreviewWidth: "compact",
     showNameInEditor: true,
-    tileBorder: false,
+    surface: { mode: "custom", frameBorder: "none" },
     openAction: "edit",
     actions: {
       randomColor: false,
@@ -287,7 +312,7 @@ export const componentRegistry = defineComponents({
     catalogSection: "fun",
     detailPreviewWidth: "compact",
     showNameInEditor: true,
-    tileBorder: false,
+    surface: { mode: "custom", frameBorder: "none" },
     openAction: "edit",
     actions: {
       randomColor: false,
@@ -312,7 +337,7 @@ export const componentRegistry = defineComponents({
     catalogSection: "productivity",
     detailPreviewWidth: "wide",
     showNameInEditor: false,
-    tileBorder: true,
+    surface: { mode: "system", frameBorder: "visible" },
     openAction: "none",
     actions: {
       randomColor: true,
@@ -337,7 +362,11 @@ export const componentRegistry = defineComponents({
     catalogSection: "common",
     detailPreviewWidth: "wide",
     showNameInEditor: false,
-    tileBorder: false,
+    surface: {
+      mode: "partial",
+      frameBorder: "none",
+      preview: "embedded-input",
+    },
     openAction: "none",
     actions: {
       randomColor: false,
@@ -362,7 +391,7 @@ export const componentRegistry = defineComponents({
     catalogDirectAdd: false,
     detailPreviewWidth: "compact",
     showNameInEditor: true,
-    tileBorder: true,
+    surface: { mode: "system", frameBorder: "visible" },
     openAction: "edit",
     actions: {
       randomColor: true,
@@ -387,7 +416,7 @@ export const componentRegistry = defineComponents({
     catalogSection: "productivity",
     detailPreviewWidth: "wide",
     showNameInEditor: true,
-    tileBorder: true,
+    surface: { mode: "system", frameBorder: "visible" },
     openAction: "none",
     actions: {
       randomColor: true,

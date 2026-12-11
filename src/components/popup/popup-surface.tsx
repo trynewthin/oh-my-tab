@@ -3,7 +3,7 @@ import EffectSurface from "@/components/effects/effect-surface"
 import SurfaceScope from "@/components/ui/surface-scope"
 import { useGlobalUiAppearance } from "@/components/ui/surface-scope-context"
 import { appEnvironment } from "@/lib/app-environment"
-import { defaultPopupAppearance } from "@/lib/popup-appearance"
+import { defaultPopupAppearance } from "@/lib/appearance/popup-appearance"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
 import { cn } from "@/lib/utils"
 

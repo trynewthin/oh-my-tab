@@ -17,7 +17,7 @@ import {
 } from "@/lib/data/commands"
 import { defaultConfig, homeSchema } from "@/lib/data/config"
 import { createFairIsleTexture } from "@/lib/material/fair-isle"
-import { sanitizeHomeSettings } from "@/lib/home-settings"
+import { sanitizeHomeSettings } from "@/lib/home"
 import {
   defaultLiquidGlass,
   liquidGlassOptics,

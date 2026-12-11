@@ -7,6 +7,8 @@ import {
   getComponentSizeOptions,
   occupancyMark,
   sizeLabel,
+  type ComponentSurface,
+  type GridItemKind,
 } from "@/lib/grid/registry"
 import { createCatalogComponent } from "@/application/grid/catalog"
 import { utilityWidgetKinds } from "@/lib/widgets/types"
@@ -24,7 +26,7 @@ describe("component occupancy registration", () => {
       [4, 2],
       [2, 4],
     ])
-    expect(componentRegistry.clock.tileBorder).toBe(false)
+    expect(componentRegistry.clock.surface.frameBorder).toBe("none")
     expect(componentRegistry.clock.actions.dynamicEffect).toBe(false)
     expect(
       validGridItem({ ...createCatalogComponent("clock"), size: "large" })
@@ -146,6 +148,66 @@ describe("component occupancy registration", () => {
         width: 2,
         height: 2,
       }
+    )
+  })
+})
+
+describe("component surface registration", () => {
+  test("every component declares its theme adoption and frame border", () => {
+    const expected = {
+      "button-slot": ["system", "none"],
+      tab: ["system", "none"],
+      folder: ["system", "inset"],
+      button: ["system", "none"],
+      "dot-canvas": ["custom", "none"],
+      ecosystem: ["custom", "none"],
+      calendar: ["system", "visible"],
+      "search-minimal": ["partial", "none"],
+      template: ["system", "visible"],
+      todo: ["system", "visible"],
+      clock: ["partial", "none"],
+      countdown: ["system", "visible"],
+      note: ["system", "visible"],
+      workday: ["system", "visible"],
+      pomodoro: ["system", "visible"],
+      weather: ["system", "visible"],
+      photo: ["partial", "visible"],
+      rss: ["system", "visible"],
+      "world-clock": ["system", "visible"],
+    } satisfies Record<
+      GridItemKind,
+      [ComponentSurface["mode"], ComponentSurface["frameBorder"]]
+    >
+
+    expect(
+      Object.fromEntries(
+        Object.entries(componentRegistry).map(([kind, { surface }]) => [
+          kind,
+          [surface.mode, surface.frameBorder],
+        ])
+      )
+    ).toEqual(expected)
+  })
+
+  test("color and effect controls match the surface capabilities", () => {
+    for (const [kind, { actions, surface }] of Object.entries(
+      componentRegistry
+    )) {
+      expect(actions.dynamicEffect, kind).toBe(surface.mode === "system")
+      expect(actions.randomColor, kind).toBe(
+        surface.mode === "system" || kind === "clock"
+      )
+      if (surface.colorLabelKey) expect(actions.randomColor, kind).toBe(true)
+    }
+    expect(componentRegistry.clock.surface.colorLabelKey).toBe(
+      "widgets.clockColor"
+    )
+    expect(componentRegistry.folder.surface.colorLabelKey).toBe(
+      "grid.editor.folderColor"
+    )
+    expect(componentRegistry.tab.surface.preview).toBe("unclipped")
+    expect(componentRegistry["search-minimal"].surface.preview).toBe(
+      "embedded-input"
     )
   })
 })

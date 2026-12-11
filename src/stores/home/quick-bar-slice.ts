@@ -1,12 +1,13 @@
 import {
+  placeQuickControl,
   addQuickSiteControl,
   addQuickSystemControl,
-  placeQuickControl,
   removeQuickControl,
   updateQuickSiteControl,
-} from "@/lib/home/quick-bar-settings"
-import type { HomeSettings } from "@/lib/home-settings"
-import type { QuickBarCenter, QuickBarSide } from "@/lib/quick-bar"
+  type HomeSettings,
+  type QuickBarCenter,
+  type QuickBarSide,
+} from "@/lib/home"
 import type { SystemActionId } from "@/lib/system-actions"
 import type { SetHomeSettings } from "@/stores/home/types"
 

@@ -2,10 +2,7 @@ import { describe, expect, test } from "vitest"
 
 import { validateConfig } from "@/application/config-transfer"
 import { snapshot } from "../helpers/config-projection"
-import {
-  defaultTraditionalTopSpacing,
-  traditionalTopInsets,
-} from "@/lib/home-top-spacing"
+import { defaultTraditionalTopSpacing, traditionalTopInsets } from "@/lib/home"
 
 describe("personalized top spacing", () => {
   test("keeps the existing far layout and moves the first visible content upward", () => {

@@ -5,12 +5,12 @@ import {
   type SurfaceOverrides,
   type SurfaceRole,
   type SurfaceVariables,
-} from "@/lib/surface/surface-scope"
+} from "@/lib/appearance/surface-scope"
 import {
   defaultUiAppearance,
   type UiDepth,
   type UiRadius,
-} from "@/lib/ui-appearance"
+} from "@/lib/appearance/ui-appearance"
 import { useThemeStore } from "@/stores/theme-store"
 
 /** 最近一个会透传给 Portal 的作用域，overrides 已与所有外层合并。 */

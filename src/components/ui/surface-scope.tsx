@@ -13,7 +13,7 @@ import {
   type SurfaceAttributes,
   type SurfaceOverrides,
   type SurfaceRole,
-} from "@/lib/surface/surface-scope"
+} from "@/lib/appearance/surface-scope"
 import { SurfaceScopeContext } from "@/components/ui/surface-scope-context"
 
 export type SurfaceHostProps = Omit<ComponentProps<"div">, "ref"> &

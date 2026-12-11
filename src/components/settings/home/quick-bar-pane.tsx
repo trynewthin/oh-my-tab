@@ -19,7 +19,7 @@ import {
   systemActionRegistry,
   type SystemActionId,
 } from "@/lib/system-actions"
-import type { QuickBarControl, QuickBarSide } from "@/lib/quick-bar"
+import type { QuickBarControl, QuickBarSide } from "@/lib/home"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
 import SettingItem from "../shared/setting-item"
 

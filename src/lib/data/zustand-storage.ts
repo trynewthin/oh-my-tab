@@ -1,6 +1,6 @@
 import { createJSONStorage, type StateStorage } from "zustand/middleware"
-import { STORAGE_VERSION } from "@/lib/data-version"
-import { sanitizeState } from "@/lib/sanitize"
+import { STORAGE_VERSION } from "@/lib/data/version"
+import { sanitizeState } from "@/lib/data/sanitize"
 import { encodeEnvelope, inspectEnvelope } from "@/lib/data/envelope"
 import { readEntries, writeEntries } from "./storage-engine"
 

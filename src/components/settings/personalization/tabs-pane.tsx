@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/select"
 import { createTabItem } from "@/lib/grid/factory"
 import type { TabItem, TabSize } from "@/lib/grid/types"
-import type { TabAppearance } from "@/lib/tab-appearance"
+import type { TabAppearance } from "@/lib/appearance/tab-appearance"
 import {
   tabCoverageLevel,
   tabCoverageLevels,
@@ -27,8 +27,8 @@ import {
   type TabDensityLevel,
   type TabDisplayMode,
   type TabIconShape,
-} from "@/lib/tab-appearance-tiers"
-import { tileAppearanceLevels } from "@/lib/tile-appearance"
+} from "@/lib/appearance/tab-appearance-tiers"
+import { tileAppearanceLevels } from "@/lib/appearance/tile-appearance"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
 import SettingItem from "../shared/setting-item"
 import AppearancePreviewStage from "./appearance-preview-stage"

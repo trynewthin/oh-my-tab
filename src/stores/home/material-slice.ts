@@ -1,11 +1,8 @@
-import {
-  applyMaterialPreference,
-  type MaterialPreference,
-} from "@/lib/home/material-settings"
+import { applyMaterialPreference, type MaterialPreference } from "@/lib/home"
 import {
   popupAppearanceSchema,
   type PopupAppearance,
-} from "@/lib/popup-appearance"
+} from "@/lib/appearance/popup-appearance"
 import type { SetHomeSettings } from "@/stores/home/types"
 
 export function createMaterialSlice(set: SetHomeSettings) {

@@ -1,4 +1,4 @@
-import { CONFIG_VERSION } from "@/lib/data-version"
+import { CONFIG_VERSION } from "@/lib/data/version"
 
 export const MIN_SUPPORTED_CONFIG_VERSION = 1
 

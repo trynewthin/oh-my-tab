@@ -12,7 +12,7 @@ const mocks = vi.hoisted(() => ({
   present: vi.fn(),
 }))
 
-vi.mock("@/lib/pixi/shared-renderer", () => ({
+vi.mock("@/lib/pixi-renderer", () => ({
   acquirePixiRenderer: () => ({ ready: mocks.ready, release: mocks.release }),
   presentPixi: mocks.present,
 }))

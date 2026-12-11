@@ -1,5 +1,5 @@
-import { isDocumentHidden } from "@/lib/environment/visibility-motion"
-import { acquirePixiRenderer, presentPixi } from "@/lib/pixi/shared-renderer"
+import { isDocumentHidden } from "@/lib/visibility-motion"
+import { acquirePixiRenderer, presentPixi } from "@/lib/pixi-renderer"
 import { createBurningSampler } from "./burning-texture"
 import { createParticleSampler } from "./particle-texture"
 import {

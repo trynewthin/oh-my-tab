@@ -11,7 +11,11 @@ import {
   type StarTrailSettings,
 } from "@/lib/material/registry"
 import { previewStarTrailDefaults } from "@/lib/material/config"
-import type { SettingsSection } from "@/lib/settings-sections"
+import type {
+  SettingsNavNode,
+  SettingsNavRoute,
+  SettingsSection,
+} from "@/lib/settings-sections"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
 import { useSystemOverlayStore } from "@/stores/system-overlay-store"
 
@@ -20,28 +24,26 @@ import {
   availableSettingsNav,
   resolveSettingsSection,
   settingsIcon,
-  type SettingsNavNode,
 } from "./settings-routes"
 import { settingsViews } from "./settings-views"
 import "./settings-materials.css"
 
 function settingsNavigation(
   t: (key: string) => string,
-  routes: SettingsNavNode[]
+  routes: readonly SettingsNavNode[]
 ): ApplicationNavigationGroup<SettingsSection>[] {
   const navigationItem = (
-    route: SettingsNavNode
+    route: SettingsNavRoute
   ): ApplicationNavigationItem<SettingsSection> => {
     const Icon = settingsIcon(route.icon)
     return {
-      id: route.id as SettingsSection,
+      id: route.id,
       label: t(route.labelKey),
       icon: Icon ? createElement(Icon, { "aria-hidden": true }) : undefined,
-      children: route.children?.map(navigationItem),
     }
   }
   return routes.map((node) => {
-    const items = node.children?.length ? node.children : [node]
+    const items = node.children ?? [node]
     return {
       id: node.id,
       label: node.children?.length ? t(node.labelKey) : undefined,

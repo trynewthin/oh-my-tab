@@ -7,7 +7,7 @@ import {
   workspaceCommandSchema,
 } from "@/lib/data/commands"
 import { defaultConfig, homeSchema } from "@/lib/data/config"
-import { sanitizeHomeSettings } from "@/lib/home-settings"
+import { sanitizeHomeSettings } from "@/lib/home"
 import { createFairIsleTexture } from "@/lib/material/fair-isle"
 import {
   defaultFairIsleSettings,

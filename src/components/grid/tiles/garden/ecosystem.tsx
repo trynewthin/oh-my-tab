@@ -1,8 +1,5 @@
 import type { BurningFrameScope } from "@/components/effects/burning-clock"
-import {
-  isDocumentHidden,
-  subscribeVisibility,
-} from "@/lib/environment/visibility-motion"
+import { isDocumentHidden, subscribeVisibility } from "@/lib/visibility-motion"
 import { mountPixiGarden } from "./pixi-garden"
 import GardenPlantArt from "./garden-plant-art"
 import { useEffect, useRef, useState } from "react"

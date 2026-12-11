@@ -1,6 +1,6 @@
 import type { BurningFrameScope } from "@/components/effects/burning-clock"
 import { useEffect, useId, useMemo, useRef, type CSSProperties } from "react"
-import { resolveFolderGlow } from "@/lib/folder-glow"
+import { resolveFolderGlow } from "@/lib/appearance/folder-glow"
 import { mountPixiFolder } from "@/components/effects/pixi-folder"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
 import "./component-background.css"

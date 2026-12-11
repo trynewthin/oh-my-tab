@@ -2,15 +2,13 @@ import { afterEach, describe, expect, test, vi } from "vitest"
 import {
   availableSettingsNav,
   collectSettingsRoutes,
-  isSettingsRouteId,
   resolveSettingsSection,
   settingsIcons,
-  settingsNav,
 } from "@/components/settings/settings-routes"
-import config from "@/components/settings/settings-nav.json"
 import {
   defaultSettingsSection,
   isSettingsSection,
+  settingsNav,
   settingsSections,
 } from "@/lib/settings-sections"
 
@@ -41,29 +39,22 @@ describe("settings nav routes", () => {
     }
   )
 
-  test("json nav registers unique routes and a valid default", () => {
+  test("navigation defines unique leaf IDs and an available default", () => {
     const ids = collectSettingsRoutes().map(({ route }) => route.id)
     expect(new Set(ids).size).toBe(ids.length)
-    expect(isSettingsRouteId(defaultSettingsSection)).toBe(true)
-  })
-
-  test("section model stays in sync with the json nav", () => {
-    const ids = collectSettingsRoutes().map(({ route }) => route.id)
-    expect([...settingsSections].sort()).toEqual(ids.sort())
-    expect(defaultSettingsSection).toBe(config.defaultSection)
+    expect(isSettingsSection(defaultSettingsSection)).toBe(true)
+    expect(settingsSections).toEqual(ids)
     for (const id of ids) expect(isSettingsSection(id)).toBe(true)
   })
 
   test("only global styles and materials are available for Settings appearance", () => {
     expect(isSettingsSection("settings-appearance")).toBe(false)
-    expect(isSettingsRouteId("settings-appearance")).toBe(false)
-    expect(isSettingsRouteId("personalization-appearance")).toBe(true)
-    expect(isSettingsRouteId("personalization-material")).toBe(true)
+    expect(isSettingsSection("personalization-appearance")).toBe(true)
+    expect(isSettingsSection("personalization-material")).toBe(true)
   })
 
   test("tabs settings is a single direct leaf under personalization", () => {
     expect(isSettingsSection("personalization-tabs-square")).toBe(false)
-    expect(isSettingsRouteId("personalization-tabs-square")).toBe(false)
     const personalization = settingsNav.find(
       (node) => node.id === "personalization"
     )

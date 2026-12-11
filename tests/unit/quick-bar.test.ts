@@ -6,7 +6,7 @@ import {
   placeQuickControl,
   sanitizeQuickBarConfig,
   validQuickBarConfig,
-} from "@/lib/quick-bar"
+} from "@/lib/home"
 import { validateConfig } from "@/application/config-transfer"
 import { snapshot } from "../helpers/config-projection"
 

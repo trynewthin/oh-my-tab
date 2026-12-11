@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test"
-import { STORAGE_VERSION } from "../../src/lib/data-version"
+import { STORAGE_VERSION } from "../../src/lib/data/version"
 
 export function readStoredValue<T>(
   page: Page,

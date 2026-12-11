@@ -1,11 +1,11 @@
-import type { HomeSettings } from "@/lib/home-settings"
+import type { HomeSettings } from "@/lib/home"
 import {
   appendSearchShortcut,
   moveSearchShortcut,
   removeSearchShortcut,
   setSearchShortcutBoundary,
-} from "@/lib/home/search-settings"
-import type { SearchShortcutConfig } from "@/lib/search-shortcuts"
+} from "@/lib/search/search-shortcuts"
+import type { SearchShortcutConfig } from "@/lib/search/search-shortcuts"
 import type { SystemActionId } from "@/lib/system-actions"
 import type { SetHomeSettings } from "@/stores/home/types"
 

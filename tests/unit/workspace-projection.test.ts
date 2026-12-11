@@ -2,11 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { readBackup, restoreBackup } from "@/application/backup"
 import { encodeBackup } from "@/lib/backup-codec"
 import { configSchema, defaultConfig } from "@/lib/data/config"
-import { sanitizeState } from "@/lib/sanitize"
+import { sanitizeState } from "@/lib/data/sanitize"
 import { createStore } from "zustand/vanilla"
 import { project } from "@/lib/data/projection"
 import { localWorkspace as workspace } from "@/lib/data/local-workspace"
-import { defaultUiAppearance } from "@/lib/ui-appearance"
+import { defaultUiAppearance } from "@/lib/appearance/ui-appearance"
 import { useThemeStore } from "@/stores/theme-store"
 import {
   clearEntries,

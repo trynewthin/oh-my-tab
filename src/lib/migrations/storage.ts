@@ -1,6 +1,6 @@
 import { migrateWebdavSettings } from "./webdav-settings"
-import { STORAGE_VERSION } from "@/lib/data-version"
-import { appendMigrationReport } from "@/lib/migration-report"
+import { STORAGE_VERSION } from "@/lib/data/version"
+import { appendMigrationReport } from "@/lib/migrations/report"
 import {
   DATA_KEYS,
   DEVICE_KEYS,
@@ -10,9 +10,9 @@ import {
   blobToDataUrl,
   allEntries,
 } from "@/lib/storage"
-import { sanitizeHomeSettings } from "@/lib/home-settings"
+import { sanitizeHomeSettings } from "@/lib/home"
 import { sanitizePersisted } from "@/lib/grid/persisted"
-import { validSharedGarden } from "@/lib/shared-garden"
+import { validSharedGarden } from "@/lib/garden/shared-garden"
 import { i18n } from "@/i18n"
 import { extractInlineDataUrlImage } from "@/lib/data/codec"
 import { encodeEnvelope, inspectEnvelope } from "@/lib/data/envelope"

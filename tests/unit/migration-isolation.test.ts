@@ -9,8 +9,8 @@ import { migrateStoredData } from "@/lib/migrations/storage"
 import {
   MIGRATION_REPORT_KEY,
   readMigrationReport,
-} from "@/lib/migration-report"
-import { STORAGE_VERSION } from "@/lib/data-version"
+} from "@/lib/migrations/report"
+import { STORAGE_VERSION } from "@/lib/data/version"
 import { legacyLocalStorage } from "./setup"
 
 const MARKER = "omt.migrations"
@@ -106,7 +106,7 @@ describe("per-key migration isolation", () => {
 
 describe("migration report storage", () => {
   it("round-trips and caps entries", async () => {
-    const { appendMigrationReport } = await import("@/lib/migration-report")
+    const { appendMigrationReport } = await import("@/lib/migrations/report")
     await appendMigrationReport(
       Array.from({ length: 60 }, (_, i) => ({
         key: `k${i}`,

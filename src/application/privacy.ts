@@ -1,4 +1,4 @@
-import { suggestionOrigins } from "@/lib/search-suggestions"
+import { suggestionOrigins } from "@/lib/search/search-suggestions"
 import { remoteUrl } from "@/lib/widgets/model"
 import { usePrivacyStore, type NetworkFeature } from "@/stores/privacy-store"
 

@@ -1,4 +1,4 @@
-import { suggestionUrl } from "../src/lib/search-suggestions.ts"
+import { suggestionUrl } from "../src/lib/search/search-suggestions.ts"
 import type { Plugin, Connect } from "vite"
 
 const handle: Connect.NextHandleFunction = async (request, response) => {

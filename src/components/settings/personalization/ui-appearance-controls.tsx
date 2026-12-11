@@ -4,7 +4,7 @@ import {
   uiDepthOptions,
   uiRadiusOptions,
   type UiAppearanceOverrides,
-} from "@/lib/ui-appearance"
+} from "@/lib/appearance/ui-appearance"
 import AppearanceTabs from "./appearance-tabs"
 
 export default function UiAppearanceControls({

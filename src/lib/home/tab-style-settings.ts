@@ -7,7 +7,7 @@ import {
   sanitizeTabAppearance,
   validTabAppearance,
   type TabAppearance,
-} from "@/lib/tab-appearance"
+} from "@/lib/appearance/tab-appearance"
 
 export type EffectStyle = HomeMaterial
 export type TabTexture = EffectStyle

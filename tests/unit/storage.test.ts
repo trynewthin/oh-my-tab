@@ -1,5 +1,5 @@
 import { migrateStoredData } from "@/lib/migrations/storage"
-import { STORAGE_VERSION } from "@/lib/data-version"
+import { STORAGE_VERSION } from "@/lib/data/version"
 import { describe, expect, it } from "vitest"
 import * as storage from "@/lib/storage"
 import { legacyLocalStorage } from "./setup"

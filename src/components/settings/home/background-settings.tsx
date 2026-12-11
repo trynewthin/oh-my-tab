@@ -7,11 +7,9 @@ import { useTranslation } from "react-i18next"
 import { ImageSquare } from "@phosphor-icons/react"
 import { Button } from "@/components/ui/button"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import { backgroundPalettes } from "@/lib/background-palettes"
-import {
-  useHomeSettingsStore,
-  type BackgroundType,
-} from "@/stores/home-settings-store"
+import { backgroundPalettes } from "@/lib/appearance/background-palettes"
+import type { BackgroundType } from "@/lib/home"
+import { useHomeSettingsStore } from "@/stores/home-settings-store"
 import { toast } from "@/stores/toast-store"
 
 const backgroundTypes = [

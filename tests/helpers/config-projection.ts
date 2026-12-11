@@ -1,4 +1,4 @@
-import { CONFIG_VERSION } from "@/lib/data-version"
+import { CONFIG_VERSION } from "@/lib/data/version"
 import type { Config } from "@/lib/data/config"
 import { useOnboardingStore } from "@/stores/onboarding-store"
 import { useGardenStore } from "@/stores/garden-store"

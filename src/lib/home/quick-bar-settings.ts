@@ -8,13 +8,11 @@ import {
   type QuickBarConfig,
   type QuickBarControl,
   type QuickBarSide,
-} from "@/lib/quick-bar"
+} from "@/lib/home/quick-bar"
 import {
   isActiveSystemActionOnSurface,
   type SystemActionId,
 } from "@/lib/system-actions"
-
-export { placeQuickControl } from "@/lib/quick-bar"
 
 export const quickBarFields = {
   quickBar: z.custom<QuickBarConfig>(validQuickBarConfig),

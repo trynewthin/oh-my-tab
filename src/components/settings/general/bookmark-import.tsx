@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button"
 import {
   readBrowserBookmarks,
   supportsBrowserBookmarks,
-} from "@/lib/browser-bookmarks"
+} from "@/lib/bookmarks/browser-bookmarks"
 import { flushStorageWrites } from "@/application/storage-management"
 import { rehydrateData } from "@/application/hydrate"
 import { importBookmarks } from "@/application/grid/items"

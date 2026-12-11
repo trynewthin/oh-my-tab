@@ -1,7 +1,4 @@
-import {
-  isDocumentHidden,
-  subscribeVisibility,
-} from "@/lib/environment/visibility-motion"
+import { isDocumentHidden, subscribeVisibility } from "@/lib/visibility-motion"
 import { useEffect, useRef } from "react"
 import type { Bitmap } from "./bitmap-font"
 import { CELL_SIZE, CELL_GAP } from "./responsive-layout"

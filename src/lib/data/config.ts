@@ -1,12 +1,12 @@
 import { z } from "zod"
-import { CONFIG_VERSION } from "@/lib/data-version"
+import { CONFIG_VERSION } from "@/lib/data/version"
 import {
   settingsAppearanceSchema,
   uiDepthOptions,
   uiRadiusOptions,
-} from "@/lib/ui-appearance"
-import { sanitizeFolderBorder } from "@/lib/folder-border"
-import { defaultPopupAppearance } from "@/lib/popup-appearance"
+} from "@/lib/appearance/ui-appearance"
+import { sanitizeFolderBorder } from "@/lib/appearance/folder-border"
+import { defaultPopupAppearance } from "@/lib/appearance/popup-appearance"
 import { GRID_COLUMNS, itemWidth } from "@/lib/grid/grid-layout"
 import { validGridItem } from "@/lib/grid/validation"
 import { type GridItem } from "@/lib/grid/types"
@@ -14,17 +14,18 @@ import {
   defaultHomeSettings,
   homeFieldShapes,
   normalizeHomeTabAppearance,
-} from "@/lib/home-settings"
-import { sanitizeDotMatrixText } from "@/lib/home/dot-matrix-settings"
-import { defaultFolderStyle } from "@/lib/home/folder-settings"
-import {
+  sanitizeDotMatrixText,
+  defaultFolderStyle,
   DEFAULT_TAB_EFFECT_COVERAGE,
   DEFAULT_TAB_TEXTURE,
   syncTabRadius,
-} from "@/lib/home/tab-style-settings"
-import { defaultSearchEngines, isSearchUrl } from "@/lib/search-engines"
-import { validSharedGarden, type SharedGarden } from "@/lib/shared-garden"
-import { sanitizeSquareTabAppearance } from "@/lib/tab-appearance"
+} from "@/lib/home"
+import { defaultSearchEngines, isSearchUrl } from "@/lib/search/search-engines"
+import {
+  validSharedGarden,
+  type SharedGarden,
+} from "@/lib/garden/shared-garden"
+import { sanitizeSquareTabAppearance } from "@/lib/appearance/tab-appearance"
 
 export const homeFields = z.object(homeFieldShapes)
 

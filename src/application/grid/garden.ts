@@ -1,6 +1,6 @@
 import { i18n } from "@/i18n"
 import { dispatchProjectedCommand } from "@/lib/data/projection"
-import { plantSeed } from "@/lib/garden-state"
+import { plantSeed } from "@/lib/garden/garden-state"
 import type { EcosystemItem, GardenPlant } from "@/lib/grid/types"
 import { useGardenStore } from "@/stores/garden-store"
 import { useTabGridStore } from "@/stores/tab-grid-store"

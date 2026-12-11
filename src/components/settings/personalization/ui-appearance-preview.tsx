@@ -2,7 +2,7 @@ import { Check } from "@phosphor-icons/react"
 import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
 import CloseIcon from "@/components/ui/close-icon"
-import type { UiAppearanceOverrides } from "@/lib/ui-appearance"
+import type { UiAppearanceOverrides } from "@/lib/appearance/ui-appearance"
 import AppearancePreviewStage from "./appearance-preview-stage"
 
 const previewCardClassName =

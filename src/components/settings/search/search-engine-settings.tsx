@@ -21,7 +21,7 @@ import {
   isPresetEngine,
   searchEngineLabel,
   type SearchEngine,
-} from "@/lib/search-engines"
+} from "@/lib/search/search-engines"
 import { useSearchEngineStore } from "@/stores/search-engine-store"
 import SettingSection from "../shared/setting-section"
 

@@ -4,14 +4,7 @@ import {
   sanitizeSearchShortcuts,
   validSearchShortcuts,
   type SearchShortcutConfig,
-} from "@/lib/search-shortcuts"
-
-export {
-  appendSearchShortcut,
-  moveSearchShortcut,
-  removeSearchShortcut,
-  setSearchShortcutBoundary,
-} from "@/lib/search-shortcuts"
+} from "@/lib/search/search-shortcuts"
 
 export const searchFields = {
   searchBoxStyle: z.enum(["full", "minimal"]),

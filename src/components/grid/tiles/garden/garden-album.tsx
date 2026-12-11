@@ -11,7 +11,7 @@ import {
   removeGardenAlbumPlants,
 } from "@/application/grid/garden"
 import { useGardenStore } from "@/stores/garden-store"
-import { plantName } from "@/lib/garden"
+import { plantName } from "@/lib/garden/garden"
 import type { EcosystemItem, GardenPlant } from "@/lib/grid/types"
 import Ecosystem from "./ecosystem"
 import { useTranslation } from "react-i18next"

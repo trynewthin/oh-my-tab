@@ -1,7 +1,7 @@
 import { upsertBookmark } from "@/application/grid/items"
 import { flushStorageWrites } from "@/application/storage-management"
 import { rehydrateData } from "@/application/hydrate"
-import { findBookmarkByUrl } from "@/lib/bookmark-lookup"
+import { findBookmarkByUrl } from "@/lib/bookmarks/bookmark-lookup"
 import PopupSurface from "@/components/popup/popup-surface"
 import PopupBookmarkForm from "@/components/popup/popup-bookmark-form"
 import { useEffect, useState } from "react"

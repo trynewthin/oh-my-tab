@@ -1,4 +1,4 @@
-import type { BackgroundType } from "@/stores/home-settings-store"
+import type { BackgroundType } from "@/lib/home"
 
 export const searchControlAppearanceClassName =
   "rounded-[calc(var(--ui-radius-control)*1.5)] border-ui-border-control shadow-(--ui-shadow-control)"

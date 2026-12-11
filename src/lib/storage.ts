@@ -1,5 +1,6 @@
-// Compatibility facade. Framework integration and the database driver are
-// separate modules; new use cases depend on data contracts/repository ports.
+// Local KV access for device preferences, caches, and legacy data migration.
+// This also exposes shared write and maintenance operations; workspace
+// documents are managed through WorkspaceService.
 import { clearEntries, editStoredEntries } from "@/lib/data/storage-engine"
 import { resetStorageAdapter } from "@/lib/data/zustand-storage"
 import { cacheDeletionPlan } from "@/lib/data/maintenance"

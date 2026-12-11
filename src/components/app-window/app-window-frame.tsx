@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/dialog"
 import type { AppId } from "@/lib/apps/ids"
 import SurfaceScope from "@/components/ui/surface-scope"
-import type { SurfaceOverrides } from "@/lib/surface/surface-scope"
+import type { SurfaceOverrides } from "@/lib/appearance/surface-scope"
 import "./app-window-frame.css"
 
 export default function AppWindowFrame({

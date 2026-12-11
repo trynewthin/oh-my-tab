@@ -7,7 +7,7 @@ import {
   useTabAppearance,
   useTabStyle,
 } from "@/components/grid/shared/use-tab-style"
-import { sanitizeTabAppearance } from "@/lib/tab-appearance"
+import { sanitizeTabAppearance } from "@/lib/appearance/tab-appearance"
 import type { ButtonSlotItem } from "@/lib/grid/types"
 
 vi.mock("@/components/grid/shared/use-tab-style", () => ({

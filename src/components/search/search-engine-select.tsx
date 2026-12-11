@@ -15,7 +15,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 import EngineIcon from "@/components/search/engine-icon"
-import { searchEngineLabel } from "@/lib/search-engines"
+import { searchEngineLabel } from "@/lib/search/search-engines"
 import { cn } from "@/lib/utils"
 import { useSearchEngineStore } from "@/stores/search-engine-store"
 import { runSystemAction } from "@/application/system-actions"

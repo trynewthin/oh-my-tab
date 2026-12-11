@@ -1,7 +1,7 @@
 import { GlobeSimple } from "@phosphor-icons/react"
 import { useId } from "react"
 import { useTranslation } from "react-i18next"
-import { defaultUiAppearance } from "@/lib/ui-appearance"
+import { defaultUiAppearance } from "@/lib/appearance/ui-appearance"
 import { useThemeStore } from "@/stores/theme-store"
 import SettingSection from "../shared/setting-section"
 import UiAppearanceControls from "./ui-appearance-controls"

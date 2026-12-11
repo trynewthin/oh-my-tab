@@ -1,4 +1,4 @@
-import { suggestionUrl } from "@/lib/search-suggestions"
+import { suggestionUrl } from "@/lib/search/search-suggestions"
 import { appEnvironment } from "@/lib/app-environment"
 import { useSearchEngineStore } from "@/stores/search-engine-store"
 import { canSelectBrowserSearch, networkAllowed } from "@/application/privacy"

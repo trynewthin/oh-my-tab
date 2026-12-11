@@ -69,13 +69,13 @@ export default function FolderCreateDialog({
 
   return (
     <ComponentCreateFrame
+      kind="folder"
       title={t("grid.editor.configTitle", {
         label: componentLabel("folder", t),
       })}
       description={t("grid.editor.descriptionWithName")}
       width={current.width}
       height={current.height}
-      previewBorderTransparent
       preview={
         <>
           <ComponentBackground

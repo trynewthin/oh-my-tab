@@ -1,7 +1,7 @@
 import {
   prefersReducedMotion,
   subscribeReducedMotion,
-} from "@/lib/environment/visibility-motion"
+} from "@/lib/visibility-motion"
 import {
   useEffect,
   useEffectEvent,

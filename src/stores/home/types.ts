@@ -1,4 +1,4 @@
-import type { HomeSettings } from "@/lib/home-settings"
+import type { HomeSettings } from "@/lib/home"
 
 export type SetHomeSettings = (
   update:

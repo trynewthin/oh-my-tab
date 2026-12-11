@@ -3,8 +3,11 @@ import {
   DEFAULT_FOLDER_BORDER,
   sanitizeFolderBorder,
   validFolderBorder,
-} from "@/lib/folder-border"
-import { folderShadowOptions, type FolderShadow } from "@/lib/tile-appearance"
+} from "@/lib/appearance/folder-border"
+import {
+  folderShadowOptions,
+  type FolderShadow,
+} from "@/lib/appearance/tile-appearance"
 
 export const DEFAULT_FOLDER_RADIUS = 16
 export const MAX_FOLDER_RADIUS = 48

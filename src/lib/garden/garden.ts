@@ -1,8 +1,8 @@
 import { i18n } from "@/i18n"
 import type { EcosystemItem, GardenPlant } from "@/lib/grid/types"
-import { HOUR, plantSeed, settleGarden } from "@/lib/garden-state"
+import { HOUR, plantSeed, settleGarden } from "@/lib/garden/garden-state"
 
-export { HOUR, plantSeed, settleGarden } from "@/lib/garden-state"
+export { HOUR, plantSeed, settleGarden } from "@/lib/garden/garden-state"
 
 export function randomGene(seed: number, index: number) {
   let value = (seed + Math.imul(index + 1, 374761393)) | 0
@@ -47,7 +47,7 @@ export function careForPlant(
   ]
   return settleGarden(next, now)
 }
-export { validGardenPlant } from "@/lib/garden-plant"
+export { validGardenPlant } from "@/lib/garden/garden-plant"
 function localeNamePool(key: string) {
   const value = i18n.t(key, { returnObjects: true })
   return Array.isArray(value) ? (value as string[]) : []

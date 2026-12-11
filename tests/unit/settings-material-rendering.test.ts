@@ -5,7 +5,7 @@ import MaterialPlacementPreview from "@/components/settings/personalization/mate
 import SettingsApplication from "@/components/settings/settings-application"
 import { resolveMaterials } from "@/lib/material/config"
 import { materialPreviewPresets } from "@/lib/material/preview"
-import type { SurfaceOverrides } from "@/lib/surface/surface-scope"
+import type { SurfaceOverrides } from "@/lib/appearance/surface-scope"
 import { useSystemOverlayStore } from "@/stores/system-overlay-store"
 
 vi.mock("react-i18next", async (importOriginal) => ({

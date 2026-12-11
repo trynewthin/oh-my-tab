@@ -11,7 +11,7 @@ import {
   searchShortcutGroups,
   setSearchShortcutBoundary,
   validSearchShortcuts,
-} from "@/lib/search-shortcuts"
+} from "@/lib/search/search-shortcuts"
 
 describe("search quick buttons", () => {
   test("defaults to the existing More actions menu and a visible Settings button", () => {

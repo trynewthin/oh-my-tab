@@ -12,7 +12,7 @@ import {
   plantStageName,
   pointProgress,
   settleGarden,
-} from "@/lib/garden"
+} from "@/lib/garden/garden"
 import { useEffect, useState } from "react"
 import { useWallClock } from "@/hooks/use-wall-clock"
 import { Button } from "@/components/ui/button"

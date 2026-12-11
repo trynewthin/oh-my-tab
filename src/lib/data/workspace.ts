@@ -9,7 +9,7 @@ import {
   revisionEntries,
   type WorkspaceSection,
 } from "@/lib/data/keys"
-import { STORAGE_VERSION } from "@/lib/data-version"
+import { STORAGE_VERSION } from "@/lib/data/version"
 import type { Entries, EntryRepository } from "@/lib/data/repository"
 import { assertWritable } from "@/lib/data/writable"
 import {
@@ -24,7 +24,7 @@ import {
   validateImageBlob,
 } from "@/lib/data/codec"
 import { encodeEnvelope, inspectEnvelope } from "@/lib/data/envelope"
-import { sanitizeState } from "@/lib/sanitize"
+import { sanitizeState } from "@/lib/data/sanitize"
 
 import {
   assertRequest,

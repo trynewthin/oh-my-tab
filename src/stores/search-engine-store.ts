@@ -6,7 +6,7 @@ import {
   isSearchUrl,
   isPresetEngine,
   type SearchEngine,
-} from "@/lib/search-engines"
+} from "@/lib/search/search-engines"
 
 type SearchEngineState = {
   engines: SearchEngine[]

@@ -2,7 +2,7 @@ import { useImageAsset } from "@/hooks/use-image-asset"
 import {
   backgroundPaletteStyle,
   getBackgroundPalette,
-} from "@/lib/background-palettes"
+} from "@/lib/appearance/background-palettes"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
 
 function SolidBackground({

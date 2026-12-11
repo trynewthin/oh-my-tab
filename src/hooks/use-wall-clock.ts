@@ -1,7 +1,4 @@
-import {
-  isDocumentHidden,
-  subscribeVisibility,
-} from "@/lib/environment/visibility-motion"
+import { isDocumentHidden, subscribeVisibility } from "@/lib/visibility-motion"
 import { useSyncExternalStore } from "react"
 
 let snapshot = Date.now()

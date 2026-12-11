@@ -12,7 +12,7 @@ import {
 import {
   defaultPopupAppearance,
   popupAppearanceSchema,
-} from "@/lib/popup-appearance"
+} from "@/lib/appearance/popup-appearance"
 
 export const materialFields = {
   burningAmplitude: materialAmplitudeSchema,

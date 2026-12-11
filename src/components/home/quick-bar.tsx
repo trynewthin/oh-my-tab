@@ -12,7 +12,7 @@ import type {
   QuickBarCenter as QuickBarCenterConfig,
   QuickBarConfig,
   QuickBarControl,
-} from "@/lib/quick-bar"
+} from "@/lib/home"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
 
 /** 快捷栏轨道、两侧滚动区与按钮的共享样式：主页与设置预览共用同一份定义。 */

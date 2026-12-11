@@ -6,7 +6,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import SearchEngineForm from "./search-engine-form"
-import type { SearchEngine } from "@/lib/search-engines"
+import type { SearchEngine } from "@/lib/search/search-engines"
 
 type AddSearchEngineDialogProps = {
   engine: SearchEngine

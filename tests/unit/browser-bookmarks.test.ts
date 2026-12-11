@@ -3,8 +3,11 @@ import {
   parseBookmarkTree,
   readBrowserBookmarks,
   supportsBrowserBookmarks,
-} from "@/lib/browser-bookmarks"
-import { mergeBookmarks, type BookmarkItemFactory } from "@/lib/bookmark-import"
+} from "@/lib/bookmarks/browser-bookmarks"
+import {
+  mergeBookmarks,
+  type BookmarkItemFactory,
+} from "@/lib/bookmarks/bookmark-import"
 
 const factory: BookmarkItemFactory = {
   createTab: ({ name, url }) => ({

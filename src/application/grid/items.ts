@@ -1,6 +1,9 @@
 import { i18n } from "@/i18n"
-import { mergeBookmarks, type ImportedBookmark } from "@/lib/bookmark-import"
-import { randomComponentColor } from "@/lib/component-colors"
+import {
+  mergeBookmarks,
+  type ImportedBookmark,
+} from "@/lib/bookmarks/bookmark-import"
+import { randomComponentColor } from "@/lib/appearance/component-colors"
 import { createFolderItem, createTabItem } from "@/lib/grid/factory"
 import {
   randomizeItemColor as randomizeColor,

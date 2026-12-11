@@ -1,7 +1,7 @@
 import {
   tileAppearanceLevels,
   type TileAppearanceLevel,
-} from "@/lib/tile-appearance"
+} from "@/lib/appearance/tile-appearance"
 
 export type TabAppearance = {
   direction: "left" | "right" | "top" | "bottom"

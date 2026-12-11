@@ -5,7 +5,7 @@ import {
   mixHexColor,
   overlapRatio,
   retainedFolderDrop,
-} from "../../src/components/tab-grid/folder-drop"
+} from "../../src/components/grid/drag/folder-drop"
 
 test("folder merge uses overlap of the dragged tile", () => {
   const folder = { left: 0, top: 0, width: 100, height: 100 }

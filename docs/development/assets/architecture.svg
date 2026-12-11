@@ -50,10 +50,10 @@
 <text x="120" y="497" font-size="20" font-weight="600" fill="#37546a" text-anchor="start" font-family="DejaVu Sans, WenQuanYi Micro Hei, Noto Sans CJK SC, Microsoft YaHei, sans-serif">页面编排</text>
 <text x="120" y="528" font-size="15" font-weight="400" fill="#657e92" text-anchor="start" font-family="DejaVu Sans Mono, monospace">pages · router · layouts</text>
 </a>
-<a href="https://github.com/trynewthin/oh-my-tab/blob/nightly/src/components/tab-grid/tab-grid.tsx" target="_blank">
+<a href="https://github.com/trynewthin/oh-my-tab/blob/nightly/src/components/grid/tab-grid.tsx" target="_blank">
 <rect x="450" y="464" width="324" height="88" rx="12" fill="#ffffff" stroke="#dce5ec"/>
 <text x="466" y="497" font-size="20" font-weight="600" fill="#37546a" text-anchor="start" font-family="DejaVu Sans, WenQuanYi Micro Hei, Noto Sans CJK SC, Microsoft YaHei, sans-serif">网格 / 小组件 / 搜索 / 设置</text>
-<text x="466" y="528" font-size="15" font-weight="400" fill="#657e92" text-anchor="start" font-family="DejaVu Sans Mono, monospace">components · tab-grid</text>
+<text x="466" y="528" font-size="15" font-weight="400" fill="#657e92" text-anchor="start" font-family="DejaVu Sans Mono, monospace">components · grid</text>
 </a>
 <a href="https://github.com/trynewthin/oh-my-tab/blob/nightly/src/components/effects/effect-surface.tsx" target="_blank">
 <rect x="796" y="464" width="324" height="88" rx="12" fill="#ffffff" stroke="#dce5ec"/>

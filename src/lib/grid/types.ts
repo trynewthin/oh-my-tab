@@ -1,5 +1,5 @@
 import type { SystemActionId } from "@/lib/system-actions"
-import type { UtilityWidgetItem } from "./utility-types"
+import type { UtilityWidgetItem } from "../widgets/types"
 
 export type SquareTabSize = "square-small" | "square-medium" | "square-large"
 export type TabSize = "small" | "medium" | SquareTabSize

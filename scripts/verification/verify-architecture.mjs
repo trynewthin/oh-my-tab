@@ -142,21 +142,39 @@ for (const file of files) {
 }
 
 const area = (file) => relative(file).split("/")[1]
+const gridLayer = (file) => {
+  const [, category, feature, layer] = relative(file).split("/")
+  if (category !== "components" || feature !== "grid") return null
+  if (layer === "tiles" || layer === "shared") return layer
+  return "engine"
+}
 
 const violations = []
 for (const [importer, outgoing] of edges) {
   const rule = boundaryRules.find(
     (candidate) => candidate.from === area(importer)
   )
-  if (!rule) continue
-  for (const imported of outgoing.keys())
-    if (rule.to.includes(area(imported)))
+  const fromLayer = gridLayer(importer)
+  for (const imported of outgoing.keys()) {
+    if (rule?.to.includes(area(imported)))
       violations.push({
         importer,
         imported,
         from: rule.from,
         to: area(imported),
       })
+    const toLayer = gridLayer(imported)
+    if (
+      (fromLayer === "tiles" && toLayer === "engine") ||
+      (fromLayer === "shared" && toLayer && toLayer !== "shared")
+    )
+      violations.push({
+        importer,
+        imported,
+        from: `grid/${fromLayer}`,
+        to: `grid/${toLayer}`,
+      })
+  }
 }
 violations.sort(
   (a, b) =>

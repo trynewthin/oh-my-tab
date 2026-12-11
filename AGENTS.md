@@ -7,7 +7,7 @@
 
 ## 目录边界
 
-- 页面组合放在 `src/pages/`，共享控件放在 `src/components/ui/`，网格行为放在 `src/components/tab-grid/`，状态操作放在 `src/stores/`，跨 store 流程放在 `src/application/`，模型和适配器放在 `src/lib/`。
+- 页面组合放在 `src/pages/`，共享控件放在 `src/components/ui/`，网格行为放在 `src/components/grid/`，状态操作放在 `src/stores/`，跨 store 流程放在 `src/application/`，模型和适配器放在 `src/lib/`。
 - 小组件的元数据、尺寸和能力统一定义在 `src/lib/grid/registry.ts`。依赖边界见[开发架构](docs/development/architecture.md)。
 
 ## 开发与验证

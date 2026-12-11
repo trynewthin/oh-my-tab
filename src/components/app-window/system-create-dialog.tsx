@@ -1,5 +1,5 @@
-import FolderCreateDialog from "@/components/tab-grid/folder-create-dialog"
-import TabCreateDialog from "@/components/tab-grid/tab-create-dialog"
+import FolderCreateDialog from "@/components/grid/tiles/folder/folder-create-dialog"
+import TabCreateDialog from "@/components/grid/tiles/bookmark/tab-create-dialog"
 
 export default function SystemCreateDialog({
   kind,

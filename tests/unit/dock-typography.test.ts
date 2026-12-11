@@ -1,16 +1,16 @@
 import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, test, vi } from "vitest"
-import ButtonSlot from "@/components/tab-grid/button-slot"
-import TabContent from "@/components/tab-grid/tab-content"
+import ButtonSlot from "@/components/grid/tiles/button-slot/button-slot"
+import TabContent from "@/components/grid/shared/tab-content"
 import {
   useTabAppearance,
   useTabStyle,
-} from "@/components/tab-grid/use-tab-style"
+} from "@/components/grid/shared/use-tab-style"
 import { sanitizeTabAppearance } from "@/lib/tab-appearance"
 import type { ButtonSlotItem } from "@/lib/grid/types"
 
-vi.mock("@/components/tab-grid/use-tab-style", () => ({
+vi.mock("@/components/grid/shared/use-tab-style", () => ({
   useTabAppearance: vi.fn(),
   useTabStyle: vi.fn(),
 }))

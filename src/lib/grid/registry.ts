@@ -1,5 +1,5 @@
 import type { ButtonSlotItem, GridItem } from "./types"
-import type { UtilityWidgetKind } from "./utility-types"
+import type { UtilityWidgetKind } from "../widgets/types"
 
 export type GridItemKind = GridItem["kind"]
 export type GridItemSize = GridItem["size"]

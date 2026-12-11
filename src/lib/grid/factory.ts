@@ -3,7 +3,7 @@ import {
   isComponentSize,
   type GridItemSize,
 } from "@/lib/grid/registry"
-import type { UtilityWidgetItem } from "@/lib/grid/utility-types"
+import type { UtilityWidgetItem } from "@/lib/widgets/types"
 import type {
   FolderItem,
   GridItem,

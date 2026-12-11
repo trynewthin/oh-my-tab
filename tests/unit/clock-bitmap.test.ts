@@ -1,9 +1,9 @@
 import { describe, expect, test } from "vitest"
-import { textBitmap } from "@/components/dot-matrix/bitmap-font"
+import { textBitmap } from "@/components/grid/tiles/dot-matrix/bitmap-font"
 import {
   clockBitmap,
   framedClockBitmap,
-} from "@/components/dot-matrix/responsive-layout"
+} from "@/components/grid/tiles/dot-matrix/responsive-layout"
 
 describe("clock matrix frame", () => {
   test("surrounds a horizontal clock with exactly one unlit row and column", () => {

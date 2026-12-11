@@ -1,0 +1,382 @@
+.utility-clock .utility-body {
+  padding: 8px;
+  justify-content: center;
+}
+.utility-clock-time {
+  display: flex;
+  width: 100%;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  letter-spacing: -0.055em;
+}
+.utility-clock-digits {
+  font-size: 31cqw;
+  font-weight: 650;
+}
+.utility-clock[data-size="small"] .utility-clock-digits {
+  font-size: 29cqw;
+}
+.utility-clock[data-size="small"] .utility-clock-matrix {
+  flex: 0 1 auto;
+  width: min(100%, calc(38px * var(--clock-matrix-ratio)));
+}
+.utility-clock[data-size="tall"] .utility-clock-time {
+  height: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-around;
+  gap: 0;
+}
+.utility-clock[data-size="tall"] .utility-clock-digits {
+  font-size: 72cqw;
+}
+.utility-clock-matrix {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+}
+.utility-clock[data-size="tall"] .utility-clock-matrix {
+  flex: none;
+}
+.utility-clock-matrix svg,
+.utility-clock-matrix canvas {
+  display: block;
+  width: 100% !important;
+  height: auto !important;
+}
+.utility-countdown-empty {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: var(--utility-secondary);
+  font-size: 14px;
+}
+.utility-countdown[data-size="wide"] .utility-countdown-add {
+  width: 36px;
+  height: 36px;
+}
+.utility-countdown-add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--foreground);
+  color: var(--background);
+}
+.utility-countdown[data-size="wide"] .utility-countdown-empty {
+  flex-direction: row;
+}
+.utility-countdown .utility-body {
+  padding: 12px;
+}
+.utility-countdown-hero {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  min-height: 0;
+}
+.utility-countdown-number {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+.utility-countdown-number strong {
+  font-size: var(--count-font);
+  font-weight: 450;
+  letter-spacing: -0.065em;
+  line-height: 0.98;
+  font-variant-numeric: tabular-nums;
+  color: var(--utility-ink);
+}
+.utility-countdown-number > span {
+  font-size: 11px;
+  color: var(--utility-secondary);
+}
+.utility-countdown-event {
+  flex-direction: column;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 3px;
+}
+.utility-countdown-event strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 500;
+}
+.utility-countdown[data-size="small"] .utility-countdown-hero {
+  align-items: center;
+  gap: 10px;
+}
+.utility-countdown[data-size="small"] .utility-countdown-number strong {
+  font-weight: 600;
+}
+.utility-countdown[data-size="small"] .utility-countdown-event {
+  width: 100%;
+  align-items: center;
+}
+.utility-countdown[data-size="small"] .utility-countdown-event strong {
+  max-width: 100%;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--utility-secondary);
+}
+.utility-countdown[data-size="wide"] .utility-body {
+  padding: 8px 12px;
+  gap: 6px;
+}
+.utility-countdown[data-size="wide"] .utility-countdown-hero {
+  min-height: 0;
+  flex: 1;
+  flex-direction: row-reverse;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.utility-countdown[data-size="wide"] .utility-countdown-number {
+  align-items: baseline;
+  flex-direction: row;
+  gap: 5px;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.utility-countdown[data-size="wide"] .utility-countdown-event {
+  flex: 1;
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: flex-start;
+}
+.utility-countdown[data-size="wide"] .utility-countdown-event strong {
+  max-width: 100%;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.utility-pomodoro .utility-body {
+  padding: 18px;
+  justify-content: center;
+  gap: 12px;
+}
+.utility-focus-ring {
+  position: relative;
+  width: min(280px, calc(100cqw - 36px));
+  aspect-ratio: 1;
+  flex-shrink: 0;
+  margin: 0 auto;
+}
+.utility-focus-ring > svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.utility-ring-track,
+.utility-ring-progress {
+  fill: none;
+  stroke-width: 16;
+}
+.utility-ring-track {
+  stroke: color-mix(in srgb, var(--utility-accent) 14%, transparent);
+}
+.utility-ring-progress {
+  stroke: var(--utility-accent);
+  stroke-linecap: round;
+}
+.utility-focus-readout {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+.utility-timer-status,
+.utility-timer-count {
+  position: absolute;
+  top: 10px;
+  z-index: 1;
+  display: flex;
+  width: 40px;
+  height: 40px;
+  align-items: center;
+  justify-content: center;
+  color: var(--utility-secondary);
+  border-radius: 50%;
+  corner-shape: round;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+.utility-timer-status {
+  left: 10px;
+}
+.utility-timer-count {
+  right: 10px;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.utility-focus-time {
+  font-size: clamp(32px, 17cqw, 48px);
+  line-height: 1;
+  letter-spacing: -0.05em;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.utility-timer-controls {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  left: 10px;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+  align-items: center;
+  gap: 12px;
+}
+.utility-timer-controls > * {
+  pointer-events: auto;
+}
+.utility-timer-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--foreground);
+  color: var(--background);
+  font-size: 12px;
+  font-weight: 500;
+}
+.utility-timer-controls > .utility-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+
+.utility-world .utility-body {
+  gap: 8px;
+  padding: 14px 16px;
+}
+.utility-world-place strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.utility-world-row {
+  display: flex;
+  align-items: center;
+  height: 50px;
+  gap: 9px;
+}
+.utility-world-row + .utility-world-row {
+  border-top: 1px solid var(--utility-line);
+}
+.utility-dial {
+  flex: 0 0 32px;
+  height: 32px;
+  color: var(--utility-ink);
+}
+.utility-dial-face {
+  fill: color-mix(in srgb, var(--utility-accent) 7%, transparent);
+  stroke: var(--utility-line);
+  stroke-width: 1;
+}
+.utility-dial-tick {
+  stroke: var(--utility-secondary);
+  stroke-width: 1;
+}
+.utility-dial-hour {
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+.utility-dial-minute {
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+.utility-world-place {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+}
+.utility-world-place > span {
+  font-size: 11px;
+  color: var(--utility-secondary);
+}
+.utility-world-time {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  flex-shrink: 0;
+  font-size: 25px;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
+}
+.utility-world-time small {
+  font-size: 10px;
+  letter-spacing: 0;
+  color: var(--utility-secondary);
+}
+.utility-world-phase {
+  display: grid;
+  place-items: center;
+  color: var(--utility-secondary);
+  flex: 0 0 13px;
+}
+
+@media (forced-colors: active) {
+  .utility-ring-progress {
+    stroke: Highlight;
+  }
+  .utility-timer-controls > * {
+    pointer-events: auto;
+  }
+  .utility-timer-primary {
+    border: 1px solid ButtonText;
+  }
+}
+
+.utility-countdown-number[data-long="true"] {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+.utility-countdown[data-size="wide"]
+  .utility-countdown-number[data-long="true"] {
+  align-items: baseline;
+  flex-direction: row;
+}

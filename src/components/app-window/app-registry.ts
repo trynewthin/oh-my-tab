@@ -35,6 +35,6 @@ export const appRegistry: Record<AppId, AppDefinition> = {
     title: "grid.dialog.catalogTitle",
     icon: SquaresFour,
     layout: "navigation",
-    View: lazy(() => import("@/components/tab-grid/grid-item-dialog")),
+    View: lazy(() => import("@/components/grid/grid-item-dialog")),
   },
 }

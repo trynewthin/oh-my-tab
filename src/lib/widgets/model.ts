@@ -4,7 +4,7 @@ import type {
   UtilityWidgetItem,
   UtilityWidgetKind,
   UtilityWidgetSize,
-} from "@/lib/grid/utility-types"
+} from "@/lib/widgets/types"
 
 export const NOTE_MAX_LENGTH = 4000
 export const PHOTO_MAX_BYTES = 512 * 1024

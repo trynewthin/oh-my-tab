@@ -9,14 +9,14 @@
 ## 模块边界
 
 - `src/main.tsx` / `src/popup.tsx`：新标签页与工具栏入口；`src/pages/` 组合页面。
-- `src/components/`：界面与交互。通用控件在 `ui/`，应用窗口在 `app-window/`，网格与拖拽在 `tab-grid/`，视觉效果在 `effects/`。
+- `src/components/`：界面与交互。通用控件在 `ui/`，应用窗口在 `app-window/`，网格与拖拽在 `grid/`，视觉效果在 `effects/`。
 - `src/hooks/` 提供跨功能的 React hooks。hooks 不依赖组件或页面，`lib/`、`stores/` 和 `application/` 不依赖 hooks。
 - `src/stores/` 维护运行时状态与单分区投影，各 store 独立，运行时禁止直接或传递依赖 `@/i18n`。启动、权限、通知、备份、同步和跨 store 编排归 `src/application/`。
 - `src/lib/`：模型、计算和浏览器适配器，不依赖 store 或界面。
 
 `components/`、`hooks/` 和 `pages/` 经 `application/` 访问 `lib/storage`、`lib/data/*` 和 `lib/migrations/*`。`npm run verify:architecture` 检查上述依赖边界、领域核心的框架依赖及静态循环。
 
-文件夹与待办复用 `src/components/tab-grid/collection/`，网格共用表面放 `src/components/tab-grid/shared/`。`<SurfaceScope>`（`src/components/ui/surface-scope.tsx`、`src/lib/surface/surface-scope.ts`）统一管理表面外观及 Portal 继承规则，预览以 `isolated` 隔离外层材质。
+`src/components/grid/` 的根目录与 `drag/` 编排网格交互，书签、文件夹和小组件在 `tiles/` 下按类型组织。共用表面和集合控件放在 `shared/`。单元可复用这些控件，拖拽由网格层接入。`<SurfaceScope>`（`src/components/ui/surface-scope.tsx`、`src/lib/surface/surface-scope.ts`）统一管理表面外观及 Portal 继承规则，预览以 `isolated` 隔离外层材质。
 
 设置表单复用 `settings/shared/` 的设置行、控件表面样式与数值滑块；需要数值输入时由同一个滑块组件提供，不在页面内另建组合控件。分类底部重置保留独立的确认交互。
 

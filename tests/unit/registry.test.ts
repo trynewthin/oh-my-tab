@@ -9,7 +9,7 @@ import {
   sizeLabel,
 } from "@/lib/grid/registry"
 import { createCatalogComponent } from "@/application/grid-catalog"
-import { utilityWidgetKinds } from "@/lib/grid/utility-types"
+import { utilityWidgetKinds } from "@/lib/widgets/types"
 import { validGridItem } from "@/lib/grid/validation"
 
 describe("component occupancy registration", () => {

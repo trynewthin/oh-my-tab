@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { weekdayOrder } from "@/components/tab-grid/calendar-utils"
+import { weekdayOrder } from "@/components/grid/tiles/calendar/calendar-utils"
 
 describe("calendar weekday labels", () => {
   it("uses a single-character Sunday label in compact Chinese calendars", () => {

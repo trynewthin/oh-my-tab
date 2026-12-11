@@ -1,7 +1,4 @@
-import {
-  isUtilityWidget,
-  type UtilityWidgetItem,
-} from "@/lib/grid/utility-types"
+import { isUtilityWidget, type UtilityWidgetItem } from "@/lib/widgets/types"
 import { validGridItem } from "@/lib/grid/validation"
 import { useTabGridStore } from "@/stores/tab-grid-store"
 import type { ButtonSlotControl, GridItem } from "@/lib/grid/types"

@@ -1,6 +1,6 @@
 import { validGardenPlant } from "@/lib/garden-plant"
 import { isComponentSize, isGridItemKind } from "@/lib/grid/registry"
-import { isUtilityWidget } from "@/lib/grid/utility-types"
+import { isUtilityWidget } from "@/lib/widgets/types"
 import { validUtilityWidget } from "@/lib/widgets/model"
 import { isSystemActionOnSurface } from "@/lib/system-actions"
 import { normalizeTabUrl, type GridItem, type TabEntry } from "@/lib/grid/types"

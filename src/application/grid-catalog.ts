@@ -12,7 +12,7 @@ import {
   isUtilityWidgetKind,
   type UtilityWidgetKind,
   type UtilityWidgetSize,
-} from "@/lib/grid/utility-types"
+} from "@/lib/widgets/types"
 import type { GridItem } from "@/lib/grid/types"
 
 type CreatableComponentKind = CatalogComponentKind | UtilityWidgetKind

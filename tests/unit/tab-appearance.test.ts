@@ -22,10 +22,10 @@ import { sanitizeHomeSettings } from "@/lib/home-settings"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
 import { createTabItem } from "@/lib/grid/factory"
 import { DEFAULT_FOLDER_BORDER } from "@/lib/folder-border"
-import FolderBorder from "@/components/tab-grid/folder-border"
-import TabBackground from "@/components/tab-grid/tab-background"
-import TabContent from "@/components/tab-grid/tab-content"
-import TabSurface from "@/components/tab-grid/tab-surface"
+import FolderBorder from "@/components/grid/tiles/folder/folder-border"
+import TabBackground from "@/components/grid/shared/tab-background"
+import TabContent from "@/components/grid/shared/tab-content"
+import TabSurface from "@/components/grid/shared/tab-surface"
 
 beforeEach(async () => {
   await storage.flushStorage().catch(() => {})

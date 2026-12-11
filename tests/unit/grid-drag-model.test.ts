@@ -3,14 +3,17 @@ import { describe, expect, test } from "vitest"
 import {
   FOLDER_GAP_ID,
   TODO_GAP_ID,
+} from "@/components/grid/shared/collection-gaps"
+
+import {
   previewFolderTabs,
   previewTodoTasks,
   reorderTodoTasks,
-} from "@/components/tab-grid/drag/model"
+} from "@/components/grid/drag/model"
 import {
   containsPoint,
   gridPositionFromPoint,
-} from "@/components/tab-grid/drag/geometry"
+} from "@/components/grid/drag/geometry"
 import type { TabEntry, TodoTask } from "@/lib/grid/types"
 
 const tab = (id: string): TabEntry => ({ id, name: id, url: `/${id}` })

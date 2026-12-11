@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next"
 import { runSystemAction } from "@/application/system-actions"
 import { systemActionIcons } from "@/components/system-action-icons"
 import { useSystemActionState } from "@/components/system-action-state"
-import TabIcon from "@/components/tab-grid/tab-icon"
+import TabIcon from "@/components/grid/shared/tab-icon"
 import { systemActionRegistry } from "@/lib/system-actions"
 import { resolveGridGeometry } from "@/lib/grid/grid-layout"
 import type {

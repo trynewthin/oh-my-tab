@@ -1,4 +1,4 @@
-import { WidgetTile } from "@/components/tab-grid/widget-ui"
+import { TileRenderer } from "@/components/grid/tile-renderer"
 import { gridTrackWidth } from "@/lib/grid/grid-layout"
 import { getItemGridDimensions } from "@/lib/grid/registry"
 import type { FolderItem, TabItem } from "@/lib/grid/types"
@@ -22,7 +22,7 @@ export default function AppearancePreviewTile({
         height: gridTrackWidth(height),
       }}
     >
-      <WidgetTile item={item} preview onOpen={() => {}} />
+      <TileRenderer item={item} preview onOpen={() => {}} />
     </div>
   )
 }

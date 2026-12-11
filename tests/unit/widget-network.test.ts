@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, vi } from "vitest"
 import { fetchWidgetText, WIDGET_RESPONSE_LIMIT } from "@/lib/widgets/network"
-import type { RemoteWidgetItem } from "@/lib/grid/utility-types"
+import type { RemoteWidgetItem } from "@/lib/widgets/types"
 
 const requestOrigin = vi.hoisted(() => vi.fn())
 vi.mock("@/application/privacy", () => ({

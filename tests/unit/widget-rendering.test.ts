@@ -1,11 +1,11 @@
 import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { afterEach, describe, expect, test, vi } from "vitest"
-import UtilityWidgetTile from "@/components/tab-grid/utility-widget-tile"
-import { WidgetTile } from "@/components/tab-grid/widget-ui"
+import UtilityWidgetTile from "@/components/grid/tiles/utility/utility-widget-tile"
+import { TileRenderer } from "@/components/grid/tile-renderer"
 import { createCatalogComponent } from "@/application/grid-catalog"
 import { getComponentSizeOptions } from "@/lib/grid/registry"
-import { isUtilityWidget, utilityWidgetKinds } from "@/lib/grid/utility-types"
+import { isUtilityWidget, utilityWidgetKinds } from "@/lib/widgets/types"
 import { i18n } from "@/i18n"
 import { localDateKey } from "@/lib/widgets/model"
 
@@ -13,7 +13,7 @@ vi.mock("@/hooks/use-wall-clock", () => ({
   useWallClock: () => Date.UTC(2026, 0, 15, 10, 8),
 }))
 
-vi.mock("@/components/tab-grid/shared/component-background", () => ({
+vi.mock("@/components/grid/shared/component-background", () => ({
   default: ({ animated = false }: { animated?: boolean }) =>
     createElement("div", {
       "data-test-background": true,
@@ -42,7 +42,7 @@ describe("widget render contracts", () => {
         { id: "components", kind: "system", action: "open-components" },
       ]
       const html = renderToStaticMarkup(
-        createElement(WidgetTile, { item, onOpen: () => {} })
+        createElement(TileRenderer, { item, onOpen: () => {} })
       )
       expect(html).toContain('role="toolbar"')
       expect(html).toContain("data-tab-surface")
@@ -68,7 +68,7 @@ describe("widget render contracts", () => {
         { id: "settings", kind: "system", action: "open-settings" },
       ]
       const html = renderToStaticMarkup(
-        createElement(WidgetTile, {
+        createElement(TileRenderer, {
           item,
           onOpen: () => {},
           editing: true,
@@ -82,12 +82,12 @@ describe("widget render contracts", () => {
       expect(html).toContain("border-foreground/20")
       expect(html).not.toContain("bg-foreground/5")
       const normal = renderToStaticMarkup(
-        createElement(WidgetTile, { item, onOpen: () => {} })
+        createElement(TileRenderer, { item, onOpen: () => {} })
       )
       expect(normal.match(/type="button"/g)).toHaveLength(1)
       item.controls = []
       const empty = renderToStaticMarkup(
-        createElement(WidgetTile, { item, onOpen: () => {} })
+        createElement(TileRenderer, { item, onOpen: () => {} })
       )
       expect(empty).not.toContain('type="button"')
     }
@@ -96,7 +96,7 @@ describe("widget render contracts", () => {
   test("system buttons use the square tab surface with an action icon and no link", () => {
     const item = createCatalogComponent("button")
     const html = renderToStaticMarkup(
-      createElement(WidgetTile, {
+      createElement(TileRenderer, {
         item,
         onOpen: () => {},
       })
@@ -111,7 +111,7 @@ describe("widget render contracts", () => {
 
   test("folder backgrounds stay static when their tabs are animated", () => {
     const html = renderToStaticMarkup(
-      createElement(WidgetTile, {
+      createElement(TileRenderer, {
         item: {
           id: "folder",
           kind: "folder",

@@ -5,7 +5,7 @@ import {
   getComponentSizeOptions,
   getItemGridDimensions,
 } from "@/lib/grid/registry"
-import { utilityWidgetKinds, type PomodoroItem } from "@/lib/grid/utility-types"
+import { utilityWidgetKinds, type PomodoroItem } from "@/lib/widgets/types"
 import { validGridItem } from "@/lib/grid/validation"
 import { encodeBackup, decodeBackup } from "@/lib/backup-codec"
 import {

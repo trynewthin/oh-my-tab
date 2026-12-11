@@ -1,4 +1,4 @@
-import type { RemoteWidgetItem } from "@/lib/grid/utility-types"
+import type { RemoteWidgetItem } from "@/lib/widgets/types"
 import { dateOrdinal, remoteUrl, safeLink } from "./model"
 
 export type WeatherData = {

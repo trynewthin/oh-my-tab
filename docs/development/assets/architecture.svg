@@ -50,7 +50,7 @@
 <text x="120" y="497" font-size="20" font-weight="600" fill="#37546a" text-anchor="start" font-family="DejaVu Sans, WenQuanYi Micro Hei, Noto Sans CJK SC, Microsoft YaHei, sans-serif">页面编排</text>
 <text x="120" y="528" font-size="15" font-weight="400" fill="#657e92" text-anchor="start" font-family="DejaVu Sans Mono, monospace">pages · router · layouts</text>
 </a>
-<a href="https://github.com/trynewthin/oh-my-tab/blob/nightly/src/components/grid/tab-grid.tsx" target="_blank">
+<a href="https://github.com/trynewthin/oh-my-tab/blob/nightly/src/components/grid/grid.tsx" target="_blank">
 <rect x="450" y="464" width="324" height="88" rx="12" fill="#ffffff" stroke="#dce5ec"/>
 <text x="466" y="497" font-size="20" font-weight="600" fill="#37546a" text-anchor="start" font-family="DejaVu Sans, WenQuanYi Micro Hei, Noto Sans CJK SC, Microsoft YaHei, sans-serif">网格 / 小组件 / 搜索 / 设置</text>
 <text x="466" y="528" font-size="15" font-weight="400" fill="#657e92" text-anchor="start" font-family="DejaVu Sans Mono, monospace">components · grid</text>
@@ -60,7 +60,7 @@
 <text x="812" y="497" font-size="20" font-weight="600" fill="#37546a" text-anchor="start" font-family="DejaVu Sans, WenQuanYi Micro Hei, Noto Sans CJK SC, Microsoft YaHei, sans-serif">共享控件与动效</text>
 <text x="812" y="528" font-size="15" font-weight="400" fill="#657e92" text-anchor="start" font-family="DejaVu Sans Mono, monospace">ui · effects · dot-matrix</text>
 </a>
-<a href="https://github.com/trynewthin/oh-my-tab/blob/nightly/src/stores/tab-grid-store.ts" target="_blank">
+<a href="https://github.com/trynewthin/oh-my-tab/blob/nightly/src/stores/grid-store.ts" target="_blank">
 <rect x="80" y="652" width="492" height="208" rx="18" fill="#eef1ff" stroke="#cdd5f3"/>
 <text x="104" y="690" font-size="24" font-weight="700" fill="#4b5292" text-anchor="start" font-family="DejaVu Sans, WenQuanYi Micro Hei, Noto Sans CJK SC, Microsoft YaHei, sans-serif">02  状态层</text>
 <text x="104" y="724" font-size="20" font-weight="600" fill="#4b5292" text-anchor="start" font-family="DejaVu Sans, WenQuanYi Micro Hei, Noto Sans CJK SC, Microsoft YaHei, sans-serif">Zustand / 运行时投影</text>

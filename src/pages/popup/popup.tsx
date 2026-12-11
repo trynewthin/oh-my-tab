@@ -6,7 +6,7 @@ import PopupSurface from "@/components/popup/popup-surface"
 import PopupBookmarkForm from "@/components/popup/popup-bookmark-form"
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { useTabGridStore } from "@/stores/tab-grid-store"
+import { useGridStore } from "@/stores/grid-store"
 import { normalizeTabUrl } from "@/lib/grid/types"
 
 interface TabAPI {
@@ -24,7 +24,7 @@ export default function Popup() {
   const { t } = useTranslation()
   const [name, setName] = useState("")
   const [url, setUrl] = useState("")
-  const items = useTabGridStore((state) => state.items)
+  const items = useGridStore((state) => state.items)
   const existing = findBookmarkByUrl(items, url)
   const [unsupported, setUnsupported] = useState(false)
   const [loading, setLoading] = useState(true)
@@ -59,10 +59,7 @@ export default function Popup() {
         }
         await rehydrateData(["omt.tab-grid"])
         if (cancelled) return
-        const match = findBookmarkByUrl(
-          useTabGridStore.getState().items,
-          address
-        )
+        const match = findBookmarkByUrl(useGridStore.getState().items, address)
         setUrl(address)
         setName(
           match?.entry.name || tab.title?.trim() || new URL(address).hostname

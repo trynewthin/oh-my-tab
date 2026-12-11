@@ -16,7 +16,7 @@ import {
 import { useGridSelectionStore } from "@/stores/grid-selection-store"
 import { groupItems } from "@/application/grid/folders"
 import { removeItems } from "@/application/grid/items"
-import { useTabGridStore } from "@/stores/tab-grid-store"
+import { useGridStore } from "@/stores/grid-store"
 import { resolveGroupAction } from "@/lib/grid/grouping"
 import { useTranslation } from "react-i18next"
 
@@ -46,7 +46,7 @@ export default function BulkActions() {
   const active = useGridSelectionStore((state) => state.active)
   const ids = useGridSelectionStore((state) => state.ids)
   const finish = useGridSelectionStore((state) => state.finish)
-  const items = useTabGridStore((state) => state.items)
+  const items = useGridStore((state) => state.items)
   const selected = items.filter((item) => ids.includes(item.id))
   const groupAction = resolveGroupAction(selected)
   const [dialog, setDialog] = useState<"group" | "delete" | null>(null)

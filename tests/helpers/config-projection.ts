@@ -5,13 +5,13 @@ import { useGardenStore } from "@/stores/garden-store"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
 import { useThemeStore } from "@/stores/theme-store"
 import { useSearchEngineStore } from "@/stores/search-engine-store"
-import { useTabGridStore } from "@/stores/tab-grid-store"
+import { useGridStore } from "@/stores/grid-store"
 
 // Fixture builder for store/UI tests; production snapshots read the repository.
 export function snapshot(): Config {
   const home = useHomeSettingsStore.getState()
   const search = useSearchEngineStore.getState()
-  const grid = useTabGridStore.getState()
+  const grid = useGridStore.getState()
   return {
     version: CONFIG_VERSION,
     onboarding: { seen: useOnboardingStore.getState().seen },

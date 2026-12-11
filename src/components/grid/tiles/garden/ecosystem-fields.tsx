@@ -19,7 +19,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import SettingItem from "@/components/settings/shared/setting-item"
 import type { EcosystemItem, GardenPlant } from "@/lib/grid/types"
-import { useTabGridStore } from "@/stores/tab-grid-store"
+import { useGridStore } from "@/stores/grid-store"
 import { toast } from "@/stores/toast-store"
 import { useTranslation } from "react-i18next"
 
@@ -31,7 +31,7 @@ export default function EcosystemFields({
   onDialogOpenChange: (open: boolean) => void
 }) {
   const id = item.id
-  const stored = useTabGridStore((state) =>
+  const stored = useGridStore((state) =>
     state.items.find((entry) => entry.id === id)
   )
   const now = useWallClock()
@@ -48,7 +48,7 @@ export default function EcosystemFields({
   const plant = value.plants[0]
   const status = plant ? growth(plant, now) : null
   function current() {
-    const latest = useTabGridStore
+    const latest = useGridStore
       .getState()
       .items.find((entry) => entry.id === id)
     return settleGarden(
@@ -61,7 +61,7 @@ export default function EcosystemFields({
   }
   function save(next: EcosystemItem) {
     if (
-      !useTabGridStore
+      !useGridStore
         .getState()
         .items.some(
           (entry) => entry.id === next.id && entry.kind === "ecosystem"

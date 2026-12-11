@@ -13,7 +13,7 @@ import {
   type SavedWebdav,
 } from "@/application/sync/backends/webdav/settings"
 import { SYNC_PROVIDER_KEY } from "@/application/sync/provider"
-import { useTabGridStore } from "@/stores/tab-grid-store"
+import { useGridStore } from "@/stores/grid-store"
 import { i18n } from "@/i18n"
 import { mockGridItems } from "@/lib/grid/mock-data"
 import { MOCK_DATA_VERSION } from "@/lib/grid/mock-version"
@@ -44,7 +44,7 @@ export async function resetDemoData() {
     })
     await Promise.all(
       [
-        useTabGridStore,
+        useGridStore,
         useHomeSettingsStore,
         useThemeStore,
         useSearchEngineStore,

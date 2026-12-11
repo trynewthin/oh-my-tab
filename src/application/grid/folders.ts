@@ -12,16 +12,16 @@ import {
 } from "@/lib/grid/tab-transfer"
 import type { TabEntry } from "@/lib/grid/types"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
-import { useTabGridStore } from "@/stores/tab-grid-store"
+import { useGridStore } from "@/stores/grid-store"
 import { toast } from "@/stores/toast-store"
 
 export function groupItems(ids: string[], name?: string) {
-  const state = useTabGridStore.getState()
+  const state = useGridStore.getState()
   const selected = state.items.filter((item) => ids.includes(item.id))
   const action = resolveGroupAction(selected)
   const next = groupComponents(state, ids, name)
   if (!next) return false
-  useTabGridStore.projection.update(next)
+  useGridStore.projection.update(next)
   if (action.kind === "move") {
     const folder = selected.find((item) => item.id === action.folderId)
     toast(
@@ -44,7 +44,7 @@ export function groupItems(ids: string[], name?: string) {
 
 export function addFolderTab(folderId: string, tab: TabEntry) {
   const { newTabsDynamicEffect } = useHomeSettingsStore.getState()
-  useTabGridStore.projection.update((state) => {
+  useGridStore.projection.update((state) => {
     const items = appendFolderTab(state.items, folderId, tab)
     return {
       items: newTabsDynamicEffect
@@ -59,7 +59,7 @@ export function updateFolderTab(
   tabId: string,
   changes: Partial<Pick<TabEntry, "name" | "url" | "icon">>
 ) {
-  useTabGridStore.projection.update((state) => {
+  useGridStore.projection.update((state) => {
     const folder = state.items.find((item) => item.id === folderId)
     const current =
       folder?.kind === "folder"
@@ -78,11 +78,11 @@ export function updateFolderTab(
 }
 
 export function removeFolderTab(folderId: string, tabId: string) {
-  useTabGridStore.projection.update((state) => ({
+  useGridStore.projection.update((state) => ({
     items: deleteFolderTab(state.items, folderId, tabId),
   }))
 }
 
 export function transferTab(move: TabTransfer) {
-  useTabGridStore.projection.update((state) => moveTab(state, move))
+  useGridStore.projection.update((state) => moveTab(state, move))
 }

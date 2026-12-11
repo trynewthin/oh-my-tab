@@ -18,7 +18,7 @@ import {
   PromptInputTextarea,
 } from "@/components/ui/prompt-input"
 import { usePromptStore } from "@/stores/prompt-store"
-import { useTabGridStore } from "@/stores/tab-grid-store"
+import { useGridStore } from "@/stores/grid-store"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
 import TabBackground from "@/components/grid/shared/tab-background"
 import TabSurface from "@/components/grid/shared/tab-surface"
@@ -68,7 +68,7 @@ export default function SearchPrompt({
   const { t } = useTranslation()
   const draft = usePromptStore((state) => (preview ? "" : state.draft))
   const setDraft = usePromptStore((state) => state.setDraft)
-  const items = useTabGridStore((state) => state.items)
+  const items = useGridStore((state) => state.items)
   const themeColor = useHomeSettingsStore((state) => state.color)
   const backgroundType = useHomeSettingsStore((state) => state.backgroundType)
   const openInNewTab = useSearchEngineStore((state) => state.openInNewTab)

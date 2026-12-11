@@ -10,7 +10,7 @@ import {
 } from "@/lib/system-actions"
 import { defaultSettingsSection } from "@/lib/settings-sections"
 import { useSystemOverlayStore } from "@/stores/system-overlay-store"
-import { useTabGridStore } from "@/stores/tab-grid-store"
+import { useGridStore } from "@/stores/grid-store"
 import { useThemeStore } from "@/stores/theme-store"
 import { useToastStore } from "@/stores/toast-store"
 
@@ -41,18 +41,18 @@ describe("system button actions", () => {
   test("tidies the active grid layout and restores it on undo", () => {
     const item = createTabItem({ name: "Example", url: "https://example.com" })
     const previous = { [item.id]: { x: 4, y: 4 } }
-    useTabGridStore.setState({
+    useGridStore.setState({
       items: [item],
       layouts: { 24: previous },
       lastLayoutColumns: 24,
     })
 
     runSystemAction("tidy-grid")
-    expect(useTabGridStore.getState().layouts[24]).toEqual({
+    expect(useGridStore.getState().layouts[24]).toEqual({
       [item.id]: { x: 0, y: 0 },
     })
     useToastStore.getState().messages.at(-1)!.action!.run()
-    expect(useTabGridStore.getState().layouts[24]).toEqual(previous)
+    expect(useGridStore.getState().layouts[24]).toEqual(previous)
   })
 
   test("toggles multi-select mode", () => {

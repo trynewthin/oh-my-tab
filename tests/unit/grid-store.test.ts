@@ -7,7 +7,7 @@ import {
   upsertBookmark,
 } from "@/application/grid/items"
 import { describe, expect, it, beforeEach } from "vitest"
-import { useTabGridStore } from "@/stores/tab-grid-store"
+import { useGridStore } from "@/stores/grid-store"
 import { useToastStore } from "@/stores/toast-store"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
 import type { FolderItem, GridItem, TabItem } from "@/lib/grid/types"
@@ -23,7 +23,7 @@ const tab = (over: Partial<TabItem> = {}): TabItem => ({
   ...over,
 })
 function reset(items: GridItem[] = []) {
-  useTabGridStore.setState({
+  useGridStore.setState({
     items,
     layouts: {},
     lastLayoutColumns: undefined,
@@ -38,12 +38,12 @@ describe("grid actions", () => {
   it("groups tabs into a new folder", () => {
     const [a, b] = [tab(), tab()]
     reset([a, b])
-    useTabGridStore.setState({
+    useGridStore.setState({
       lastLayoutColumns: 24,
       layouts: { 24: { [a.id]: { x: 0, y: 0 }, [b.id]: { x: 4, y: 0 } } },
     })
     expect(groupItems([a.id, b.id], "工作")).toBe(true)
-    const items = useTabGridStore.getState().items
+    const items = useGridStore.getState().items
     expect(items).toHaveLength(1)
     expect(items[0].kind).toBe("folder")
     expect(items[0].name).toBe("工作")
@@ -53,22 +53,22 @@ describe("grid actions", () => {
   it("removes items and restores them with layout on undo", () => {
     const [a, b] = [tab(), tab()]
     reset([a, b])
-    useTabGridStore.setState({
+    useGridStore.setState({
       lastLayoutColumns: 24,
       layouts: { 24: { [a.id]: { x: 0, y: 0 }, [b.id]: { x: 4, y: 0 } } },
     })
     removeItems([a.id])
-    let items = useTabGridStore.getState().items
+    let items = useGridStore.getState().items
     expect(items.map((i) => i.id)).toEqual([b.id])
-    expect(useTabGridStore.getState().layouts[24][a.id]).toBeUndefined()
+    expect(useGridStore.getState().layouts[24][a.id]).toBeUndefined()
 
     const message = useToastStore.getState().messages.at(-1)
     expect(message?.action).toBeTruthy()
     message!.action!.run()
 
-    items = useTabGridStore.getState().items
+    items = useGridStore.getState().items
     expect(items.map((i) => i.id)).toEqual([a.id, b.id])
-    expect(useTabGridStore.getState().layouts[24][a.id]).toEqual({
+    expect(useGridStore.getState().layouts[24][a.id]).toEqual({
       x: 0,
       y: 0,
     })
@@ -77,7 +77,7 @@ describe("grid actions", () => {
   it("keeps existing order and layout when undoing a middle removal", () => {
     const [a, b, c] = [tab(), tab(), tab()]
     reset([a, b, c])
-    useTabGridStore.setState({
+    useGridStore.setState({
       lastLayoutColumns: 24,
       layouts: {
         24: {
@@ -89,12 +89,12 @@ describe("grid actions", () => {
     })
     removeItems([b.id])
     useToastStore.getState().messages.at(-1)!.action!.run()
-    expect(useTabGridStore.getState().items.map((i) => i.id)).toEqual([
+    expect(useGridStore.getState().items.map((i) => i.id)).toEqual([
       a.id,
       b.id,
       c.id,
     ])
-    expect(useTabGridStore.getState().layouts[24][b.id]).toEqual({
+    expect(useGridStore.getState().layouts[24][b.id]).toEqual({
       x: 4,
       y: 0,
     })
@@ -108,14 +108,14 @@ describe("grid actions", () => {
       { name: "new", url: "https://new.example/", folder: "" },
     ])
     expect(result).toEqual({ added: 1, duplicates: 1 })
-    expect(useTabGridStore.getState().items).toHaveLength(2)
+    expect(useGridStore.getState().items).toHaveLength(2)
   })
 
   it("upserts a bookmark by URL and normalizes the address", () => {
     const existing = tab({ url: "https://site.example/", name: "old" })
     reset([existing])
     upsertBookmark("renamed", "site.example")
-    const items = useTabGridStore.getState().items
+    const items = useGridStore.getState().items
     expect(items).toHaveLength(1)
     expect(items[0].name).toBe("renamed")
     expect((items[0] as TabItem).url).toBe("https://site.example/")
@@ -124,7 +124,7 @@ describe("grid actions", () => {
   it("creates a bookmark when no URL match exists", () => {
     reset()
     upsertBookmark("new", "https://fresh.example/")
-    const items = useTabGridStore.getState().items
+    const items = useGridStore.getState().items
     expect(items).toHaveLength(1)
     expect(items[0].name).toBe("new")
   })
@@ -155,7 +155,7 @@ describe("grid actions", () => {
       url: "https://nested.example/",
       dynamicEffect: false,
     })
-    const items = useTabGridStore.getState().items
+    const items = useGridStore.getState().items
     expect(
       items
         .filter((item) => item.kind === "tab")
@@ -184,12 +184,12 @@ describe("grid actions", () => {
     } satisfies FolderItem
     reset([root, container])
     setAllTabDynamicEffects(true)
-    const items = useTabGridStore.getState().items
+    const items = useGridStore.getState().items
     expect((items[0] as TabItem).dynamicEffect).toBe(true)
     expect((items[1] as FolderItem).tabs[0].dynamicEffect).toBe(false)
     expect((items[1] as FolderItem).dynamicEffect).toBe(true)
     setAllTabDynamicEffects(false)
-    const disabled = useTabGridStore.getState().items
+    const disabled = useGridStore.getState().items
     expect((disabled[0] as TabItem).dynamicEffect).toBe(false)
     expect((disabled[1] as FolderItem).dynamicEffect).toBe(false)
   })

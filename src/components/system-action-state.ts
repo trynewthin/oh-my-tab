@@ -4,13 +4,13 @@ import {
   type SystemActionSurface,
 } from "@/lib/system-actions"
 import { useGridSelectionStore } from "@/stores/grid-selection-store"
-import { useTabGridStore } from "@/stores/tab-grid-store"
+import { useGridStore } from "@/stores/grid-store"
 
 export function useSystemActionState(
   action: SystemActionId,
   surface?: SystemActionSurface
 ) {
-  const canTidy = useTabGridStore(
+  const canTidy = useGridStore(
     (state) =>
       action !== "tidy-grid" ||
       (!!state.lastLayoutColumns && state.items.length > 0)

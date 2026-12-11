@@ -6,7 +6,7 @@ import {
 } from "@/lib/widgets/types"
 import { validGridItem } from "@/lib/grid/validation"
 import { applyUtilityConfiguration, localDateKey } from "@/lib/widgets/model"
-import { useTabGridStore } from "@/stores/tab-grid-store"
+import { useGridStore } from "@/stores/grid-store"
 import { updateUtilityWidget } from "@/application/grid/widgets"
 
 export type WidgetFieldsProps<Kind extends UtilityWidgetKind> = {
@@ -31,7 +31,7 @@ export function useUtilityWidgetDraft(item: UtilityWidgetItem) {
   }
 
   function save(nextDraft: UtilityWidgetItem) {
-    const current = useTabGridStore
+    const current = useGridStore
       .getState()
       .items.find((entry) => entry.id === item.id)
     if (

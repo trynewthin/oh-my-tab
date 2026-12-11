@@ -2,18 +2,18 @@ import { beforeEach, expect, test } from "vitest"
 import { createCatalogComponent } from "@/application/grid/catalog"
 import { createTabItem } from "@/lib/grid/factory"
 import { applyUtilityConfiguration } from "@/lib/widgets/model"
-import { useTabGridStore } from "@/stores/tab-grid-store"
+import { useGridStore } from "@/stores/grid-store"
 import { resizeItem, updateGridItem } from "@/application/grid/items"
 import { updateUtilityWidget } from "@/application/grid/widgets"
 
-beforeEach(() => useTabGridStore.setState({ items: [], layouts: {} }))
+beforeEach(() => useGridStore.setState({ items: [], layouts: {} }))
 
 test("live field updates preserve the latest resized shape", () => {
   const item = createTabItem({ name: "KEEP", url: "https://example.com" })
-  useTabGridStore.setState({ items: [item] })
+  useGridStore.setState({ items: [item] })
   resizeItem(item.id, "square-medium")
   updateGridItem(item.id, (current) => ({ ...current, color: "#123456" }))
-  expect(useTabGridStore.getState().items).toEqual([
+  expect(useGridStore.getState().items).toEqual([
     { ...item, size: "square-medium", color: "#123456" },
   ])
 })
@@ -23,12 +23,12 @@ test("closing or delayed edits cannot resurrect a removed component", () => {
   updateGridItem(item.id, () => {
     throw new Error("Removed item must not be edited")
   })
-  expect(useTabGridStore.getState().items).toEqual([])
+  expect(useGridStore.getState().items).toEqual([])
 })
 
 test("invalid updates leave the saved component untouched", () => {
   const item = createTabItem({ name: "KEEP", url: "https://example.com" })
-  useTabGridStore.setState({ items: [item] })
+  useGridStore.setState({ items: [item] })
   expect(() =>
     updateGridItem(item.id, (current) =>
       current.kind === "tab"
@@ -36,7 +36,7 @@ test("invalid updates leave the saved component untouched", () => {
         : current
     )
   ).toThrow()
-  expect(useTabGridStore.getState().items).toEqual([item])
+  expect(useGridStore.getState().items).toEqual([item])
 })
 
 test("timer settings retain running progress updated after editing began", () => {
@@ -50,9 +50,9 @@ test("timer settings retain running progress updated after editing began", () =>
     completedToday: 3,
     completedOn: "2026-10-31",
   }
-  useTabGridStore.setState({ items: [live] })
+  useGridStore.setState({ items: [live] })
   updateUtilityWidget(item.id, (current) =>
     applyUtilityConfiguration(current, draft)
   )
-  expect(useTabGridStore.getState().items).toEqual([{ ...live, loop: true }])
+  expect(useGridStore.getState().items).toEqual([{ ...live, loop: true }])
 })

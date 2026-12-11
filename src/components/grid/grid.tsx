@@ -17,7 +17,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { DndContext, type DragMoveEvent } from "@dnd-kit/core"
 import { resizeItem } from "@/application/grid/items"
 import { ensureLayout, setLayout } from "@/application/grid/layout"
-import { useTabGridStore } from "@/stores/tab-grid-store"
+import { useGridStore } from "@/stores/grid-store"
 import DraggableGridItem from "./drag/draggable-grid-item"
 import GridCollectionExpansion from "./drag/grid-collection-expansion"
 import DraggableFolderTab from "./drag/draggable-folder-tab"
@@ -39,7 +39,7 @@ import { useHomeSettingsStore } from "@/stores/home-settings-store"
 const emptyPositions: GridPositions = {}
 const ignoreItem = () => {}
 
-export default function TabGrid({
+export default function Grid({
   preview = false,
   items: itemsOverride,
   trackWidth,
@@ -59,7 +59,7 @@ export default function TabGrid({
   const { t } = useTranslation()
   const selectedIds = useGridSelectionStore((state) => state.ids)
   const toggleSelection = useGridSelectionStore((state) => state.toggle)
-  const storeItems = useTabGridStore((state) => state.items)
+  const storeItems = useGridStore((state) => state.items)
   const savedItems = itemsOverride ?? storeItems
   const gridRef = useRef<HTMLDivElement>(null)
   const {
@@ -83,7 +83,7 @@ export default function TabGrid({
     previewResize,
     closeEditSession,
   } = useGridEditingSession(savedItems, preview, gridRef)
-  const layouts = useTabGridStore((state) => state.layouts)
+  const layouts = useGridStore((state) => state.layouts)
   const wideGridColumns = useHomeSettingsStore((state) => state.wideGridColumns)
   const narrowGridColumns = useHomeSettingsStore(
     (state) => state.narrowGridColumns

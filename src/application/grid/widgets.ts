@@ -9,7 +9,7 @@ import {
 import { updateTodoTasks as changeTodoTasks } from "@/lib/grid/operations"
 import type { ButtonSlotControl, TodoTask } from "@/lib/grid/types"
 import { isUtilityWidget, type UtilityWidgetItem } from "@/lib/widgets/types"
-import { useTabGridStore } from "@/stores/tab-grid-store"
+import { useGridStore } from "@/stores/grid-store"
 
 export function addButtonSlotControl(id: string, control: ButtonSlotControl) {
   let added = false
@@ -24,16 +24,16 @@ export function addButtonSlotControl(id: string, control: ButtonSlotControl) {
 }
 
 export function transferIntoSlot(move: SlotTransfer) {
-  const next = transferIntoButtonSlot(useTabGridStore.getState(), move)
+  const next = transferIntoButtonSlot(useGridStore.getState(), move)
   if (!next) return false
-  useTabGridStore.projection.update(next)
+  useGridStore.projection.update(next)
   return true
 }
 
 export function removeSlotControl(removal: SlotRemoval) {
-  const next = removeButtonSlotControl(useTabGridStore.getState(), removal)
+  const next = removeButtonSlotControl(useGridStore.getState(), removal)
   if (!next) return false
-  useTabGridStore.projection.update(next)
+  useGridStore.projection.update(next)
   return true
 }
 
@@ -41,7 +41,7 @@ export function updateTodoTasks(
   id: string,
   change: (tasks: TodoTask[]) => TodoTask[]
 ) {
-  useTabGridStore.projection.update((state) => ({
+  useGridStore.projection.update((state) => ({
     items: changeTodoTasks(state.items, id, change),
   }))
 }

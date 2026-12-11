@@ -3,7 +3,7 @@ import { dispatchProjectedCommand } from "@/lib/data/projection"
 import { plantSeed } from "@/lib/garden/garden-state"
 import type { EcosystemItem, GardenPlant } from "@/lib/grid/types"
 import { useGardenStore } from "@/stores/garden-store"
-import { useTabGridStore } from "@/stores/tab-grid-store"
+import { useGridStore } from "@/stores/grid-store"
 import { toast } from "@/stores/toast-store"
 
 export function gardenAlbumPlantKey(plant: GardenPlant) {
@@ -69,13 +69,13 @@ export async function saveGardenWidget(next: EcosystemItem) {
       },
       {
         garden: useGardenStore.projection.source(),
-        grid: useTabGridStore.projection.source(),
+        grid: useGridStore.projection.source(),
       }
     )
   } finally {
     await Promise.all([
       useGardenStore.projection.rehydrate(),
-      useTabGridStore.projection.rehydrate(),
+      useGridStore.projection.rehydrate(),
     ])
   }
 }

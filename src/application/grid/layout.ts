@@ -5,24 +5,24 @@ import {
   positionsOnly,
   type GridPositions,
 } from "@/lib/grid/grid-layout"
-import { useTabGridStore } from "@/stores/tab-grid-store"
+import { useGridStore } from "@/stores/grid-store"
 import { toast } from "@/stores/toast-store"
 
 export function ensureLayout(columns: number) {
-  useTabGridStore.projection.update(
+  useGridStore.projection.update(
     (state) => ensureLayoutColumns(state, columns) ?? state
   )
 }
 
 export function setLayout(columns: number, positions: GridPositions) {
-  useTabGridStore.projection.update((state) => ({
+  useGridStore.projection.update((state) => ({
     layouts: { ...state.layouts, [columns]: positions },
     lastLayoutColumns: columns,
   }))
 }
 
 export function tidyGrid() {
-  const state = useTabGridStore.getState()
+  const state = useGridStore.getState()
   const columns = state.lastLayoutColumns
   if (!columns || !state.items.length) return
   const previous = state.layouts[columns] ?? {}

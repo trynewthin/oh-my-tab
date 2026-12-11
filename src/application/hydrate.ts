@@ -10,7 +10,7 @@ import { seedDemoData } from "@/application/demo-data"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
 import { useThemeStore } from "@/stores/theme-store"
 import { useSearchEngineStore } from "@/stores/search-engine-store"
-import { useTabGridStore } from "@/stores/tab-grid-store"
+import { useGridStore } from "@/stores/grid-store"
 import { useGardenStore } from "@/stores/garden-store"
 import { useOnboardingStore } from "@/stores/onboarding-store"
 import { usePrivacyStore } from "@/stores/privacy-store"
@@ -61,7 +61,7 @@ const stores = [
   useHomeSettingsStore,
   useThemeStore,
   useSearchEngineStore,
-  useTabGridStore,
+  useGridStore,
   useGardenStore,
   useOnboardingStore,
   useLocaleStore,

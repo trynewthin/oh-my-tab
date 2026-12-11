@@ -20,8 +20,8 @@ vi.mock("@/components/grid/shared/component-background", () => ({
       "data-animated": animated ? "true" : undefined,
     }),
 }))
-vi.mock("@/stores/tab-grid-store", () => ({
-  useTabGridStore: (selector: (state: { items: never[] }) => unknown) =>
+vi.mock("@/stores/grid-store", () => ({
+  useGridStore: (selector: (state: { items: never[] }) => unknown) =>
     selector({ items: [] }),
 }))
 vi.mock("@/stores/matrix-renderer-store", () => ({

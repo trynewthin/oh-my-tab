@@ -28,7 +28,7 @@
 
 ## 数据服务与运行时状态
 
-业务数据以数据库为权威来源，Zustand 保存页面投影、编辑草稿和交互状态。写入边界按 store 职责区分：简单配置与纯 UI store（如 `home-settings-store`、`theme-store` 等）直接暴露写入 action；涉及跨组件结构与并发命令的 `tab-grid-store` 与 `garden-store` 作为只读投影，统一经 `src/application/grid/` 提交写入命令，直接 `setState` 不会持久化业务数据。写入失败回滚投影并反馈错误，后台刷新不能覆盖尚未提交的编辑。
+业务数据以数据库为权威来源，Zustand 保存页面投影、编辑草稿和交互状态。写入边界按 store 职责区分：简单配置与纯 UI store（如 `home-settings-store`、`theme-store` 等）直接暴露写入 action；涉及跨组件结构与并发命令的 `grid-store` 与 `garden-store` 作为只读投影，统一经 `src/application/grid/` 提交写入命令，直接 `setState` 不会持久化业务数据。写入失败回滚投影并反馈错误，后台刷新不能覆盖尚未提交的编辑。
 
 应用通过 `src/application/workspace.ts` 访问 `WorkspaceService`，替换实现经 `src/lib/data/service-client.ts` 在初始化前配置。`src/lib/data/` 将 Zod 契约、信封（`envelope.ts`）、编码（`codec.ts`）、幂等（`idempotency.ts`）和资源回收规则（`asset-gc.ts`）与 Dexie、界面及文案解耦，写入协调与旧库切换分别归 `write-coordinator.ts` 和 `legacy-cutover.ts`。
 

@@ -3,11 +3,11 @@ import type { LayoutState } from "@/lib/grid/grid-layout"
 import { sanitizePersisted } from "@/lib/grid/persisted"
 import { create } from "zustand"
 
-type TabGridState = LayoutState & { mockDataVersion: number }
+type GridState = LayoutState & { mockDataVersion: number }
 
-export const useTabGridStore = create<TabGridState>()(
+export const useGridStore = create<GridState>()(
   project(
-    (): TabGridState => ({
+    (): GridState => ({
       mockDataVersion: 0,
       layouts: {},
       items: [],

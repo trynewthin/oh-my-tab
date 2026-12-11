@@ -95,6 +95,10 @@ for (const width of [390, 1440]) {
             JSON.stringify({ state: { seen: true }, version: 0 })
           )
           localStorage.setItem(
+            "omt.theme-mode",
+            JSON.stringify({ state: { uiRadius: "none" }, version: 0 })
+          )
+          localStorage.setItem(
             "omt.home-settings",
             JSON.stringify({
               state: {

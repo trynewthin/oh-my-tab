@@ -63,8 +63,8 @@ describe("system button actions", () => {
     runSystemAction("add-tab")
     expect(useSystemOverlayStore.getState().active).toBe("add-tab")
     runSystemAction("add-folder")
-    expect(useSystemOverlayStore.getState().active).toBe("add-tab")
-    useSystemOverlayStore.getState().close("add-tab")
+    expect(useSystemOverlayStore.getState().active).toBe("add-folder")
+    useSystemOverlayStore.getState().close("add-folder")
     expect(useSystemOverlayStore.getState().active).toBeNull()
     runSystemAction("open-settings")
     expect(useSystemOverlayStore.getState().settingsSection).toBe(
@@ -74,18 +74,36 @@ describe("system button actions", () => {
 
   test("shares action availability across menus and saved controls", () => {
     expect(systemActionIdsFor("more-actions")).toEqual([
+      "toggle-theme",
       "add-tab",
       "open-components",
       "tidy-grid",
       "toggle-selection",
+    ])
+    expect(systemActionIdsFor("context-menu")).toEqual([
+      "add-tab",
+      "add-folder",
+      "open-components",
+      "open-settings",
     ])
     expect(isSystemActionOnSurface("add-tab", "quick-bar")).toBe(true)
     expect(isSystemActionOnSurface("add-folder", "grid-button")).toBe(true)
     for (const surface of ["grid-button", "quick-bar", "more-actions"] as const)
       expect(systemActionIdsFor(surface)).not.toContain("add-folder")
     expect(
-      systemActionStatus("add-folder", { canTidy: true, selecting: false })
+      systemActionStatus(
+        "add-folder",
+        { canTidy: true, selecting: false },
+        "grid-button"
+      )
     ).toEqual({ disabled: true })
+    expect(
+      systemActionStatus(
+        "add-folder",
+        { canTidy: true, selecting: false },
+        "context-menu"
+      )
+    ).toEqual({ disabled: false })
     expect(isSystemActionOnSurface("toggle-edit", "quick-bar")).toBe(true)
     expect(systemActionIdsFor("quick-bar")).not.toContain("toggle-edit")
     expect(systemActionIdsFor("grid-button")).not.toContain("toggle-edit")

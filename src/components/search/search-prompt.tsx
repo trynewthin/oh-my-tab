@@ -233,7 +233,7 @@ export default function SearchPrompt({
         >
           {!embedded && <Shortcuts compact />}
           <div
-            data-search-input-shell
+            data-search-input-shell=""
             data-home-search-control={embedded ? undefined : ""}
             className={`flex h-10 min-w-0 flex-1 items-center overflow-hidden border bg-clip-padding transition-colors focus-within:border-ring ${embedded ? "rounded-(--ui-radius-tile) border-border" : searchControlAppearanceClassName} ${searchSurfaceBackgroundClassName(backgroundType)}`}
           >

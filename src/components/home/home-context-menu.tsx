@@ -1,21 +1,42 @@
 import type { ReactElement } from "react"
 import { useTranslation } from "react-i18next"
-import { BookmarkSimple, FolderPlus, Gear, Plus } from "@phosphor-icons/react"
 import { runSystemAction } from "@/application/system-actions"
-import { useSystemOverlayStore } from "@/stores/system-overlay-store"
+import { systemActionIcons } from "@/components/system-action-icons"
+import { useSystemActionState } from "@/components/system-action-state"
 import {
   ContextMenu,
   ContextMenuContent,
   ContextMenuItem,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu"
+import {
+  systemActionIdsFor,
+  systemActionRegistry,
+  type SystemActionId,
+} from "@/lib/system-actions"
+
+const contextMenuActions = systemActionIdsFor("context-menu")
+
+function HomeContextMenuAction({ action }: { action: SystemActionId }) {
+  const { t } = useTranslation()
+  const { disabled } = useSystemActionState(action, "context-menu")
+  const Icon = systemActionIcons[action]
+  return (
+    <ContextMenuItem
+      disabled={disabled}
+      onClick={() => runSystemAction(action)}
+    >
+      <Icon />
+      {t(systemActionRegistry[action].labelKey)}
+    </ContextMenuItem>
+  )
+}
 
 export default function HomeContextMenu({
   children,
 }: {
   children: ReactElement
 }) {
-  const { t } = useTranslation()
   return (
     <ContextMenu>
       <ContextMenuTrigger
@@ -31,24 +52,9 @@ export default function HomeContextMenu({
         }}
       />
       <ContextMenuContent>
-        <ContextMenuItem onClick={() => runSystemAction("add-tab")}>
-          <BookmarkSimple />
-          {t("shell.systemActions.addTab")}
-        </ContextMenuItem>
-        <ContextMenuItem onClick={() => runSystemAction("open-components")}>
-          <Plus />
-          {t("grid.chrome.addComponent")}
-        </ContextMenuItem>
-        <ContextMenuItem
-          onClick={() => useSystemOverlayStore.getState().open("add-folder")}
-        >
-          <FolderPlus />
-          {t("shell.systemActions.addFolder")}
-        </ContextMenuItem>
-        <ContextMenuItem onClick={() => runSystemAction("open-settings")}>
-          <Gear />
-          {t("shell.settingsButton.open")}
-        </ContextMenuItem>
+        {contextMenuActions.map((action) => (
+          <HomeContextMenuAction key={action} action={action} />
+        ))}
       </ContextMenuContent>
     </ContextMenu>
   )

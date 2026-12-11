@@ -2,7 +2,7 @@ import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { SquaresFour } from "@phosphor-icons/react"
 import { runSystemAction } from "@/application/system-actions"
-import { systemActionMenuIcons } from "@/components/system-action-icons"
+import { systemActionIcons } from "@/components/system-action-icons"
 import { useSystemActionState } from "@/components/system-action-state"
 import { compactSearchButtonClassName } from "@/components/search/search-surface-styles"
 import { Button } from "@/components/ui/button"
@@ -12,7 +12,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 import {
-  isActiveSystemAction,
+  isActiveSystemActionOnSurface,
   systemActionIdsFor,
   systemActionRegistry,
   type SystemActionId,
@@ -30,12 +30,10 @@ function SystemMenuAction({
   onActivate: () => void
 }) {
   const { t } = useTranslation()
-  const { disabled, pressed } = useSystemActionState(action)
-  const Icon = systemActionMenuIcons[action]
+  const { disabled, pressed } = useSystemActionState(action, "grid-button")
+  const Icon = systemActionIcons[action]
   const definition = systemActionRegistry[action]
-  const label = t(
-    "menuLabelKey" in definition ? definition.menuLabelKey : definition.labelKey
-  )
+  const label = t(definition.labelKey)
   return (
     <Button
       variant="ghost"
@@ -68,9 +66,9 @@ export default function MoreActions({
   const [open, setOpen] = useState(false)
   const backgroundType = useHomeSettingsStore((state) => state.backgroundType)
   const selecting = useGridSelectionStore((state) => state.active)
-  const menuActions = actions ?? ["toggle-theme", ...defaultMenuActions]
-  const uniqueMenuActions = [...new Set(menuActions)].filter(
-    isActiveSystemAction
+  const menuActions = actions ?? defaultMenuActions
+  const uniqueMenuActions = [...new Set(menuActions)].filter((action) =>
+    isActiveSystemActionOnSurface(action, "grid-button")
   )
   const modeActive = selecting && menuActions.includes("toggle-selection")
   return (

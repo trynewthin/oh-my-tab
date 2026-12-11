@@ -26,8 +26,7 @@ import {
   type ButtonSlotItem,
 } from "@/lib/grid/types"
 import {
-  isActiveSystemAction,
-  isSystemActionOnSurface,
+  isActiveSystemActionOnSurface,
   systemActionIdsFor,
   systemActionRegistry,
   type SystemActionId,
@@ -122,10 +121,7 @@ export default function ButtonSlotAddDialog({
                 <Select
                   value={action}
                   onValueChange={(next) => {
-                    if (
-                      isActiveSystemAction(next) &&
-                      isSystemActionOnSurface(next, "quick-bar")
-                    )
+                    if (isActiveSystemActionOnSurface(next, "quick-bar"))
                       setAction(next)
                   }}
                 >

@@ -1,8 +1,15 @@
-import { systemActionStatus, type SystemActionId } from "@/lib/system-actions"
+import {
+  systemActionStatus,
+  type SystemActionId,
+  type SystemActionSurface,
+} from "@/lib/system-actions"
 import { useGridSelectionStore } from "@/stores/grid-selection-store"
 import { useTabGridStore } from "@/stores/tab-grid-store"
 
-export function useSystemActionState(action: SystemActionId) {
+export function useSystemActionState(
+  action: SystemActionId,
+  surface?: SystemActionSurface
+) {
   const canTidy = useTabGridStore(
     (state) =>
       action !== "tidy-grid" ||
@@ -11,5 +18,5 @@ export function useSystemActionState(action: SystemActionId) {
   const selecting = useGridSelectionStore(
     (state) => action === "toggle-selection" && state.active
   )
-  return systemActionStatus(action, { canTidy, selecting })
+  return systemActionStatus(action, { canTidy, selecting }, surface)
 }

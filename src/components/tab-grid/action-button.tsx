@@ -20,7 +20,7 @@ export default function ActionButton({
   const { t } = useTranslation()
   const Icon = systemActionIcons[item.action]
   const action = t(systemActionRegistry[item.action].labelKey)
-  const { disabled, pressed } = useSystemActionState(item.action)
+  const { disabled, pressed } = useSystemActionState(item.action, "grid-button")
   const appearance = useTabAppearance("square-small")
   const content = (
     <TabSurface size="square-small">

@@ -28,7 +28,10 @@ function SystemSlotControl({
   preview: boolean
 }) {
   const { t } = useTranslation()
-  const { disabled, pressed } = useSystemActionState(control.action)
+  const { disabled, pressed } = useSystemActionState(
+    control.action,
+    "grid-button"
+  )
   const label = t(systemActionRegistry[control.action].labelKey)
   if (preview)
     return (

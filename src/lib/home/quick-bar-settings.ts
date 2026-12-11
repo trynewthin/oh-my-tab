@@ -10,8 +10,7 @@ import {
   type QuickBarSide,
 } from "@/lib/quick-bar"
 import {
-  isActiveSystemAction,
-  isSystemActionOnSurface,
+  isActiveSystemActionOnSurface,
   type SystemActionId,
 } from "@/lib/system-actions"
 
@@ -47,11 +46,7 @@ export function addQuickSystemControl(
   id: string,
   action: SystemActionId
 ) {
-  if (
-    !isActiveSystemAction(action) ||
-    !isSystemActionOnSurface(action, "quick-bar")
-  )
-    return null
+  if (!isActiveSystemActionOnSurface(action, "quick-bar")) return null
   return appendQuickControl(config, side, { id, kind: "system", action })
 }
 

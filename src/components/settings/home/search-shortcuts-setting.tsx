@@ -2,7 +2,7 @@ import { Plus, Trash } from "@phosphor-icons/react"
 import { useRef, useState, type DragEvent, type PointerEvent } from "react"
 import { useTranslation } from "react-i18next"
 
-import { searchShortcutIcons } from "@/components/search/search-shortcut-icons"
+import { systemActionIcons } from "@/components/system-action-icons"
 import { Button } from "@/components/ui/button"
 import {
   ContextMenu,
@@ -57,7 +57,7 @@ function AddShortcut({ disabled }: { disabled: boolean }) {
       </PopoverTrigger>
       <PopoverContent align="end" className="w-52 gap-1 p-2">
         {availableActions.map((action) => {
-          const Icon = searchShortcutIcons[action]
+          const Icon = systemActionIcons[action]
           return (
             <Button
               key={action}
@@ -154,7 +154,7 @@ export default function SearchShortcutsSetting() {
               className="relative flex w-max items-center gap-1 px-2 py-1"
             >
               {config.controls.map((control: SearchShortcutControl, index) => {
-                const Icon = searchShortcutIcons[control.action]
+                const Icon = systemActionIcons[control.action]
                 const label = t(systemActionRegistry[control.action].labelKey)
                 return (
                   <ContextMenu key={control.id}>

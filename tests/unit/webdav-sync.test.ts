@@ -13,9 +13,11 @@ import { rehydrateData } from "@/application/hydrate"
 import { contentHash, defaultSnapshotName } from "@/lib/sync/model"
 import { decodeBackup, encodeBackup } from "@/lib/backup-codec"
 import {
+  checkSyncConnection,
   prepareSync,
   executeSync,
   readSyncHistory,
+  readSyncSettings,
   applySnapshot,
   deleteSnapshot,
   renameSnapshot,
@@ -1130,5 +1132,18 @@ describe("committed WebDAV migrations", () => {
     denyDelete = false
     await sync()
     expect(files.has(old.file)).toBe(false)
+  })
+  it("aborts connection checks and snapshot uploads if the target server changes", async () => {
+    await saveWebdavSettings(connection, 5)
+    const { identity } = await readSyncSettings()
+    expect(identity).toBeTruthy()
+    await saveWebdavSettings(
+      { ...connection, url: "https://dav-b.example.com/other/" },
+      5
+    )
+    vi.mocked(fetch).mockClear()
+    await expect(checkSyncConnection(identity!)).resolves.toBe(false)
+    await expect(createSnapshot(identity!)).rejects.toThrow()
+    expect(vi.mocked(fetch)).not.toHaveBeenCalled()
   })
 })

@@ -51,10 +51,11 @@ export async function readSyncSettings() {
   return { provider, identity: connection?.identity ?? null }
 }
 
-export async function checkSyncConnection() {
+export async function checkSyncConnection(expectedIdentity?: string) {
   const provider = await readSyncProvider()
   const connection = await openSyncConnection(provider)
   if (!connection) return false
+  if (expectedIdentity && connection.identity !== expectedIdentity) return false
   await connection.check()
   return (
     (await connection.store.read())?.raw === connection.expectedRaw &&
@@ -62,12 +63,14 @@ export async function checkSyncConnection() {
   )
 }
 
-export async function activeSyncContext() {
+export async function activeSyncContext(expectedIdentity?: string) {
   const provider = await readSyncProvider()
   if (provider === "local") throw notConnectedError()
   const registration = remoteProviders[provider]
   const connection = await registration.open()
   if (!connection) throw registration.notConnected?.() ?? notConnectedError()
+  if (expectedIdentity && connection.identity !== expectedIdentity)
+    throw syncError("connectionChanged")
   const { backend, store, expectedRaw } = connection
   return {
     backend,

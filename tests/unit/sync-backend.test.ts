@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { webdavBackend } from "@/application/sync/backends/webdav/backend"
 
-import { SyncConflictError } from "@/lib/sync/backend"
+import { SyncConflictError, syncLockKey } from "@/lib/sync/backend"
 import { INDEX_FILE } from "@/lib/sync/history"
 
 const connection = {
@@ -135,5 +135,10 @@ describe("webdavBackend", () => {
     await backend.get("x.zip")
     const headers = requests[0].headers as Record<string, string>
     expect(headers.Authorization).toBe(`Basic ${btoa("user:secret")}`)
+  })
+
+  it("preserves the legacy lock key for WebDAV and namespaces other backends", () => {
+    expect(syncLockKey("webdav")).toBe("omt-webdav")
+    expect(syncLockKey("docker")).toBe("omt-sync:docker")
   })
 })

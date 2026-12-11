@@ -38,25 +38,9 @@ async function collectSource(dir) {
   return files
 }
 
-const isTypeOnlyImportClause = (clause) =>
-  Boolean(
-    clause &&
-    (clause.isTypeOnly ||
-      (!clause.name &&
-        clause.namedBindings &&
-        ts.isNamedImports(clause.namedBindings) &&
-        clause.namedBindings.elements.length > 0 &&
-        clause.namedBindings.elements.every((element) => element.isTypeOnly)))
-  )
+const isTypeOnlyImportClause = (clause) => Boolean(clause?.isTypeOnly)
 
-const isTypeOnlyExport = (node) =>
-  Boolean(
-    node.isTypeOnly ||
-    (node.exportClause &&
-      ts.isNamedExports(node.exportClause) &&
-      node.exportClause.elements.length > 0 &&
-      node.exportClause.elements.every((element) => element.isTypeOnly))
-  )
+const isTypeOnlyExport = (node) => Boolean(node.isTypeOnly)
 
 function readSpecifiers(file, source) {
   const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true)
@@ -284,6 +268,8 @@ for (const file of domainFiles) {
 const libReactViolations = []
 for (const [file, specifiers] of specifiersByFile) {
   if (area(file) !== "lib") continue
+  if (path.extname(file) === ".tsx")
+    libReactViolations.push(`${relative(file)} -> react/jsx-runtime`)
   for (const { specifier, runtime } of specifiers) {
     if (runtime && /^react(?:-dom|-i18next)?(?:\/|$)/.test(specifier))
       libReactViolations.push(`${relative(file)} -> ${specifier}`)

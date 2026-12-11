@@ -23,12 +23,14 @@ export {
   type SyncPlan,
 } from "./engine"
 
-export async function prepareSync() {
-  return prepare(await activeSyncContext())
+export async function prepareSync(expectedIdentity?: string) {
+  return prepare(await activeSyncContext(expectedIdentity))
 }
 
-export async function createSnapshot() {
-  return executeSync(await prepareSync(), "upload", { forceSnapshot: true })
+export async function createSnapshot(expectedIdentity?: string) {
+  return executeSync(await prepareSync(expectedIdentity), "upload", {
+    forceSnapshot: true,
+  })
 }
 
 export async function readSyncHistory() {

@@ -59,5 +59,5 @@ export class SyncConflictError extends Error {
 }
 
 export function syncLockKey(backendId: string) {
-  return `omt-sync:${backendId}`
+  return backendId === "webdav" ? "omt-webdav" : `omt-sync:${backendId}`
 }

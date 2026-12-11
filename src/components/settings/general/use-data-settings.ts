@@ -51,7 +51,9 @@ export function useDataSettingsState() {
         setRemoveOpen(false)
         setReady(true)
         if (identity) {
-          const connected = await checkSyncConnection().catch(() => false)
+          const connected = await checkSyncConnection(identity).catch(
+            () => false
+          )
           if (active && check === checkVersion.current) setConnected(connected)
         }
       } catch {
@@ -98,11 +100,12 @@ export function useDataSettingsState() {
     ++checkVersion.current
     setConnected(connected)
   }
-  async function checkConnection() {
+  async function checkConnection(expectedIdentity?: string) {
     const check = ++checkVersion.current
     try {
-      const connected = await checkSyncConnection()
+      const connected = await checkSyncConnection(expectedIdentity)
       if (check === checkVersion.current) setConnected(connected)
+      return connected
     } catch (error) {
       if (check === checkVersion.current) setConnected(false)
       throw error
@@ -137,15 +140,17 @@ export function useDataSettingsState() {
   }
   async function sync() {
     if (!syncIdentity) return
-    await checkConnection()
-    const plan = await prepareSync()
+    if (!(await checkConnection(syncIdentity)))
+      throw new Error(i18n.t("settings.webdav.connectionChanged"))
+    const plan = await prepareSync(syncIdentity)
     if (plan.direction === "choose") setSyncPlan(plan)
     else await finishSync(plan, plan.direction)
   }
   async function createSnapshot() {
     if (!syncIdentity) return
-    await checkConnection()
-    const result = await createRemoteSnapshot()
+    if (!(await checkConnection(syncIdentity)))
+      throw new Error(i18n.t("settings.webdav.connectionChanged"))
+    const result = await createRemoteSnapshot(syncIdentity)
     toast(
       i18n.t(
         result.cleanupComplete

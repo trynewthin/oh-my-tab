@@ -103,11 +103,14 @@ it("enforces import direction and storage boundaries for hooks", async () => {
 it("forbids runtime React and react-i18next imports across src/lib while allowing type-only imports", async () => {
   const failing = await verifyArchitecture({
     "main.tsx":
-      'import "@/lib/a"; import "@/lib/b"; import "@/lib/c"; import "@/lib/d"',
+      'import "@/lib/a"; import "@/lib/b"; import "@/lib/c"; import "@/lib/d"; import "@/lib/e"; import "@/lib/f"',
     "lib/a.ts": 'import React from "react"',
     "lib/b.ts": 'import { createRoot } from "react-dom/client"',
     "lib/c.ts": 'import { useTranslation } from "react-i18next"',
     "lib/d.ts": 'export const load = () => import("react")',
+    "lib/e.ts":
+      'import { type ReactNode } from "react"; export type Child = ReactNode',
+    "lib/f.tsx": "export const node = <div />",
   })
 
   expect(failing.status, failing.stderr).toBe(1)
@@ -118,11 +121,13 @@ it("forbids runtime React and react-i18next imports across src/lib while allowin
   expect(failing.stderr).toContain("src/lib/b.ts -> react-dom/client")
   expect(failing.stderr).toContain("src/lib/c.ts -> react-i18next")
   expect(failing.stderr).toContain("src/lib/d.ts -> react")
+  expect(failing.stderr).toContain("src/lib/e.ts -> react")
+  expect(failing.stderr).toContain("src/lib/f.tsx -> react/jsx-runtime")
 
   const passing = await verifyArchitecture({
     "main.tsx": 'import "@/lib/types"',
     "lib/types.ts":
-      'import type { CSSProperties } from "react"; import { type ReactNode } from "react"; export type Style = CSSProperties | ReactNode | import("react").Key',
+      'import type { CSSProperties } from "react"; export type Style = CSSProperties | import("react").Key',
   })
   expect(passing.status, passing.stderr).toBe(0)
 })

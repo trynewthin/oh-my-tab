@@ -11,7 +11,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { createFolderItem } from "@/lib/grid/factory"
-import type { TabEntry } from "@/lib/grid/types"
+import { previewEntry } from "./preview-bookmarks"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
 import SettingItem from "../shared/setting-item"
 import AppearancePreviewStage from "./appearance-preview-stage"
@@ -20,42 +20,32 @@ import CardStyleSection from "./card-style-section"
 import { tileAppearanceLevels } from "@/lib/appearance/tile-appearance"
 import AppearanceTabs from "./appearance-tabs"
 
-const appIcon = `${import.meta.env.BASE_URL}icons/mark-128.png`
-
-function previewTab(name: string): TabEntry {
-  return {
-    id: crypto.randomUUID(),
-    name,
-    url: "https://oh-my-tab.example",
-    icon: appIcon,
-  }
-}
+const flightPath = "M 8 71 Q 94 -46 180 71"
 
 function buildPreview(t: (key: string) => string) {
-  return [
-    createFolderItem({
-      name: t("settings.previews.favorites"),
-      tabs: [
-        previewTab("Oh My Tab"),
-        previewTab(t("settings.previews.newTab")),
-        previewTab(t("settings.previews.extensions")),
-        previewTab(t("settings.previews.settings")),
-      ],
-    }),
-    createFolderItem({
-      name: t("settings.previews.readLater"),
-      tabs: [
-        previewTab(t("settings.previews.designDoc")),
-        previewTab(t("settings.previews.bookmarks")),
-        previewTab(t("settings.previews.history")),
-        previewTab(t("settings.previews.downloads")),
-        previewTab("Oh My Tab"),
-        previewTab(t("settings.previews.newTab")),
-        previewTab(t("settings.previews.extensions")),
-        previewTab(t("settings.previews.settings")),
-      ],
-    }),
-  ] as const
+  const favorites = createFolderItem({
+    name: t("settings.previews.favorites"),
+    tabs: [
+      previewEntry("home"),
+      previewEntry("bloom"),
+      previewEntry("tempo"),
+      previewEntry("sunny"),
+    ],
+  })
+  const readLater = createFolderItem({
+    name: t("settings.previews.readLater"),
+    color: "#9373e7",
+    tabs: [
+      previewEntry("orbit"),
+      previewEntry("folio"),
+      previewEntry("bloom"),
+      previewEntry("palette"),
+      previewEntry("tempo"),
+      previewEntry("sunny"),
+      previewEntry("home"),
+    ],
+  })
+  return [favorites, { ...readLater, size: "wide" }] as const
 }
 
 const folderStyleKeys = {
@@ -83,12 +73,40 @@ export default function FolderPane() {
     <PreviewSettings
       label={t("settings.tabs.configuration")}
       preview={
-        <AppearancePreviewStage fitTiles tileWidth={922} tileHeight={318}>
-          <AppearancePreviewTile item={favorites} className="top-4 left-4" />
+        <AppearancePreviewStage scene="folders">
+          <AppearancePreviewTile item={favorites} className="folder-source" />
           <AppearancePreviewTile
-            item={{ ...readLater, size: "wide" }}
-            className="top-4 left-[318px]"
+            item={readLater}
+            className="folder-destination"
           />
+          <div className="folder-flight">
+            <svg viewBox="0 0 188 76" fill="none" preserveAspectRatio="none">
+              <path
+                d={flightPath}
+                stroke="currentColor"
+                strokeDasharray="3 5"
+                strokeWidth="1.5"
+              />
+            </svg>
+            <div
+              className="bookmark-route"
+              style={{ offsetPath: `path("${flightPath}")` }}
+            >
+              <svg
+                className="flying-bookmark"
+                viewBox="0 0 32 36"
+                fill="currentColor"
+              >
+                <path d="M5 5Q5 2 8 2H24Q27 2 27 5V32L16 25 5 32Z" />
+                <path
+                  d="M11 10H21M11 15H18"
+                  stroke="white"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </div>
+          </div>
         </AppearancePreviewStage>
       }
     >

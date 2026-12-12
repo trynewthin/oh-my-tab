@@ -1,0 +1,420 @@
+/* The preview has a 240px logical height. Only the scene changes shape;
+   the sample cards keep their registered dimensions and real materials. */
+[data-card-scene] {
+  --ink: var(--surface-accent, #4171ed);
+  container-type: inline-size;
+  --spread: 1;
+  --soft-ink: color-mix(in srgb, var(--ink) 32%, transparent);
+  pointer-events: none;
+}
+[data-card-scene]::before {
+  content: "";
+  position: absolute;
+  inset: -18% -10%;
+  background:
+    radial-gradient(
+      ellipse 35% 51% at 34% 52%,
+      color-mix(in srgb, var(--ink) 14%, transparent),
+      transparent
+    ),
+    radial-gradient(
+      ellipse 32% 48% at 66% 44%,
+      color-mix(in srgb, #b498fc 15%, transparent),
+      transparent
+    );
+}
+[data-card-scene] [data-appearance-preview-size] {
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  scale: var(--scale, 1);
+  rotate: var(--angle, 0deg);
+}
+[data-card-scene] :is(.collection-trail, .poster-waves) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--soft-ink);
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    black 13% 87%,
+    transparent
+  );
+}
+
+/* The overview opens out from the center. */
+[data-card-scene="general"] [data-appearance-preview-size] {
+  left: var(--left, 50%);
+  top: var(--top, 50%);
+}
+.collection-cover {
+  --scale: calc(0.66 * max(0.82, var(--spread)));
+  --angle: -4deg;
+  z-index: 2;
+}
+.collection-wide {
+  --left: 19%;
+  --top: 64%;
+  --scale: calc(0.72 * var(--spread));
+  --angle: -8deg;
+}
+.collection-mini {
+  --left: 26%;
+  --top: 21%;
+  --scale: 1.05;
+  --angle: 12deg;
+}
+.collection-square {
+  --left: 77%;
+  --top: 31%;
+  --scale: calc(0.82 * max(0.86, var(--spread)));
+  --angle: 11deg;
+}
+.collection-strip {
+  --left: 80%;
+  --top: 75%;
+  --scale: calc(0.76 * var(--spread));
+  z-index: 3;
+  --angle: 6deg;
+}
+
+/* The icon samples travel along a single tilted ellipse. */
+.icon-orbit {
+  position: absolute;
+  inset: 0;
+  rotate: -5deg;
+}
+.icon-orbit svg {
+  width: 100%;
+  height: 100%;
+  stroke: var(--soft-ink);
+  stroke-width: 1.5;
+}
+.satellite {
+  position: absolute;
+  left: calc(50% + 37% * cos(var(--index) * 60deg));
+  top: calc(50% + 34% * sin(var(--index) * 60deg));
+  rotate: 5deg;
+  --scale: 0.86;
+}
+.orbit-center {
+  --scale: 1.48;
+}
+
+/* A five-card fan, ordered from the outer sleeves to the front. */
+[data-card-scene] .fan-card {
+  --depth: abs(var(--index));
+  --angle: calc(var(--index) * 12deg);
+  --scale: calc((1.09 - 0.13 * var(--depth)) * var(--spread));
+  left: calc(50% + var(--index) * 16%);
+  top: calc(44% + 6% * var(--depth));
+  z-index: calc(3 - var(--depth));
+}
+
+/* Staggered feeds behind one stable, readable strip. */
+.bookmark-ribbon {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 60px;
+  rotate: -2.8deg;
+}
+.bookmark-ribbon.upper {
+  top: 19px;
+}
+.bookmark-ribbon.lower {
+  bottom: 19px;
+}
+[data-card-scene] .bookmark-ribbon [data-appearance-preview-size] {
+  left: calc(50% + (var(--index) - 1) * 31%);
+  --scale: calc(0.71 * var(--spread));
+}
+.ribbon-center {
+  --scale: calc(1.12 * max(0.86, var(--spread)));
+  --angle: -2.8deg;
+}
+
+/* Perspective carousel with a long pause in the front position. */
+[data-card-scene="medium"] {
+  --gallery-front: perspective(700px) scale(var(--spread));
+  --gallery-right: perspective(700px) rotateY(-27deg) rotateZ(8deg)
+    scale(calc(0.72 * var(--spread)));
+  --gallery-left: perspective(700px) rotateY(27deg) rotateZ(-8deg)
+    scale(calc(0.72 * var(--spread)));
+}
+[data-card-scene] .gallery-card {
+  z-index: 3;
+  transform: var(--gallery-front);
+}
+[data-card-scene] .gallery-card:nth-child(2) {
+  translate: calc(-50% + 32cqw) calc(-50% + 22px);
+  transform: var(--gallery-right);
+  z-index: 1;
+}
+[data-card-scene] .gallery-card:nth-child(3) {
+  translate: calc(-50% - 32cqw) calc(-50% - 22px);
+  transform: var(--gallery-left);
+  z-index: 1;
+}
+
+.poster-waves {
+  stroke-width: 1.3px;
+  transform-origin: center;
+}
+.poster-card {
+  --scale: 0.725;
+}
+
+/* Folder contents stay readable as a bookmark crosses between them. */
+[data-card-scene] .folder-source {
+  left: 19%;
+  top: 54%;
+  --scale: calc(0.6 * var(--spread));
+  --angle: -7deg;
+}
+[data-card-scene] .folder-destination {
+  left: 72%;
+  top: 51%;
+  --scale: calc(0.585 * var(--spread));
+  --angle: 4deg;
+}
+.folder-flight {
+  position: absolute;
+  width: 188px;
+  left: 39%;
+  top: 12%;
+  translate: -50% 0;
+  scale: var(--spread);
+  height: 76px;
+  color: var(--ink);
+}
+.folder-flight > svg:first-child {
+  width: 100%;
+  height: 100%;
+  opacity: 0.5;
+}
+.bookmark-route {
+  position: absolute;
+  inset: 0 auto auto 0;
+  offset-distance: 50%;
+  offset-rotate: 0deg;
+}
+.flying-bookmark {
+  position: absolute;
+  width: 28px;
+  translate: -50% -50%;
+  rotate: 10deg;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-card-scene="general"] [data-appearance-preview-size] {
+    animation:
+      preview-unfold 0.8s cubic-bezier(0.18, 0.86, 0.28, 1.15) both,
+      preview-float 6s ease-in-out 0.8s infinite;
+  }
+  [data-card-scene="general"] :is(.collection-mini, .collection-strip) {
+    animation-delay:
+      0.08s,
+      -2s;
+  }
+  [data-card-scene="general"] :is(.collection-square, .collection-wide) {
+    animation-delay:
+      0.04s,
+      -4s;
+  }
+  .satellite {
+    top: 0;
+    left: 0;
+    rotate: none;
+    offset-path: ellipse(37% 34% at 50% 50%);
+    offset-rotate: 5deg;
+    animation: preview-orbit 32s linear calc(-32s * var(--index) / 6) infinite;
+  }
+  .orbit-center {
+    animation: preview-pop 0.65s cubic-bezier(0.2, 0.9, 0.32, 1.28) both;
+  }
+  .fan-card {
+    animation:
+      preview-deal 0.75s cubic-bezier(0.15, 0.9, 0.26, 1.12) both,
+      preview-lift 6.5s ease-in-out calc(1s + var(--index) * 0.28s) infinite;
+  }
+  [data-card-scene="small"] {
+    mask-image: linear-gradient(90deg, transparent, black 14% 86%, transparent);
+  }
+  [data-card-scene] .bookmark-ribbon [data-appearance-preview-size] {
+    left: 50%;
+    --scale: calc(0.83 * var(--spread));
+    animation: preview-feed 18s linear calc(var(--index) * -6s) infinite;
+  }
+  .bookmark-ribbon.lower [data-appearance-preview-size] {
+    animation-direction: reverse;
+  }
+  .ribbon-center {
+    animation: preview-pop 0.72s cubic-bezier(0.18, 0.86, 0.28, 1.12) both;
+  }
+  .gallery-card {
+    animation: preview-gallery 12s cubic-bezier(0.65, 0, 0.28, 1)
+      calc(-4s * var(--index)) infinite;
+  }
+  .poster-card {
+    animation: preview-poster 7s ease-in-out infinite;
+  }
+  .poster-waves {
+    animation: preview-wave 9s ease-in-out infinite alternate;
+  }
+  .folder-source,
+  .folder-destination {
+    animation: preview-pop 0.7s cubic-bezier(0.25, 0.95, 0.32, 1.09) both;
+  }
+  .folder-destination {
+    animation-delay: 0.1s;
+  }
+  .bookmark-route {
+    animation: preview-delivery 4.6s ease-in-out infinite;
+  }
+  .flying-bookmark {
+    animation: preview-bank 4.6s ease-in-out infinite;
+  }
+}
+@keyframes preview-unfold {
+  from {
+    left: 50%;
+    top: 50%;
+    rotate: 0deg;
+    opacity: 0;
+    scale: 0.38;
+  }
+}
+@keyframes preview-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+@keyframes preview-orbit {
+  from {
+    offset-distance: 0%;
+  }
+  to {
+    offset-distance: 100%;
+  }
+}
+@keyframes preview-pop {
+  from {
+    transform: translateY(36px) scale(0.75);
+    opacity: 0;
+  }
+}
+@keyframes preview-deal {
+  from {
+    left: 50%;
+    top: 75%;
+    rotate: 0deg;
+    opacity: 0;
+  }
+}
+@keyframes preview-lift {
+  0%,
+  32%,
+  100% {
+    transform: translateY(0);
+  }
+  16% {
+    transform: translateY(-13px);
+  }
+}
+@keyframes preview-feed {
+  0% {
+    translate: calc(-50% - 60cqw) -50%;
+    opacity: 0;
+  }
+  9%,
+  91% {
+    opacity: 1;
+  }
+  100% {
+    translate: calc(-50% + 60cqw) -50%;
+    opacity: 0;
+  }
+}
+@keyframes preview-gallery {
+  0%,
+  23%,
+  100% {
+    translate: -50% -50%;
+    transform: var(--gallery-front);
+    z-index: 3;
+  }
+  33.333%,
+  56.333% {
+    translate: calc(-50% + 32cqw) calc(-50% + 22px);
+    transform: var(--gallery-right);
+    z-index: 1;
+  }
+  61.5% {
+    translate: -50% -50%;
+    transform: scale(0.48);
+    z-index: 0;
+  }
+  66.667%,
+  89.667% {
+    translate: calc(-50% - 32cqw) calc(-50% - 22px);
+    transform: var(--gallery-left);
+    z-index: 1;
+  }
+}
+@keyframes preview-poster {
+  0%,
+  100% {
+    transform: perspective(1100px) rotateY(-8deg) rotateX(3deg) rotateZ(-2deg);
+  }
+  50% {
+    transform: perspective(1100px) rotateY(8deg) rotateX(-3deg) rotateZ(2deg);
+  }
+}
+@keyframes preview-wave {
+  from {
+    transform: scaleY(0.72) rotate(-3deg);
+  }
+  to {
+    transform: scaleY(1.16) rotate(3deg);
+  }
+}
+@keyframes preview-delivery {
+  0%,
+  10% {
+    offset-distance: 0%;
+    opacity: 0;
+  }
+  25%,
+  75% {
+    opacity: 1;
+  }
+  90%,
+  100% {
+    offset-distance: 100%;
+    opacity: 0;
+  }
+}
+@keyframes preview-bank {
+  0%,
+  10% {
+    rotate: -40deg;
+    scale: 0.5;
+  }
+  50% {
+    rotate: 8deg;
+    scale: 1;
+  }
+  90%,
+  100% {
+    rotate: 45deg;
+    scale: 0.5;
+  }
+}

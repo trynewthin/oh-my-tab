@@ -7,6 +7,8 @@ import {
 import SurfaceScope from "@/components/ui/surface-scope"
 import type { UiAppearanceOverrides } from "@/lib/appearance/ui-appearance"
 import { cn } from "@/lib/utils"
+import type { TabSize } from "@/lib/grid/types"
+import "./card-preview.css"
 
 /** 预览外框属于设置窗的面板，沿用设置窗的面板材质。 */
 export function AppearancePreviewFrame({
@@ -29,16 +31,12 @@ export function AppearancePreviewFrame({
 /** 预览舞台：外框之内是独立的 preview 作用域，可选隔离设置窗材质并套用指定外观。 */
 export default function AppearancePreviewStage({
   children,
-  fitTiles = false,
-  tileWidth = 576,
-  tileHeight = 192,
+  scene,
   isolated = false,
   appearance,
 }: {
   children: ReactNode
-  fitTiles?: boolean
-  tileWidth?: number
-  tileHeight?: number
+  scene?: TabSize | "general" | "folders"
   isolated?: boolean
   appearance?: UiAppearanceOverrides
 }) {
@@ -48,42 +46,41 @@ export default function AppearancePreviewStage({
     const stage = group?.parentElement
     if (!group || !stage) return
     const fit = () => {
-      group.style.scale = String(
-        Math.min(
-          1,
-          stage.clientWidth / group.offsetWidth,
-          stage.clientHeight / group.offsetHeight
-        )
-      )
+      if (!stage.clientWidth || !stage.clientHeight) return
+      // Allow the composition to narrow before scaling it down on phones.
+      const scale = Math.min(stage.clientWidth / 520, stage.clientHeight / 240)
+      const width = Math.min(760, stage.clientWidth / scale)
+      group.style.width = `${width}px`
+      group.style.scale = String(scale)
+      group.style.setProperty("--spread", String(Math.min(1, width / 700)))
     }
     fit()
     const observer = new ResizeObserver(fit)
     observer.observe(stage)
-    observer.observe(group)
     return () => observer.disconnect()
-  }, [fitTiles])
+  }, [scene])
   return (
     <AppearancePreviewFrame
       aria-hidden="true"
       inert
-      className={fitTiles ? "shrink-0" : undefined}
+      className={scene ? "shrink-0" : undefined}
     >
       <SurfaceScope
         surface="preview"
         isolated={isolated}
         {...appearance}
         className={cn(
-          "relative mx-auto max-w-xl text-xs",
-          fitTiles
-            ? "h-[min(30svh,10rem)] sm:h-[min(30svh,12rem)]"
-            : "h-40 sm:h-48"
+          "relative mx-auto text-xs",
+          scene
+            ? "h-[min(32svh,11rem)] sm:h-[min(32svh,15rem)]"
+            : "h-40 max-w-xl sm:h-48"
         )}
       >
-        {fitTiles ? (
+        {scene ? (
           <div
             ref={samples}
-            className="absolute top-1/2 left-1/2 -translate-1/2"
-            style={{ width: tileWidth, height: tileHeight }}
+            data-card-scene={scene}
+            className="absolute top-1/2 left-1/2 h-[240px] -translate-1/2"
           >
             {children}
           </div>

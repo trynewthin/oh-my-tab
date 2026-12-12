@@ -1,6 +1,14 @@
 version: 1.6.0
 notes:
   zh-CN:
-    - 合并社区贡献（#12），补充移动端主页空白处右键菜单创建标签并验证持久化的端到端测试。
+    - 新增「像素燃烧 V2」「等高地貌」「水光焦散」三款主页材质，原「像素火焰」更名为「像素燃烧」，下线「浮游点阵」（旧配置与备份平滑迁移至等高地貌）；「水光焦散」升级 WebGL2 渲染并收紧动效调度，显著降低多卡片场景的性能开销。
+    - 新增文件夹与待办的「跟随标签联动」外壳样式（默认启用），并支持为单个标签、文件夹与待办独立指定材质；移入文件夹的标签统一跟随文件夹材质，移出后恢复原材质。
+    - 新建书签与工具栏弹窗现自动从网站图标提取柔和协调的主色，右键编辑面板新增吸管取色按钮；面对浅色、深色或近色背景时自动为图标添加轮廓保护，保持清晰辨识。
+    - 重构多设备与 2K / 4K 网格缩放机制：保持列数稳定并按屏幕可用宽度封顶防越界，解除传统布局 1280px 宽度上限，手机端自动封顶 1–2 列，并在「网格缩放」滑块下实时显示实际倍率与推荐列数切换。
+    - 高倍率缩放下材质画布按实际显示倍率高清渲染，展开文件夹与待办同步按主页尺度 1:1 放大（缩小与手机端保持 1× 单列），传统顶栏与极简快捷栏受限跟随主页尺度；同时修复拖出书签后弹窗重现及多项手机弹窗与设置预览裁切问题。
   en:
-    - Merged community contribution (#12) adding mobile end-to-end persistence coverage for creating tabs from the home context menu.
+    - Added Pixel burn V2, Topo Contour, and Sun Caustics home materials, renamed Pixel Flame to Pixel burn, and retired Particles (migrating saved configs to Topo Contour). Sun Caustics uses WebGL2 with tightened scheduling for smoother multi-card rendering.
+    - Added the Linked to tab shell style for folders and to-do cards (now the default) along with per-item material overrides for tabs, folders, and to-dos. Tabs inside folders follow the folder material and restore their own material when moved out.
+    - New bookmarks and the toolbar popup now extract a soft, balanced color directly from the site icon, and the edit popover adds an eyedropper button. Low-contrast icons receive automatic outline protection so they stay legible on light, dark, and matching cards.
+    - Refined multi-device and 2K/4K grid scaling to keep columns stable while capping scale to available width, lifted the 1280 px traditional-layout cap, limited phones to 1–2 columns, and added live effective-scale feedback with a quick column switch in Settings.
+    - Material canvases render sharply at high scales, expanded folders and to-dos scale 1:1 with enlarged grids while staying 1× single-column on phones, and home headers scale gently with the grid. Also fixed modal reappearance on tab drag-out and mobile dialog/preview clipping.

@@ -1,5 +1,9 @@
 import { sampleIcon } from "@/lib/appearance/icon-sampling"
-import { colorLuminance } from "@/lib/appearance/icon-color"
+import {
+  iconEdgeFilter,
+  type IconBackground,
+} from "@/lib/appearance/icon-protection"
+import { useHomeSettingsStore } from "@/stores/home-settings-store"
 import {
   useEffect,
   useRef,
@@ -13,34 +17,6 @@ import {
   peekCachedFavicon,
   subscribeFavicon,
 } from "@/application/favicon-cache"
-
-type IconBackground = { color?: string; endColor?: string; themed: boolean }
-
-function edgeFilter(edge: number, background: IconBackground) {
-  function strength(base: number) {
-    const contrast =
-      (Math.max(edge, base) + 0.05) / (Math.min(edge, base) + 0.05)
-    return Math.max(0, Math.min(1, (3 - contrast) / 1.7))
-  }
-  // Materials expose both the tint and the underlying themed card. An
-  // achromatic logo can disappear against the latter even with a gray tint.
-  const tintStrength = Math.max(
-    background.color ? strength(colorLuminance(background.color)) : 0,
-    background.endColor ? strength(colorLuminance(background.endColor)) : 0
-  )
-  const light = background.themed
-    ? Math.max(tintStrength, strength(1))
-    : tintStrength
-  const dark = background.themed
-    ? Math.max(tintStrength, strength(0.01))
-    : tintStrength
-  if (!light && !dark) return undefined
-  const tint =
-    edge < 0.18
-      ? `light-dark(rgb(255 255 255 / ${0.86 * light}), rgb(255 255 255 / ${0.7 * dark}))`
-      : `light-dark(rgb(0 0 0 / ${0.62 * light}), rgb(0 0 0 / ${0.76 * dark}))`
-  return `drop-shadow(0 0 0.75px ${tint}) drop-shadow(0 0.4px 0.65px ${tint})`
-}
 
 export default function TabIcon({
   url,
@@ -57,6 +33,9 @@ export default function TabIcon({
   background?: IconBackground
   fallback?: ReactNode
 }) {
+  const protection = useHomeSettingsStore((state) =>
+    background ? state.iconProtection : undefined
+  )
   const key = overrideSrc == null && url ? faviconKey(url) : null
   const initialSrc = key ? peekCachedFavicon(key) : null
   const [edge, setEdge] = useState<{ src: string; luminance: number }>()
@@ -112,8 +91,12 @@ export default function TabIcon({
       aria-hidden="true"
       style={{
         filter:
-          background && edge && edge.src === src && src !== failedSrc
-            ? edgeFilter(edge.luminance, background)
+          background &&
+          protection &&
+          edge &&
+          edge.src === src &&
+          src !== failedSrc
+            ? iconEdgeFilter(edge.luminance, background, protection)
             : undefined,
       }}
     >

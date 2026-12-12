@@ -573,6 +573,15 @@ export default {
     },
   },
   tabs: {
+    protection: {
+      title: "Icon contrast protection",
+      hint: "When an icon blends into its background, add an outline or a soft halo that fades out from the edges.",
+      effect: "Edge effect",
+      outline: "Outline",
+      blur: "Soft fade",
+      intensity: "Strength",
+      preview: "Preview",
+    },
     inheritance:
       "Tab sizes follow the general settings by default. A dot marks a customized size. Only the options you changed keep their own values.",
     restoreInheritance:

@@ -46,6 +46,7 @@ export default function TabContent({
         width: `min(${iconSize}px, 100cqw, 100cqh)`,
         height: `min(${iconSize}px, 100cqw, 100cqh)`,
         opacity: appearance.iconOpacity / 100,
+        containerType: "size",
       }}
     >
       {iconContent}

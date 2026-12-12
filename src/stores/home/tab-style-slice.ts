@@ -1,4 +1,8 @@
 import {
+  iconProtectionSchema,
+  type IconProtection,
+} from "@/lib/appearance/icon-protection"
+import {
   patchTabSizeStyle,
   type TabSizeStyle,
 } from "@/lib/appearance/tab-size-style"
@@ -34,6 +38,13 @@ export function createTabStyleSlice(set: SetHomeSettings) {
 
   return {
     setTabAppearance,
+    setIconProtection: (patch: Partial<IconProtection>) =>
+      set((state) => ({
+        iconProtection: iconProtectionSchema.parse({
+          ...state.iconProtection,
+          ...patch,
+        }),
+      })),
     setTabSizeStyle: (size: TabSize, patch: TabSizeStyle | null) =>
       set((state) => ({
         tabSizeStyles: patchTabSizeStyle(state.tabSizeStyles, size, patch),

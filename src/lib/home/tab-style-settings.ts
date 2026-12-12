@@ -1,3 +1,7 @@
+import {
+  defaultIconProtection,
+  iconProtectionSchema,
+} from "@/lib/appearance/icon-protection"
 import { z } from "zod"
 import { tabSizeStylesSchema } from "@/lib/appearance/tab-size-style"
 import { homeMaterialSchema, type HomeMaterial } from "@/lib/material/registry"
@@ -26,6 +30,7 @@ const appearance = z.custom<TabAppearance>(validTabAppearance).optional()
 
 export const tabStyleFields = {
   tabSizeStyles: tabSizeStylesSchema.optional(),
+  iconProtection: iconProtectionSchema.optional(),
   tabAppearance: appearance,
   tabTexture: homeMaterialSchema,
   tabEffectCoverage: coverage,
@@ -69,6 +74,8 @@ export function sanitizeTabStyleSettings(
   tabAppearance: TabAppearance
 ) {
   return {
+    iconProtection: iconProtectionSchema.safeParse(saved?.iconProtection)
+      .data ?? { ...defaultIconProtection },
     tabSizeStyles:
       tabSizeStylesSchema.safeParse(saved?.tabSizeStyles).data ?? {},
     tabAppearance,
@@ -167,6 +174,7 @@ export function patchUnifiedTabAppearance(
 /** 原子重置条形与方形标签的全部样式、圆角与纹理。 */
 export function resetAllTabStyles() {
   return {
+    iconProtection: { ...defaultIconProtection },
     tabAppearance: { ...DEFAULT_TAB_APPEARANCE },
     folderRadius: DEFAULT_TAB_APPEARANCE.radius,
     squareTabAppearance: { ...DEFAULT_SQUARE_TAB_APPEARANCE },

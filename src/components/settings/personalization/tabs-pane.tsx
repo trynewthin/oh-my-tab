@@ -46,6 +46,7 @@ import { useHomeSettingsStore } from "@/stores/home-settings-store"
 import SettingItem from "../shared/setting-item"
 import SettingRange from "../shared/setting-range"
 import TabStylePreview from "./tab-style-preview"
+import IconProtectionSettings from "./icon-protection-settings"
 import CardStyleSection from "./card-style-section"
 import AppearanceTabs from "./appearance-tabs"
 import EffectStylePicker from "./effect-style-picker"
@@ -356,6 +357,7 @@ export default function TabsPane({ size }: { size?: TabSize }) {
           }
         />
       </CardStyleSection>
+      {!size && <IconProtectionSettings />}
     </>
   )
 }

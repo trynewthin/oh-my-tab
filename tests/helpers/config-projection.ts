@@ -32,6 +32,7 @@ export function snapshot(): Config {
       folderBorder: home.folderBorder,
       folderShadow: home.folderShadow,
       tabSizeStyles: home.tabSizeStyles,
+      iconProtection: home.iconProtection,
       tabTexture: home.tabTexture,
       tabEffectCoverage: home.tabEffectCoverage,
       newTabsDynamicEffect: home.newTabsDynamicEffect,

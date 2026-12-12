@@ -1,3 +1,4 @@
+import { defaultIconProtection } from "@/lib/appearance/icon-protection"
 import { normalizeItemTextures } from "@/lib/grid/item-texture"
 import { z } from "zod"
 import { CONFIG_VERSION } from "@/lib/data/version"
@@ -49,6 +50,7 @@ export const homeSchema = homeFields
       popupAppearance: home.popupAppearance ?? { ...defaultPopupAppearance },
       tabAppearance,
       tabSizeStyles: home.tabSizeStyles ?? {},
+      iconProtection: home.iconProtection ?? { ...defaultIconProtection },
       squareTabAppearance: syncTabRadius(
         sanitizeSquareTabAppearance(home.squareTabAppearance),
         tabAppearance.radius

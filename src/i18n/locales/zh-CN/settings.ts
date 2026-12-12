@@ -555,6 +555,15 @@ export default {
     },
   },
   tabs: {
+    protection: {
+      title: "图标轮廓保护",
+      hint: "图标和背景颜色接近时，自动为图标增加对比度。描边勾勒轮廓，渐进模糊让衬色从边缘向外淡出。",
+      effect: "轮廓效果",
+      outline: "描边",
+      blur: "渐进模糊",
+      intensity: "强度",
+      preview: "效果预览",
+    },
     inheritance:
       "各尺寸默认跟随通用设置。带圆点的尺寸已自定义，只有单独改过的选项会保留自己的值。",
     restoreInheritance:

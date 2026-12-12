@@ -1,3 +1,4 @@
+import { openCardStyle } from "../helpers/settings"
 import { expect, test, type Page } from "@playwright/test"
 import sharp from "sharp"
 import { readStoredState, readStoredValue } from "../helpers/storage"
@@ -395,4 +396,117 @@ test("solid backgrounds protect matching edges and respect custom icon settings"
   await expect(iconBox.first().locator("img")).toHaveCSS("border-radius", "25%")
   await expect(iconBox.first().locator("img")).toHaveCSS("object-fit", "cover")
   await grid.screenshot({ path: testInfo.outputPath("solid.png") })
+})
+
+test("icon protection can fade, turn off and restore the saved effect", async ({
+  page,
+}, testInfo) => {
+  const icon =
+    "data:image/webp;base64," +
+    (
+      await sharp({
+        create: { width: 64, height: 64, channels: 4, background: "#ffffff" },
+      })
+        .webp({ lossless: true })
+        .toBuffer()
+    ).toString("base64")
+  await page.addInitScript((icon) => {
+    const items = ["square-small", "small", "square-large", "medium"].map(
+      (size, index) => ({
+        kind: "tab",
+        id: "icon-" + index,
+        name: "Icon " + index,
+        url: "https://example.com/" + index,
+        icon,
+        size,
+        color: index === 3 ? "#000000" : "#ffffff",
+        texture: "none",
+      })
+    )
+    for (const [key, state] of Object.entries({
+      "omt.onboarding": { seen: true },
+      "omt.tab-grid": { items, layouts: {} },
+      "omt.home-settings": {
+        tabAppearance: { backgroundMode: "solid" },
+        squareTabAppearance: { backgroundMode: "solid" },
+      },
+    })) {
+      if (!localStorage.getItem(key))
+        localStorage.setItem(key, JSON.stringify({ state, version: 0 }))
+    }
+  }, icon)
+  await page.goto("/")
+  const filtered = (index: number) =>
+    page.locator(`[data-grid-item-id="icon-${index}"] [data-tab-icon] > span`)
+  await expect(filtered(1)).toHaveCSS("filter", /0\.75px/)
+  await expect(filtered(3)).toHaveCSS("filter", "none")
+  const dialog = page.getByRole("dialog", { name: "设置", exact: true })
+  const section = dialog.getByRole("region", {
+    name: "图标轮廓保护",
+    exact: true,
+  })
+  const toggle = section.getByRole("switch", { name: "图标轮廓保护" })
+  const open = async () => {
+    await page.getByRole("button", { name: "打开设置", exact: true }).click()
+    await openCardStyle(dialog, "通用")
+    await section.scrollIntoViewIfNeeded()
+  }
+  await open()
+  await expect(toggle).toBeChecked()
+  await section.screenshot({
+    path: testInfo.outputPath("outline.png"),
+    animations: "disabled",
+  })
+  await section.getByRole("tab", { name: "渐进模糊", exact: true }).click()
+  const current = () =>
+    filtered(1).evaluate((el) => getComputedStyle(el).filter)
+  await expect
+    .poll(async () => ((await current()).match(/drop-shadow/g) ?? []).length)
+    .toBe(3)
+  const blur = await current()
+  await expect(filtered(2)).not.toHaveCSS("filter", blur)
+  await expect(filtered(2)).not.toHaveCSS("filter", "none")
+  await expect(filtered(0)).toHaveCSS("filter", blur)
+  await expect(filtered(3)).toHaveCSS("filter", "none")
+  await expect(filtered(2).locator("img")).toHaveCSS("filter", "none")
+  await section.screenshot({
+    path: testInfo.outputPath("blur.png"),
+    animations: "disabled",
+  })
+  const slider = section.getByRole("slider", { name: "强度", exact: true })
+  await slider.press("ArrowLeft")
+  await expect(filtered(1)).not.toHaveCSS("filter", blur)
+  const softened = await current()
+  await toggle.click()
+  await expect(filtered(1)).toHaveCSS("filter", "none")
+  await expect(slider).toHaveCount(0)
+  await section.screenshot({
+    path: testInfo.outputPath("off.png"),
+    animations: "disabled",
+  })
+  const saved = async () =>
+    (
+      await readStoredState<{ iconProtection: unknown }>(
+        page,
+        "omt.home-settings"
+      )
+    ).iconProtection
+  await expect
+    .poll(saved)
+    .toEqual({ enabled: false, effect: "blur", intensity: 99 })
+  await page.reload()
+  await open()
+  await expect(toggle).not.toBeChecked()
+  await toggle.click()
+  await expect(slider).toHaveValue("99")
+  await expect(filtered(1)).toHaveCSS("filter", softened)
+  await expect
+    .poll(saved)
+    .toEqual({ enabled: true, effect: "blur", intensity: 99 })
+  await page.setViewportSize({ width: 375, height: 740 })
+  await section.scrollIntoViewIfNeeded()
+  await section.screenshot({
+    path: testInfo.outputPath("mobile.png"),
+    animations: "disabled",
+  })
 })

@@ -99,7 +99,6 @@ export default function TabIcon({
             {
               "--blur-light": effect.light,
               "--blur-dark": effect.dark,
-              "--blur-tint": effect.tint,
             } as CSSProperties
           }
         />

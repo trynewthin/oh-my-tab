@@ -62,7 +62,7 @@ export default function TabContent({
   const text = appearance.display !== "icon" && (
     <span
       key="text"
-      className="min-h-0 max-w-full min-w-0 shrink overflow-hidden"
+      className="relative z-10 min-h-0 max-w-full min-w-0 shrink overflow-hidden"
       style={textBox}
     >
       <span data-tab-text style={textStyle}>

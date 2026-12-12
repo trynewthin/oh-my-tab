@@ -1,22 +1,54 @@
-/* One continuous mask, centered on the icon box, independent of its artwork. */
+/* Two overlapping, continuously feathered passes keep the lightest blur at
+   the outside. Only the center reaches full strength. */
 [data-icon-blur] {
   position: absolute;
   pointer-events: none;
-  inset: -20%;
-  backdrop-filter: blur(clamp(2px, 10cqw, 7px));
-  mask-image: radial-gradient(
-    circle closest-side,
-    black 44%,
-    rgb(0 0 0 / 90%) 55%,
-    rgb(0 0 0 / 65%) 66%,
-    rgb(0 0 0 / 35%) 78%,
-    rgb(0 0 0 / 10%) 89%,
-    transparent 100%
-  );
-  background-color: var(--blur-tint);
-  opacity: calc(var(--blur-light) * var(--tab-icon-opacity, 1));
+  inset: -92%;
+  --icon-blur-opacity: var(--blur-light);
 }
 
 .dark [data-icon-blur] {
-  opacity: calc(var(--blur-dark) * var(--tab-icon-opacity, 1));
+  --icon-blur-opacity: var(--blur-dark);
+}
+
+[data-icon-blur]::before,
+[data-icon-blur]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: calc(
+    var(--icon-blur-opacity) * min(1, 2 * var(--tab-icon-opacity, 1))
+  );
+  mask-image: radial-gradient(
+    circle closest-side,
+    black 0%,
+    rgb(0 0 0 / 95%) 15%,
+    rgb(0 0 0 / 79%) 30%,
+    rgb(0 0 0 / 50%) 50%,
+    rgb(0 0 0 / 21%) 70%,
+    rgb(0 0 0 / 5%) 85%,
+    transparent 100%
+  );
+}
+
+[data-icon-blur]::before {
+  backdrop-filter: blur(clamp(1.25px, 3.5cqw, 2.5px));
+}
+
+[data-icon-blur]::after {
+  inset: 10%;
+  backdrop-filter: blur(clamp(3px, 12cqw, 9px));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-icon-blur]::before,
+  [data-icon-blur]::after {
+    animation: icon-blur-enter 360ms ease-out;
+  }
+}
+
+@keyframes icon-blur-enter {
+  from {
+    opacity: 0;
+  }
 }

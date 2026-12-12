@@ -56,12 +56,11 @@ export function iconEdgeEffect(
     : tintStrength
 
   if (!light && !dark && !(mode === "blur" && background.textured)) return
-  const tint = (alpha: number) =>
-    edge < 0.18
-      ? `light-dark(rgb(255 255 255 / ${0.86 * light * alpha}), rgb(255 255 255 / ${0.7 * dark * alpha}))`
-      : `light-dark(rgb(0 0 0 / ${0.62 * light * alpha}), rgb(0 0 0 / ${0.76 * dark * alpha}))`
   if (mode === "outline") {
-    const color = tint(1)
+    const color =
+      edge < 0.18
+        ? `light-dark(rgb(255 255 255 / ${0.86 * light}), rgb(255 255 255 / ${0.7 * dark}))`
+        : `light-dark(rgb(0 0 0 / ${0.62 * light}), rgb(0 0 0 / ${0.76 * dark}))`
     return {
       mode,
       filter: `drop-shadow(0 0 0.75px ${color}) drop-shadow(0 0.4px 0.65px ${color})`,
@@ -70,11 +69,10 @@ export function iconEdgeEffect(
 
   // A pattern needs smoothing even when its average tint has high contrast.
   const strength = (value: number) =>
-    background.textured ? 0.65 + 0.35 * value : value
+    background.textured ? 0.86 + 0.14 * value : value
   return {
     mode,
     light: strength(light),
     dark: strength(dark),
-    tint: tint(0.22),
   } as const
 }

@@ -25,9 +25,9 @@ test("icon blur fades radially across the whole box, including transparent artwo
     ].map((size, index) => ({
       id: "test" + index,
       kind: "tab",
-      name: "Test",
+      name: "GitHub",
       url: "https://example.com/" + index,
-      color: "#5247be",
+      color: "#7365ee",
       icon,
       size,
     }))
@@ -50,10 +50,28 @@ test("icon blur fades radially across the whole box, including transparent artwo
   const tile = page.locator('[data-grid-item-id="test1"]')
   const mask = tile.locator("[data-icon-blur]")
   await expect(mask).toBeAttached()
-  await expect(mask).toHaveCSS("mask-image", /radial-gradient/)
+  for (const pseudo of ["::before", "::after"]) {
+    const layer = await mask.evaluate((element, selector) => {
+      const style = getComputedStyle(element, selector)
+      return {
+        mask: style.maskImage,
+        background: style.backgroundColor,
+        filter: style.backdropFilter,
+      }
+    }, pseudo)
+    expect(layer.mask).toContain("radial-gradient")
+    expect(layer.background).toBe("rgba(0, 0, 0, 0)")
+    expect(layer.filter).toMatch(/^blur\(/)
+  }
   const grid = page.locator("[data-tab-grid-track]")
   await expect(grid.locator("[data-icon-blur]")).toHaveCount(5)
   await grid.screenshot({ path: testInfo.outputPath("texture.png") })
+  await tile.screenshot({ path: testInfo.outputPath("medium-blur.png") })
+  const hide = await page.addStyleTag({
+    content: "[data-icon-blur]{display:none}",
+  })
+  await tile.screenshot({ path: testInfo.outputPath("medium-off.png") })
+  await hide.evaluate((el) => el.remove())
   // Stripes make the blur measurable independently of the material's palette.
   // The icon's transparent center must be blurred just as much as its rim.
   await page.addStyleTag({
@@ -76,7 +94,9 @@ test("icon blur fades radially across the whole box, including transparent artwo
       .raw()
       .toBuffer({ resolveWithObject: true })
   const blurred = await capture("stripes.png")
-  await page.addStyleTag({ content: "[data-icon-blur]{display:none}" })
+  const disable = await page.addStyleTag({
+    content: "[data-icon-blur]{display:none}",
+  })
   const clear = await capture("clear.png")
   const meanChange = (from: number, to: number) => {
     const { width, height, channels } = clear.info
@@ -92,13 +112,39 @@ test("icon blur fades radially across the whole box, including transparent artwo
       }
     return delta / count
   }
+  // A 60px icon covers the first 30px of radius. A visible transition
+  // must span several texture cells outside it, in every direction.
   const central = meanChange(0, 6)
-  const near = meanChange(31, 33)
-  const middle = meanChange(35, 37)
-  const outer = meanChange(39, 41)
-  expect(central).toBeGreaterThan(20)
-  expect(near).toBeGreaterThan(middle + 3)
-  expect(middle).toBeGreaterThan(outer + 2)
-  expect(outer).toBeLessThan(6)
-  expect(meanChange(43, 49)).toBeLessThan(1)
+  const near = meanChange(32, 39)
+  const middle = meanChange(46, 54)
+  const outer = meanChange(60, 67)
+  expect(central).toBeGreaterThan(25)
+  expect(near).toBeGreaterThan(25)
+  expect(middle).toBeGreaterThan(14)
+  expect(near).toBeGreaterThan(middle + 6)
+  expect(middle).toBeGreaterThan(outer + 6)
+  expect(outer).toBeGreaterThan(1)
+  expect(meanChange(86, 92)).toBeLessThan(1)
+  // Check the whole transition for a sudden jump, not just its endpoints.
+  let last = meanChange(86, 90)
+  for (let radius = 82; radius >= 34; radius -= 4) {
+    const current = meanChange(radius, radius + 4)
+    expect(current).toBeGreaterThanOrEqual(last - 1)
+    expect(current - last).toBeLessThan(7)
+    last = current
+  }
+
+  // On a flat surface, the transparent center must retain the same color.
+  await page.addStyleTag({
+    content: '[data-tab-background-layer="background"]{background:#3f3767}',
+  })
+  const solid = await capture("solid-off.png")
+  await disable.evaluate((el) => el.remove())
+  const softened = await capture("solid-blur.png")
+  const i =
+    (Math.floor(cy) * solid.info.width + Math.floor(cx)) * solid.info.channels
+  for (let channel = 0; channel < 3; channel++)
+    expect(
+      Math.abs(softened.data[i + channel] - solid.data[i + channel])
+    ).toBeLessThanOrEqual(1)
 })

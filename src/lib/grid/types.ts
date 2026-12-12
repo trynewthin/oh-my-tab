@@ -31,9 +31,12 @@ export type TabItem = TabEntry & {
   color: string
 }
 
+export type FolderSpan = { width: number; height: number }
+
 export type FolderItem = {
   id: string
   kind: "folder"
+  span?: FolderSpan
   name: string
   size: "small" | "large" | "tall" | "wide" | "wide-tall"
   color: string

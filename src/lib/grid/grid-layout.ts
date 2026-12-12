@@ -1,9 +1,11 @@
 import type { GridItem } from "./types"
-import { getItemGridDimensions } from "./registry"
+import { getItemGridDimensions, GRID_UNITS_PER_COLUMN } from "./registry"
 
 export const GRID_COMPONENT_COLUMNS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const
 export const GRID_COLUMNS = GRID_COMPONENT_COLUMNS.map(
-  (columns) => (columns * 4) as 4 | 8 | 12 | 16 | 20 | 24 | 28 | 32 | 36 | 40
+  (columns) =>
+    (columns * GRID_UNITS_PER_COLUMN) as
+      4 | 8 | 12 | 16 | 20 | 24 | 28 | 32 | 36 | 40
 )
 export const GRID_CELL_SIZE = 59.5
 export const GRID_GAP = 16
@@ -58,7 +60,7 @@ export function resolveGridGeometry(
   narrowComponentColumns: GridComponentColumnCount = DEFAULT_NARROW_GRID_COLUMNS,
   userScale: number = DEFAULT_GRID_SCALE
 ) {
-  const wideColumns = wideComponentColumns * 4
+  const wideColumns = wideComponentColumns * GRID_UNITS_PER_COLUMN
   const wideTrackWidth = gridTrackWidth(wideColumns)
   const appliedUserScale = clampGridScale(userScale) ?? DEFAULT_GRID_SCALE
   const wideWidthLimit =
@@ -70,7 +72,7 @@ export function resolveGridGeometry(
     wideEffectiveScale < Math.min(appliedUserScale, MIN_COMFORTABLE_GRID_SCALE)
   const selectedColumns = narrow ? narrowComponentColumns : wideComponentColumns
   const componentColumns = compact && selectedColumns > 2 ? 2 : selectedColumns
-  const metrics = gridMetrics(componentColumns * 4, compact)
+  const metrics = gridMetrics(componentColumns * GRID_UNITS_PER_COLUMN, compact)
   const trackWidth = gridTrackWidth(metrics.columns)
   const widthLimit = availableWidth > 0 ? availableWidth / trackWidth : Infinity
   const fitScale = Math.min(1, widthLimit)
@@ -107,7 +109,7 @@ export type GridPosition = { x: number; y: number }
 export type GridPlacement = GridPosition & { width: number; height: number }
 export type GridPositions = Record<string, GridPosition>
 
-export function itemWidth(item: GridItem, columns = 24) {
+export function itemWidth(item: GridItem, columns = Infinity) {
   return getItemGridDimensions(item, columns).width
 }
 

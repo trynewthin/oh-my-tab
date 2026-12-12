@@ -1,3 +1,9 @@
+import {
+  placeItems,
+  positionsOnly,
+  reconcileLayouts,
+} from "@/lib/grid/grid-layout"
+import type { ResizeSize } from "@/lib/grid/resize"
 import { i18n } from "@/i18n"
 import {
   mergeBookmarks,
@@ -117,10 +123,24 @@ export function updateGridItem(
   })
 }
 
-export function resizeItem(id: string, size: GridItem["size"]) {
-  useGridStore.projection.update((state) => ({
-    items: resizeGridItem(state.items, id, size),
-  }))
+export function resizeItem(id: string, size: ResizeSize, columns?: number) {
+  useGridStore.projection.update((state) => {
+    const items = resizeGridItem(state.items, id, size)
+    const layouts = reconcileLayouts(items, state.layouts)
+    if (columns !== undefined) {
+      const positions = state.layouts[columns] ?? {}
+      layouts[columns] = positionsOnly(
+        placeItems(
+          items,
+          columns,
+          positions,
+          { id, position: positions[id] ?? { x: 0, y: 0 } },
+          [id]
+        )
+      )
+    }
+    return { items, layouts }
+  })
 }
 
 export function randomizeItemColor(id: string) {

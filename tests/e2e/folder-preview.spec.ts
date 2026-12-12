@@ -254,3 +254,101 @@ for (const [size, expectedRows] of [
       .toBe(true)
   })
 }
+
+test("folders resize by columns and single rows and keep their contents across widths", async ({
+  page,
+}, testInfo) => {
+  await page.addInitScript(() => {
+    if (localStorage.getItem("omt.tab-grid")) return
+    localStorage.setItem(
+      "omt.onboarding",
+      JSON.stringify({ state: { seen: true }, version: 0 })
+    )
+    const item = {
+      id: "variable",
+      kind: "folder",
+      size: "large",
+      name: "项目",
+      color: "#458add",
+      tabs: Array.from({ length: 35 }, (_, i) => ({
+        id: "link" + i,
+        name: "网站 " + i,
+        url: "https://example.com/" + i,
+      })),
+    }
+    localStorage.setItem(
+      "omt.tab-grid",
+      JSON.stringify({
+        state: {
+          items: [item],
+          layouts: {
+            16: { variable: { x: 0, y: 0 } },
+            8: { variable: { x: 4, y: 0 } },
+          },
+        },
+        version: 0,
+      })
+    )
+  })
+  await page.goto("/")
+  const folder = page.locator('[data-grid-item-id="variable"]')
+  await folder.getByText("项目", { exact: true }).click({ button: "right" })
+  await page.getByRole("menuitem", { name: "编辑", exact: true }).click()
+  const handle = folder.locator('button[aria-label="调整项目大小"]')
+  const bounds = (await handle.boundingBox())!
+  await page.mouse.move(
+    bounds.x + bounds.width - 5,
+    bounds.y + bounds.height - 5
+  )
+  await page.mouse.down()
+  await page.mouse.move(
+    bounds.x + bounds.width - 5 + 75.5,
+    bounds.y + bounds.height - 5 + 75.5
+  )
+  await expect(folder).toHaveCSS("grid-row-end", "span 5")
+  await expect(folder).toHaveCSS("grid-column-end", "span 4")
+  await page.mouse.move(
+    bounds.x + bounds.width - 5 + 3 * 75.5,
+    bounds.y + bounds.height - 5 + 75.5,
+    { steps: 10 }
+  )
+  await page.mouse.up()
+  await expect(folder).toHaveCSS("grid-column-end", "span 8")
+  await expect(folder).toHaveCSS("grid-row-end", "span 5")
+  await handle.press("ArrowRight")
+  await expect(folder).toHaveCSS("grid-column-end", "span 12")
+  await expect(folder.locator("[data-folder-columns]")).toHaveAttribute(
+    "data-folder-columns",
+    "3"
+  )
+  await handle.press("ArrowLeft")
+  await expect(folder).toHaveCSS("grid-column-end", "span 8")
+  await handle.press("ArrowDown")
+  await expect(folder).toHaveCSS("grid-row-end", "span 6")
+  const data = async () =>
+    await readStoredState<{
+      items: { span: { width: number; height: number }; tabs: unknown[] }[]
+      layouts: Record<number, Record<string, { x: number }>>
+    }>(page, "omt.tab-grid")
+  await expect
+    .poll(async () => (await data()).items[0].span)
+    .toEqual({ width: 8, height: 6 })
+  expect((await data()).layouts[8].variable.x).toBe(0)
+  await page.reload()
+  await expect(folder).toHaveCSS("grid-column-end", "span 8")
+  await expect(folder).toHaveCSS("grid-row-end", "span 6")
+  const region = folder.getByRole("region")
+  await expect(region).toHaveAttribute("data-folder-columns", "2")
+  await page.screenshot({
+    path: testInfo.outputPath("folder-8x6.png"),
+    animations: "disabled",
+  })
+  await region.press("End")
+  await expect(
+    folder.getByRole("link", { name: "网站 34", exact: true })
+  ).toBeVisible()
+  await folder.getByRole("button", { name: "项目", exact: true }).click()
+  await expect(
+    page.getByRole("dialog", { name: "项目" }).getByRole("link")
+  ).toHaveCount(35)
+})

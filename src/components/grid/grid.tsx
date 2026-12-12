@@ -12,13 +12,12 @@ import {
   itemWidth,
   placeItems,
   resolveGridGeometry,
-  positionsOnly,
   type GridPositions,
 } from "@/lib/grid/grid-layout"
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { DndContext, type DragMoveEvent } from "@dnd-kit/core"
 import { resizeItem } from "@/application/grid/items"
-import { ensureLayout, setLayout } from "@/application/grid/layout"
+import { ensureLayout } from "@/application/grid/layout"
 import { useGridStore } from "@/stores/grid-store"
 import DraggableGridItem from "./drag/draggable-grid-item"
 import GridCollectionExpansion from "./drag/grid-collection-expansion"
@@ -385,22 +384,7 @@ export default function Grid({
                           columnStep,
                           rowStep,
                           onPreview: previewResize,
-                          onCommit: (id, size) => {
-                            const next = savedItems.map((entry) =>
-                              entry.id === id
-                                ? ({ ...entry, size } as GridItem)
-                                : entry
-                            )
-                            const nextPlacements = placeItems(
-                              next,
-                              columns,
-                              positions,
-                              { id, position: positions[id] ?? { x: 0, y: 0 } },
-                              [id]
-                            )
-                            resizeItem(id, size)
-                            setLayout(columns, positionsOnly(nextPlacements))
-                          },
+                          onCommit: (id, size) => resizeItem(id, size, columns),
                         }
                       : undefined
                   }

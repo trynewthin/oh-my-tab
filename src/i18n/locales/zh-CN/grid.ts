@@ -111,6 +111,7 @@ const grid = {
     previewTaskRead: "读几页喜欢的书",
   },
   editor: {
+    resizeFolderHint: "拖动右下角，宽度按整列（4 格）调整，高度按单格调整。",
     resizeHint: "拖动组件右下角调整大小",
     editTitle: "编辑{{label}}",
     configTitle: "配置{{label}}",

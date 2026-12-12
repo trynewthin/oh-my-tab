@@ -116,6 +116,8 @@ const grid = {
     previewTaskRead: "Read a few pages of a favorite book",
   },
   editor: {
+    resizeFolderHint:
+      "Drag the lower-right handle to change width by one column (4 cells) and height by one cell.",
     resizeHint: "Drag the lower-right handle to resize",
     editTitle: "Edit {{label}}",
     configTitle: "Configure {{label}}",

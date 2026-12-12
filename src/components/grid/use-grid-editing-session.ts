@@ -1,3 +1,5 @@
+import type { ResizeSize } from "@/lib/grid/resize"
+import { resizeItem } from "@/lib/grid/operations"
 import {
   useCallback,
   useEffect,
@@ -44,7 +46,7 @@ export function useGridEditingSession(
   const [editorAnchor, setEditorAnchor] = useState<HTMLElement | null>(null)
   const [resizePreview, setResizePreview] = useState<{
     id: string
-    size: GridItem["size"]
+    size: ResizeSize
   } | null>(null)
   const editedItem =
     !preview && !selecting && !overlayActive
@@ -58,11 +60,7 @@ export function useGridEditingSession(
       : undefined
   const items =
     editedItem && resizePreview
-      ? savedItems.map((item) =>
-          item.id === resizePreview.id
-            ? ({ ...item, size: resizePreview.size } as GridItem)
-            : item
-        )
+      ? resizeItem(savedItems, resizePreview.id, resizePreview.size)
       : savedItems
   const [folderId, setFolderId] = useState<string | null>(null)
   const editItem = useCallback(
@@ -121,7 +119,7 @@ export function useGridEditingSession(
   const closeFolder = useCallback(() => setFolderId(null), [])
   const closeDockDialog = () => setAddingToDockId(null)
   const closeSlotRemoval = () => setSlotRemoval(null)
-  const previewResize = (id: string, size: GridItem["size"] | null) =>
+  const previewResize = (id: string, size: ResizeSize | null) =>
     setResizePreview(size === null ? null : { id, size })
 
   return {

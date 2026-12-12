@@ -22,6 +22,7 @@ export function readGridItemBounds(
 }
 
 function isMultiColumn(surface: HTMLElement) {
+  if (Number(surface.dataset.folderColumns) > 1) return true
   const grid = surface.matches("[data-expanded-collection-grid]")
     ? surface
     : surface.querySelector("[data-expanded-collection-grid]")

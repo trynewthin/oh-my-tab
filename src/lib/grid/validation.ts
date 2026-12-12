@@ -1,6 +1,11 @@
 import { validTexture } from "./item-texture"
 import { validGardenPlant } from "@/lib/garden/garden-plant"
-import { isComponentSize, isGridItemKind } from "@/lib/grid/registry"
+import {
+  isComponentSize,
+  isGridItemKind,
+  validFolderSpan,
+  folderSizeForSpan,
+} from "@/lib/grid/registry"
 import { isUtilityWidget } from "@/lib/widgets/types"
 import { validUtilityWidget } from "@/lib/widgets/model"
 import { isSystemActionOnSurface } from "@/lib/system-actions"
@@ -106,6 +111,9 @@ export function validGridItem(value: unknown): value is GridItem {
   if (typed.kind === "template" || typed.kind === "search-minimal") return true
   if (typed.kind === "folder")
     return (
+      (typed.span === undefined ||
+        (validFolderSpan(typed.span) &&
+          folderSizeForSpan(typed.span) === typed.size)) &&
       validTexture(typed.texture) &&
       Array.isArray(typed.tabs) &&
       typed.tabs.every(validTabEntry)

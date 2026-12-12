@@ -1,3 +1,5 @@
+import { GRID_UNITS_PER_COLUMN } from "@/lib/grid/registry"
+import { gridTrackWidth, GRID_GAP } from "@/lib/grid/grid-layout"
 import type { HomeMaterial } from "@/lib/material/registry"
 import { useLayoutEffect, useRef, useState } from "react"
 import gsap from "gsap"
@@ -11,6 +13,7 @@ import { useHomeSettingsStore } from "@/stores/home-settings-store"
 import { useTranslation } from "react-i18next"
 import { TEXTURE_STEP } from "@/components/effects/texture-grid"
 
+const COLUMN_STEP = gridTrackWidth(GRID_UNITS_PER_COLUMN) + GRID_GAP
 const ROW_GAP = 8
 const MIN_ROW_GAP = 4
 const COMPACT_ROW_HEIGHT = 46
@@ -68,9 +71,6 @@ export default function FolderTabStack({
   const draggable = !!DraggableTab
   const glass = backgroundType !== "solid"
   const visibleTabs = tabs ?? folder.tabs
-  const wide =
-    surface === "preview" &&
-    (folder.size === "wide" || folder.size === "wide-tall")
   const [innerColumns, setInnerColumns] = useState(1)
   const [rowHeight, setRowHeight] = useState(44)
   const [stackGap, setStackGap] = useState(8)
@@ -108,7 +108,11 @@ export default function FolderTabStack({
     const viewport = viewportRef.current
     if (!viewport) return
     const update = () => {
-      setInnerColumns(wide && viewport.clientWidth >= 400 ? 2 : 1)
+      setInnerColumns(
+        surface === "preview"
+          ? Math.max(1, Math.round(viewport.clientWidth / COLUMN_STEP))
+          : 1
+      )
       const availableHeight = viewport.clientHeight - topBleed
       if (surface !== "preview") {
         setRowHeight(COMPACT_ROW_HEIGHT)
@@ -123,8 +127,12 @@ export default function FolderTabStack({
         setStackGap(ROW_GAP)
         setStackInset(Math.max(0, (availableHeight - height) / 2))
       } else {
-        const visibleRows =
-          folder.size === "tall" || folder.size === "wide-tall" ? 9 : 4
+        const visibleRows = Math.max(
+          2,
+          Math.round(
+            (availableHeight + ROW_GAP) / (PREVIEW_ROW_HEIGHT + ROW_GAP)
+          )
+        )
         const { height, gap, inset } = fixedRowLayout(
           availableHeight,
           visibleRows
@@ -138,7 +146,7 @@ export default function FolderTabStack({
     const observer = new ResizeObserver(update)
     observer.observe(viewport)
     return () => observer.disconnect()
-  }, [folder.size, surface, topBleed, wide, visibleTabs.length])
+  }, [folder.size, surface, topBleed, visibleTabs.length])
 
   useStackScroll(viewportRef, {
     revision: visibleTabs,

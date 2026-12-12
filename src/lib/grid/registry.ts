@@ -1,10 +1,30 @@
-import type { ButtonSlotItem, GridItem } from "./types"
+import type { ButtonSlotItem, FolderItem, FolderSpan, GridItem } from "./types"
 import type { UtilityWidgetKind } from "../widgets/types"
 
 export type GridItemKind = GridItem["kind"]
 export type GridItemSize = GridItem["size"]
 
 export const GRID_UNIT = 1
+
+export const GRID_UNITS_PER_COLUMN = 4
+export const FOLDER_MIN_SPAN = GRID_UNITS_PER_COLUMN
+export const FOLDER_MAX_SPAN = 40
+
+export function validFolderSpan(value: unknown): value is FolderSpan {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false
+  const { width, height } = value as Partial<FolderSpan>
+  return (
+    typeof width === "number" &&
+    width % GRID_UNITS_PER_COLUMN === 0 &&
+    [width, height].every(
+      (axis) =>
+        typeof axis === "number" &&
+        Number.isInteger(axis) &&
+        axis >= FOLDER_MIN_SPAN &&
+        axis <= FOLDER_MAX_SPAN
+    )
+  )
+}
 
 /** Components choose from this scale; persisted size tokens stay per-kind. */
 export const GRID_OCCUPANCY = {
@@ -615,11 +635,22 @@ export function buttonSlotCapacity(size: ButtonSlotItem["size"]) {
   return dimensions ? dimensions.width * dimensions.height : 0
 }
 
+// Keep a recognized preset for clients that do not yet read the exact span.
+export function folderSizeForSpan(span: FolderSpan): FolderItem["size"] {
+  const preset = componentRegistry.folder.sizes.findLast(
+    (option) => option.width <= span.width && option.height <= span.height
+  )
+  return (preset?.value ?? "large") as FolderItem["size"]
+}
+
 export function getItemGridDimensions(
-  item: Pick<GridItem, "kind" | "size">,
-  columns = 24
+  item: Pick<GridItem, "kind" | "size"> & { span?: FolderSpan },
+  columns = Infinity
 ) {
-  const size = getComponentSize(item.kind, item.size)
+  const size =
+    item.kind === "folder" && item.span
+      ? item.span
+      : getComponentSize(item.kind, item.size)
   return {
     width: Math.min(columns, size?.width ?? GRID_UNIT),
     height: size?.height ?? GRID_UNIT,

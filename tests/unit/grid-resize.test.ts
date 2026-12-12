@@ -124,3 +124,63 @@ test("canvas resizing preserves off-canvas artwork and expands its drawing area"
   expect(tall.pixels).toHaveLength(48 * 48)
   expect(tall.pixels[47]).toBe("#123456")
 })
+
+test("folder column widths and cell heights survive reflow and preset restoration", () => {
+  const folder = createFolderItem({
+    name: "Folder",
+    tabs: [{ id: "a", name: "Keep", url: "https://example.com" }],
+  })
+  const size = resolveResizeSize(folder, 16, 11.3, 6.7)
+  expect(size).toEqual({ width: 12, height: 7 })
+  const [custom] = resizeItem([folder], folder.id, size)
+  expect(custom).toEqual({ ...folder, size: "wide", span: size })
+  expect(validGridItem(JSON.parse(JSON.stringify(custom)))).toBe(true)
+  expect(placeItems([custom], 8, {})[folder.id]).toMatchObject({
+    width: 8,
+    height: 7,
+  })
+  expect(resolveResizeSize(custom, 8, 8, 9)).toEqual({ width: 12, height: 9 })
+  expect(resolveResizeSize(custom, 16, 10.1, 7, { hysteresis: 0.12 })).toBe(
+    size
+  )
+  expect(resolveResizeSize(custom, 16, 12, 8)).toEqual({ width: 12, height: 8 })
+  expect(resizeItem([custom], folder.id, "large")).toEqual([folder])
+})
+
+test("invalid dimensions never become grid placements", () => {
+  const folder = createFolderItem({ name: "Folder" })
+  const tab = createTabItem({ name: "Tab", url: "https://example.com" })
+  for (const span of [
+    { width: -1, height: 6 },
+    { width: 7, height: 6 },
+    { width: 8.5, height: 4 },
+    { width: 300, height: 5 },
+    { width: 8, height: Infinity },
+  ]) {
+    expect(validGridItem({ ...folder, span })).toBe(false)
+    expect(resizeItem([folder], folder.id, span)).toEqual([folder])
+  }
+  expect(resizeItem([tab], tab.id, { width: 7, height: 5 })).toEqual([tab])
+  expect(resolveResizeSize(folder, 16, 300, 92)).toEqual({
+    width: 16,
+    height: 40,
+  })
+})
+
+test("folder width snaps to whole columns without changing vertical precision", () => {
+  const folder = createFolderItem({ name: "Folder" })
+  expect(resolveResizeSize(folder, 16, 5, 4)).toBe("large")
+  expect(resolveResizeSize(folder, 16, 6, 4)).toBe("large")
+  expect(resolveResizeSize(folder, 16, 6.1, 4, { hysteresis: 0.12 })).toBe(
+    "large"
+  )
+  expect(resolveResizeSize(folder, 16, 6.2, 4, { hysteresis: 0.12 })).toBe(
+    "wide"
+  )
+  expect(resolveResizeSize(folder, 16, 7, 5)).toEqual({ width: 8, height: 5 })
+  expect(resolveResizeSize(folder, 16, 5, 6)).toEqual({ width: 4, height: 6 })
+  expect(resolveResizeSize(folder, 16, 10.6, 5)).toEqual({
+    width: 12,
+    height: 5,
+  })
+})

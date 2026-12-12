@@ -414,6 +414,7 @@ for (const kind of ["folder", "todo"] as const) {
     })
     await page.mouse.up()
     await expect(rows.nth(2)).toHaveAttribute("data-tab-id", "row0")
+    await expect(overlay).toHaveCount(0)
     await page.setViewportSize({ width: 820, height: 850 })
     await expect
       .poll(async () => (await panel.boundingBox())?.width)

@@ -3,8 +3,15 @@ import { useTranslation } from "react-i18next"
 import type { GridItem } from "@/lib/grid/types"
 import type { GridPlacement } from "@/lib/grid/grid-layout"
 import { GRID_CELL_SIZE, GRID_GAP } from "@/lib/grid/grid-layout"
-import { getItemResizeOptions } from "@/lib/grid/registry"
-import { resolveResizeSize } from "@/lib/grid/resize"
+import {
+  getItemResizeOptions,
+  GRID_UNITS_PER_COLUMN,
+} from "@/lib/grid/registry"
+import {
+  currentResizeSize,
+  resolveResizeSize,
+  type ResizeSize,
+} from "@/lib/grid/resize"
 import {
   defaultUiAppearance,
   uiTileRadiusPx,
@@ -18,15 +25,15 @@ type Session = {
   item: GridItem
   width: number
   height: number
-  size: GridItem["size"]
+  size: ResizeSize
 }
 
 export type GridResizeControls = {
   columns: number
   columnStep: number
   rowStep: number
-  onPreview: (id: string, size: GridItem["size"] | null) => void
-  onCommit: (id: string, size: GridItem["size"]) => void
+  onPreview: (id: string, size: ResizeSize | null) => void
+  onCommit: (id: string, size: ResizeSize) => void
 }
 
 export default function GridResizeHandle({
@@ -79,7 +86,7 @@ export default function GridResizeHandle({
     if (!active) return
     session.current = null
     setResizing(false)
-    if (commit && active.size !== active.item.size)
+    if (commit && active.size !== currentResizeSize(active.item))
       onCommit(item.id, active.size)
     onPreview(item.id, null)
   }
@@ -97,7 +104,11 @@ export default function GridResizeHandle({
     <button
       type="button"
       aria-label={t("grid.chrome.resizeItem", { name: item.name })}
-      title={`${placement.width}×${placement.height}`}
+      title={
+        item.kind === "folder"
+          ? `${placement.width}×${placement.height} · ${t("grid.editor.resizeFolderHint")}`
+          : `${placement.width}×${placement.height}`
+      }
       className={`absolute right-0 bottom-0 z-40 cursor-nwse-resize touch-none rounded-br-[inherit] ${resizing ? "text-foreground" : "text-foreground/70"} hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring`}
       style={{ width: handleSize, height: handleSize }}
       onPointerDown={(event) => {
@@ -113,7 +124,7 @@ export default function GridResizeHandle({
           item,
           width: placement.width,
           height: placement.height,
-          size: item.size,
+          size: currentResizeSize(item),
         }
         setResizing(true)
       }}
@@ -150,13 +161,14 @@ export default function GridResizeHandle({
         if (!dx && !dy) return
         event.preventDefault()
         event.stopPropagation()
+        const folder = item.kind === "folder"
         const size = resolveResizeSize(
           item,
           columns,
-          placement.width + dx * 2,
-          placement.height + dy * 2
+          placement.width + dx * (folder ? GRID_UNITS_PER_COLUMN : 2),
+          placement.height + dy * (folder ? 1 : 2)
         )
-        if (size !== item.size) onCommit(item.id, size)
+        if (size !== currentResizeSize(item)) onCommit(item.id, size)
       }}
     >
       <svg

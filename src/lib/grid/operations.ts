@@ -1,6 +1,12 @@
 import type { GridItem, TabEntry, TodoTask } from "./types"
 import type { GridData } from "@/lib/grid/grid-layout"
-import { getItemResizeOptions, supportsComponentAction } from "./registry"
+import type { ResizeSize } from "./resize"
+import {
+  getItemResizeOptions,
+  supportsComponentAction,
+  validFolderSpan,
+  folderSizeForSpan,
+} from "./registry"
 import { createTabItem } from "@/lib/grid/factory"
 import { findBookmarkByUrl } from "@/lib/bookmarks/bookmark-lookup"
 import { normalizeTabUrl } from "./types"
@@ -66,14 +72,23 @@ export function randomizeItemColor(
 export function resizeItem(
   items: GridItem[],
   id: string,
-  size: GridItem["size"]
+  size: ResizeSize
 ): GridItem[] {
   return mapItem(items, id, (item) => {
+    if (typeof size === "object") {
+      if (item.kind !== "folder" || !validFolderSpan(size)) return item
+      return { ...item, size: folderSizeForSpan(size), span: size }
+    }
     if (
       !supportsComponentAction(item.kind, "resize") ||
       !getItemResizeOptions(item).some((option) => option.value === size)
     )
       return item
+    if (item.kind === "folder") {
+      const next = { ...item, size: size as typeof item.size }
+      delete next.span
+      return next
+    }
     if (item.kind === "dot-canvas") {
       const requested = canvasDimensions(size)
       const previous = dotDimensions(item.pixels, item.pixelColumns)

@@ -1,5 +1,60 @@
-import { getItemResizeOptions, type GridItemSize } from "./registry"
-import type { GridItem } from "./types"
+import {
+  getItemResizeOptions,
+  getComponentSize,
+  folderSizeForSpan,
+  FOLDER_MIN_SPAN,
+  GRID_UNITS_PER_COLUMN,
+  FOLDER_MAX_SPAN,
+  type GridItemSize,
+} from "./registry"
+import type { GridItem, FolderSpan } from "./types"
+
+export type ResizeSize = GridItemSize | FolderSpan
+
+export function currentResizeSize(item: GridItem): ResizeSize {
+  return item.kind === "folder" ? (item.span ?? item.size) : item.size
+}
+
+function resizeFolder(
+  current: ResizeSize,
+  columns: number,
+  width: number,
+  height: number,
+  hysteresis: number
+): ResizeSize {
+  const previous =
+    typeof current === "object" ? current : getComponentSize("folder", current)
+  if (!previous || !Number.isFinite(width) || !Number.isFinite(height))
+    return current
+  const snap = (value: number, start: number, max: number, step: number) => {
+    const result =
+      Math.abs(value - start) <= step / 2 + hysteresis
+        ? start
+        : Math.round(value / step) * step
+    return Math.max(
+      FOLDER_MIN_SPAN,
+      Math.min(Math.floor(max / step) * step, result)
+    )
+  }
+  const visibleWidth = Math.min(columns, previous.width)
+  const nextWidth = snap(
+    width,
+    visibleWidth,
+    Math.min(columns, FOLDER_MAX_SPAN),
+    GRID_UNITS_PER_COLUMN
+  )
+  const span = {
+    width: nextWidth === visibleWidth ? previous.width : nextWidth,
+    height: snap(height, previous.height, FOLDER_MAX_SPAN, 1),
+  }
+  if (span.width === previous.width && span.height === previous.height)
+    return current
+  const size = folderSizeForSpan(span)
+  const preset = getComponentSize("folder", size)
+  return preset?.width === span.width && preset.height === span.height
+    ? size
+    : span
+}
 
 export function resolveResizeSize(
   item: GridItem,
@@ -7,13 +62,15 @@ export function resolveResizeSize(
   width: number,
   height: number,
   {
-    currentSize = item.size,
+    currentSize = currentResizeSize(item),
     hysteresis = 0,
   }: {
-    currentSize?: GridItemSize
+    currentSize?: ResizeSize
     hysteresis?: number
   } = {}
-): GridItemSize {
+): ResizeSize {
+  if (item.kind === "folder")
+    return resizeFolder(currentSize, columns, width, height, hysteresis)
   const options = getItemResizeOptions(item)
   let result = currentSize
   let distance = Infinity

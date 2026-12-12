@@ -1,10 +1,11 @@
 import { Tabs } from "@base-ui/react/tabs"
-import { useId } from "react"
+import { useId, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import SettingItem from "../shared/setting-item"
 
 export default function AppearanceTabs<T extends string>({
   label,
+  labelAction,
   options,
   value,
   onChange,
@@ -14,6 +15,7 @@ export default function AppearanceTabs<T extends string>({
   disabledOptions,
 }: {
   label: string
+  labelAction?: ReactNode
   options: readonly T[]
   value: T | null
   onChange: (value: T) => void
@@ -26,7 +28,7 @@ export default function AppearanceTabs<T extends string>({
   const id = useId()
 
   return (
-    <SettingItem label={label} labelId={id}>
+    <SettingItem label={label} labelId={id} labelAction={labelAction}>
       <Tabs.Root
         value={value}
         onValueChange={(next) => {

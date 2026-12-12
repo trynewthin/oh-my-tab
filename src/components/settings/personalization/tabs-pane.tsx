@@ -1,4 +1,17 @@
-import { useMemo } from "react"
+import {
+  ArrowCounterClockwise,
+  Cards,
+  SquaresFour,
+} from "@phosphor-icons/react"
+import { getItemGridDimensions, occupancyMark } from "@/lib/grid/registry"
+import { useTabStyle } from "@/components/grid/shared/use-tab-style"
+import {
+  maxTabFontSize,
+  tabFontFamilies,
+  tabLayouts,
+  type TabLayout,
+  type TabSizeStyle,
+} from "@/lib/appearance/tab-size-style"
 import { useTranslation } from "react-i18next"
 import {
   Select,
@@ -7,8 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { createTabItem } from "@/lib/grid/factory"
-import type { TabItem, TabSize } from "@/lib/grid/types"
+import { isSquareTabSize, type TabSize } from "@/lib/grid/types"
 import type { TabAppearance } from "@/lib/appearance/tab-appearance"
 import {
   tabCoverageLevel,
@@ -17,6 +29,7 @@ import {
   tabDensityLevel,
   tabDensityLevels,
   tabDensityPatch,
+  tabShapeDensity,
   tabDisplayMode,
   tabDisplayModes,
   tabDisplayPatch,
@@ -31,14 +44,12 @@ import {
 import { tileAppearanceLevels } from "@/lib/appearance/tile-appearance"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
 import SettingItem from "../shared/setting-item"
-import AppearancePreviewStage from "./appearance-preview-stage"
-import AppearancePreviewTile from "./appearance-preview-tile"
-import AppearanceResetButton from "./appearance-reset-button"
+import SettingRange from "../shared/setting-range"
+import TabStylePreview from "./tab-style-preview"
+import CardStyleSection from "./card-style-section"
 import AppearanceTabs from "./appearance-tabs"
 import EffectStylePicker from "./effect-style-picker"
 import TabPlaybackSetting from "./tab-playback-setting"
-
-const appIcon = `${import.meta.env.BASE_URL}icons/mark-128.png`
 
 const displayLabelKeys: Record<TabDisplayMode, string> = {
   both: "settings.tabs.appearance.displayBoth",
@@ -51,8 +62,6 @@ const densityLabelKeys: Record<TabDensityLevel, string> = {
   standard: "settings.tabs.appearance.densityStandard",
   comfortable: "settings.tabs.appearance.densityComfortable",
 }
-
-const fontFamilyOptions = ["system", "sans", "serif", "mono"] as const
 
 const fontFamilyLabelKeys: Record<TabAppearance["fontFamily"], string> = {
   system: "settings.tabs.appearance.fontSystem",
@@ -67,18 +76,7 @@ const iconShapeLabelKeys: Record<TabIconShape, string> = {
   circle: "settings.tabs.appearance.iconShapeCircle",
 }
 
-function previewTab(name: string, size: TabSize): TabItem {
-  return {
-    ...createTabItem({
-      name,
-      url: "https://oh-my-tab.example",
-    }),
-    size,
-    icon: appIcon,
-  }
-}
-
-export default function TabsPane() {
+export default function TabsPane({ size }: { size?: TabSize }) {
   const { t } = useTranslation()
   const color = useHomeSettingsStore((state) => state.color)
   const tabAppearance = useHomeSettingsStore((state) => state.tabAppearance)
@@ -91,9 +89,6 @@ export default function TabsPane() {
   )
   const squareTabEffectCoverage = useHomeSettingsStore(
     (state) => state.squareTabEffectCoverage
-  )
-  const dynamicEffect = useHomeSettingsStore(
-    (state) => state.newTabsDynamicEffect
   )
   const applyUnifiedTabAppearance = useHomeSettingsStore(
     (state) => state.applyUnifiedTabAppearance
@@ -108,132 +103,259 @@ export default function TabsPane() {
     (state) => state.resetAllTabStyles
   )
 
-  const samples = useMemo(
-    () => [
-      {
-        item: previewTab("Oh My Tab", "medium"),
-        className: "top-[10%] left-[4%] -rotate-3",
-      },
-      {
-        item: previewTab(t("settings.previews.newTab"), "small"),
-        className: "top-[62%] left-[4%] rotate-1",
-      },
-      {
-        item: previewTab("Oh My Tab", "square-medium"),
-        className: "top-[10%] left-[59%] rotate-3",
-      },
-      {
-        item: previewTab(t("settings.previews.extensions"), "square-small"),
-        className: "top-[58%] left-[86%] -rotate-6",
-      },
-    ],
-    [t]
+  const { appearance, texture, coverage: effectiveCoverage } = useTabStyle(size)
+  const override = useHomeSettingsStore(
+    (state) => size && state.tabSizeStyles[size]
   )
+  const setSizeStyle = useHomeSettingsStore((state) => state.setTabSizeStyle)
+  const dimensions = size && getItemGridDimensions({ kind: "tab", size })
+  const title = dimensions
+    ? t("settings.tabs.sizeTitle", {
+        size: occupancyMark(dimensions.width, dimensions.height),
+      })
+    : t("settings.tabs.generalTitle")
+  const iconOnly = size === "square-small"
+  const display = iconOnly
+    ? "icon"
+    : size
+      ? appearance.display
+      : tabDisplayMode(tabAppearance, squareTabAppearance)
+  const density = size
+    ? (override?.density ??
+      tabShapeDensity(
+        isSquareTabSize(size) ? squareTabAppearance : tabAppearance,
+        isSquareTabSize(size) ? "square" : "strip"
+      ))
+    : tabDensityLevel(tabAppearance, squareTabAppearance)
+  const iconShape = size
+    ? tabIconShape(appearance, appearance)
+    : tabIconShape(tabAppearance, squareTabAppearance)
+  const coverage = size
+    ? tabCoverageLevel(effectiveCoverage, effectiveCoverage)
+    : tabCoverageLevel(tabEffectCoverage, squareTabEffectCoverage)
+  const shadow = size
+    ? appearance.shadow
+    : tabShadowLevel(tabAppearance, squareTabAppearance)
+  const material = size ? texture : tabTexture
+
+  function resetAction(key: keyof TabSizeStyle, label: string) {
+    if (!size || override?.[key] === undefined) return
+    const action = t("settings.tabs.resetOption", { label })
+    return (
+      <button
+        type="button"
+        title={action}
+        aria-label={action}
+        onClick={() => setSizeStyle(size, { [key]: undefined })}
+        className="rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <ArrowCounterClockwise className="size-3.5" />
+      </button>
+    )
+  }
 
   function applyBoth(patch: Partial<TabAppearance>) {
     applyUnifiedTabAppearance({ strip: patch, square: patch })
   }
 
-  const display = tabDisplayMode(tabAppearance, squareTabAppearance)
-  const density = tabDensityLevel(tabAppearance, squareTabAppearance)
-  const iconShape = tabIconShape(tabAppearance, squareTabAppearance)
-  const coverage = tabCoverageLevel(tabEffectCoverage, squareTabEffectCoverage)
-  const shadow = tabShadowLevel(tabAppearance, squareTabAppearance)
-
   return (
     <>
-      <AppearancePreviewStage fitTiles>
-        {samples.map(({ item, className }) => (
-          <AppearancePreviewTile
-            key={item.id}
-            item={{ ...item, color, dynamicEffect }}
-            className={className}
+      <TabStylePreview size={size} />
+      <CardStyleSection
+        title={title}
+        description={
+          !size && (
+            <div className="space-y-2">
+              <p>{t("settings.tabs.inheritance")}</p>
+              <p>{t("settings.tabs.restoreInheritance")}</p>
+              <p>{t("settings.tabs.materialPriority")}</p>
+            </div>
+          )
+        }
+        icon={size ? <Cards /> : <SquaresFour />}
+        resetLabel={t(
+          size ? "settings.tabs.resetSize" : "settings.tabs.resetStyle"
+        )}
+        onReset={size ? () => setSizeStyle(size, null) : resetAllTabStyles}
+      >
+        {!iconOnly && (
+          <AppearanceTabs
+            labelAction={resetAction(
+              "display",
+              t("settings.tabs.appearance.display")
+            )}
+            label={t("settings.tabs.appearance.display")}
+            options={tabDisplayModes}
+            value={display}
+            getOptionLabel={(option) => t(displayLabelKeys[option])}
+            onChange={(next) =>
+              size
+                ? setSizeStyle(size, { display: next })
+                : applyUnifiedTabAppearance(tabDisplayPatch(next))
+            }
           />
-        ))}
-      </AppearancePreviewStage>
-      <AppearanceTabs
-        label={t("settings.tabs.appearance.display")}
-        options={tabDisplayModes}
-        value={display}
-        getOptionLabel={(option) => t(displayLabelKeys[option])}
-        onChange={(next) => applyUnifiedTabAppearance(tabDisplayPatch(next))}
-      />
-      <AppearanceTabs
-        label={t("settings.tabs.appearance.density")}
-        options={tabDensityLevels}
-        value={density}
-        getOptionLabel={(option) => t(densityLabelKeys[option])}
-        onChange={(next) => applyUnifiedTabAppearance(tabDensityPatch(next))}
-      />
-      {display !== "icon" && (
-        <SettingItem
-          label={t("settings.tabs.appearance.fontFamily")}
-          htmlFor="tab-font-family"
-        >
-          <Select
-            value={tabAppearance.fontFamily}
-            onValueChange={(value) => {
-              const fontFamily = fontFamilyOptions.find(
-                (option) => option === value
-              )
-              if (fontFamily) applyBoth({ fontFamily })
-            }}
+        )}
+        {size && !iconOnly && display === "both" && (
+          <AppearanceTabs<TabLayout>
+            label={t("settings.tabs.layout")}
+            labelAction={resetAction("layout", t("settings.tabs.layout"))}
+            options={tabLayouts[size]}
+            value={
+              override?.layout ?? (isSquareTabSize(size) ? "stack" : "split")
+            }
+            getOptionLabel={(option) => t(`settings.tabs.layouts.${option}`)}
+            onChange={(layout) => setSizeStyle(size, { layout })}
+          />
+        )}
+        <AppearanceTabs
+          labelAction={resetAction(
+            "density",
+            t("settings.tabs.appearance.density")
+          )}
+          label={t("settings.tabs.appearance.density")}
+          options={tabDensityLevels}
+          value={density}
+          getOptionLabel={(option) => t(densityLabelKeys[option])}
+          onChange={(next) =>
+            size
+              ? setSizeStyle(size, { density: next })
+              : applyUnifiedTabAppearance(tabDensityPatch(next))
+          }
+        />
+        {display !== "icon" && (
+          <SettingItem
+            label={t("settings.tabs.appearance.fontFamily")}
+            labelAction={resetAction(
+              "fontFamily",
+              t("settings.tabs.appearance.fontFamily")
+            )}
+            htmlFor="tab-font-family"
           >
-            <SelectTrigger id="tab-font-family" className="w-full">
-              <SelectValue>
-                {t(fontFamilyLabelKeys[tabAppearance.fontFamily])}
-              </SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              {fontFamilyOptions.map((option) => (
-                <SelectItem key={option} value={option}>
-                  {t(fontFamilyLabelKeys[option])}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            <Select
+              value={size ? appearance.fontFamily : tabAppearance.fontFamily}
+              onValueChange={(value) => {
+                const fontFamily = tabFontFamilies.find(
+                  (option) => option === value
+                )
+                if (!fontFamily) return
+                if (size) setSizeStyle(size, { fontFamily })
+                else applyBoth({ fontFamily })
+              }}
+            >
+              <SelectTrigger id="tab-font-family" className="w-full">
+                <SelectValue>
+                  {t(
+                    fontFamilyLabelKeys[
+                      size ? appearance.fontFamily : tabAppearance.fontFamily
+                    ]
+                  )}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                {tabFontFamilies.map((option) => (
+                  <SelectItem key={option} value={option}>
+                    {t(fontFamilyLabelKeys[option])}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </SettingItem>
+        )}
+        {size && display !== "icon" && (
+          <SettingItem
+            label={t("settings.tabs.fontSize")}
+            labelAction={resetAction("fontSize", t("settings.tabs.fontSize"))}
+            htmlFor="tab-font-size"
+          >
+            <SettingRange
+              id="tab-font-size"
+              label={t("settings.tabs.fontSize")}
+              value={appearance.fontSize}
+              min={10}
+              max={maxTabFontSize(size)}
+              unit="px"
+              onChange={(fontSize) => setSizeStyle(size, { fontSize })}
+            />
+          </SettingItem>
+        )}
+        {size && display !== "text" && (
+          <SettingItem
+            label={t("settings.tabs.iconScale")}
+            labelAction={resetAction("iconScale", t("settings.tabs.iconScale"))}
+            htmlFor="tab-icon-scale"
+          >
+            <SettingRange
+              id="tab-icon-scale"
+              label={t("settings.tabs.iconScale")}
+              value={appearance.iconScale}
+              min={50}
+              max={150}
+              unit="%"
+              onChange={(iconScale) => setSizeStyle(size, { iconScale })}
+            />
+          </SettingItem>
+        )}
+        {display !== "text" && (
+          <AppearanceTabs
+            labelAction={resetAction(
+              "iconShape",
+              t("settings.tabs.appearance.iconShape")
+            )}
+            label={t("settings.tabs.appearance.iconShape")}
+            options={tabIconShapes}
+            value={iconShape}
+            getOptionLabel={(option) => t(iconShapeLabelKeys[option])}
+            onChange={(next) =>
+              size
+                ? setSizeStyle(size, { iconShape: next })
+                : applyUnifiedTabAppearance(tabIconShapePatch(next))
+            }
+          />
+        )}
+        {!size && <TabPlaybackSetting />}
+        <SettingItem
+          label={t("settings.tabs.texture")}
+          labelAction={resetAction("texture", t("settings.tabs.texture"))}
+        >
+          <EffectStylePicker
+            value={material}
+            color={color}
+            onChange={(next) =>
+              size
+                ? setSizeStyle(size, { texture: next })
+                : setUnifiedTabTexture(next)
+            }
+            labelKey="settings.tabs.texture"
+          />
         </SettingItem>
-      )}
-      {display !== "text" && (
+        {!iconOnly && material !== "none" && (
+          <AppearanceTabs
+            labelAction={resetAction(
+              "coverage",
+              t("settings.tabs.effectCoverage")
+            )}
+            label={t("settings.tabs.effectCoverage")}
+            options={tabCoverageLevels}
+            value={coverage}
+            onChange={(next) =>
+              size
+                ? setSizeStyle(size, { coverage: next })
+                : setUnifiedTabEffectCoverage(tabCoverageValue(next))
+            }
+          />
+        )}
         <AppearanceTabs
-          label={t("settings.tabs.appearance.iconShape")}
-          options={tabIconShapes}
-          value={iconShape}
-          getOptionLabel={(option) => t(iconShapeLabelKeys[option])}
+          labelAction={resetAction("shadow", t("settings.uiAppearance.shadow"))}
+          label={t("settings.uiAppearance.shadow")}
+          options={tileAppearanceLevels}
+          value={shadow}
           onChange={(next) =>
-            applyUnifiedTabAppearance(tabIconShapePatch(next))
+            size
+              ? setSizeStyle(size, { shadow: next })
+              : applyBoth({ shadow: next })
           }
         />
-      )}
-      <TabPlaybackSetting />
-      <SettingItem label={t("settings.tabs.texture")}>
-        <EffectStylePicker
-          value={tabTexture}
-          color={color}
-          onChange={setUnifiedTabTexture}
-          labelKey="settings.tabs.texture"
-        />
-      </SettingItem>
-      {tabTexture !== "none" && (
-        <AppearanceTabs
-          label={t("settings.tabs.effectCoverage")}
-          options={tabCoverageLevels}
-          value={coverage}
-          onChange={(next) =>
-            setUnifiedTabEffectCoverage(tabCoverageValue(next))
-          }
-        />
-      )}
-      <AppearanceTabs
-        label={t("settings.uiAppearance.shadow")}
-        options={tileAppearanceLevels}
-        value={shadow}
-        onChange={(next) => applyBoth({ shadow: next })}
-      />
-      <AppearanceResetButton
-        label={t("settings.tabs.resetStyle")}
-        onReset={resetAllTabStyles}
-      />
+      </CardStyleSection>
     </>
   )
 }

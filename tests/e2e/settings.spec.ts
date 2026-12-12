@@ -1,4 +1,8 @@
-import { openStripTabSettings } from "../helpers/settings"
+import {
+  openCardStyle,
+  openFolderSettings,
+  openStripTabSettings,
+} from "../helpers/settings"
 import { expect, test } from "@playwright/test"
 import { readStoredState } from "../helpers/storage"
 
@@ -288,13 +292,16 @@ test("appearance previews use full-size samples and keep settings navigation ava
   await page.goto("/")
   await page.getByRole("button", { name: "打开设置", exact: true }).click()
   const dialog = page.getByRole("dialog", { name: "设置", exact: true })
-  await dialog.getByRole("button", { name: "文件夹", exact: true }).click()
+  await openFolderSettings(dialog)
 
   const preview = dialog.locator("[data-appearance-preview]")
   const folderSamples = preview.locator(
     '[data-appearance-preview-size="large"]'
   )
-  await expect(folderSamples).toHaveCount(2)
+  await expect(folderSamples).toHaveCount(1)
+  await expect(
+    preview.locator('[data-appearance-preview-size="wide"]')
+  ).toHaveCSS("width", "588px")
   await expect(folderSamples.first()).toHaveCSS("width", "286px")
   await expect(folderSamples.first()).toHaveCSS("height", "286px")
   await expect(preview).toHaveCSS("overflow", "hidden")
@@ -319,7 +326,7 @@ test("appearance previews use full-size samples and keep settings navigation ava
   )
 
   await openStripTabSettings(dialog)
-  await expect(preview.locator("[data-appearance-preview-size]")).toHaveCount(4)
+  await expect(preview.locator("[data-appearance-preview-size]")).toHaveCount(5)
   await expect(
     preview.locator('[data-appearance-preview-size="medium"]')
   ).toHaveCSS("height", "135px")
@@ -372,10 +379,10 @@ test("mobile settings uses full-screen application navigation", async ({
   await dialog.getByRole("button", { name: "设置分类", exact: true }).click()
   const navigation = page.getByRole("navigation", { name: "设置分类" })
   await expect(navigation).toBeVisible()
-  await navigation.getByRole("button", { name: "文件夹", exact: true }).click()
+  await openCardStyle(navigation, "4×4 标签")
 
   await expect(
-    dialog.locator("header").getByText("文件夹", { exact: true })
+    dialog.locator("header").getByText("4×4 标签", { exact: true })
   ).toBeVisible()
   await expect(navigation).not.toBeVisible()
   await expect(dialog).toBeVisible()

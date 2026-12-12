@@ -1,4 +1,9 @@
 import {
+  patchTabSizeStyle,
+  type TabSizeStyle,
+} from "@/lib/appearance/tab-size-style"
+import type { TabSize } from "@/lib/grid/types"
+import {
   type HomeSettings,
   clampTabEffectCoverage,
   patchTabAppearance,
@@ -29,6 +34,10 @@ export function createTabStyleSlice(set: SetHomeSettings) {
 
   return {
     setTabAppearance,
+    setTabSizeStyle: (size: TabSize, patch: TabSizeStyle | null) =>
+      set((state) => ({
+        tabSizeStyles: patchTabSizeStyle(state.tabSizeStyles, size, patch),
+      })),
     setComponentRadius,
     setFolderRadius: setComponentRadius,
     setFolderStyle: (folderStyle: HomeSettings["folderStyle"]) =>

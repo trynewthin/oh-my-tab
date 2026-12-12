@@ -67,7 +67,9 @@ export function collectSettingsRoutes(
   return nodes.flatMap<{ route: SettingsNavRoute; parent?: SettingsNavNode }>(
     (node) =>
       node.children
-        ? node.children.map((route) => ({ route, parent: node }))
+        ? node.children.flatMap((child) =>
+            (child.submenu ?? [child]).map((route) => ({ route, parent: node }))
+          )
         : [{ route: node }]
   )
 }

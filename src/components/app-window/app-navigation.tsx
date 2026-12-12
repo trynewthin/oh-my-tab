@@ -95,6 +95,14 @@ export function NavigationEntry<RouteId extends string>({
   const expanded =
     activeChild && disclosure.route !== activeRoute ? true : disclosure.expanded
   const selected = !children?.length && activeRoute === item.id
+  const entry = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    if (!expanded || !children?.length) return
+    const frame = requestAnimationFrame(() => {
+      entry.current?.scrollIntoView({ block: "nearest" })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [expanded, children?.length])
   const padding =
     surface === "panel"
       ? nested
@@ -104,7 +112,7 @@ export function NavigationEntry<RouteId extends string>({
         ? "pr-3 pl-8"
         : "px-4"
   return (
-    <div>
+    <div ref={entry} className={expanded ? "scroll-mb-10" : undefined}>
       <Button
         variant="ghost"
         className={`relative z-10 w-full justify-start text-sm transition-colors duration-200 hover:z-30 hover:bg-[color-mix(in_srgb,var(--application-accent)_12%,transparent)] ${padding} ${selected ? "z-30 font-medium" : ""} ${surface === "sidebar" ? "rounded-none rounded-r-(--ui-radius-control) bg-clip-border" : "rounded-(--ui-radius-control)"}`}
@@ -334,7 +342,16 @@ export function ApplicationNavigationMenu<RouteId extends string>({
   const [scrollNode, setScrollNode] = useState<HTMLDivElement | null>(null)
   const scrollProgress = useScrollProgress(scrollNode)
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover
+      open={open}
+      onOpenChange={setOpen}
+      onOpenChangeComplete={(visible) => {
+        if (visible)
+          scrollNode
+            ?.querySelector('[aria-current="page"]')
+            ?.scrollIntoView({ block: "nearest" })
+      }}
+    >
       <PopoverTrigger
         aria-label={ariaLabel}
         render={

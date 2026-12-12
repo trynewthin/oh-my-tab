@@ -444,7 +444,13 @@ export default function SearchPrompt({
                 >
                   <TabSurface>
                     <TabBackground item={tab} animated={!!tab.dynamicEffect} />
-                    <TabUI item={tab} preview />
+                    <TabUI
+                      item={
+                        tab.size === "medium" ? tab : { ...tab, size: "small" }
+                      }
+                      compact={tab.size !== "medium"}
+                      preview
+                    />
                   </TabSurface>
                 </div>
               ))}

@@ -41,7 +41,8 @@ export default function TabCreateDialog({
   const [texture, setTexture] = useState<HomeMaterial>()
   const [manualColor, setManualColor] = useState<string>()
   const [icon, setIcon] = useState<string | undefined>()
-  const sample = useBookmarkIcon(normalizeTabUrl(url) ?? "", icon, "preview")
+  const normalized = normalizeTabUrl(url)
+  const sample = useBookmarkIcon(normalized ?? "", icon, "preview")
   const automaticColor = sample?.color ?? definition.defaultColor
   const color = manualColor ?? automaticColor
   const sizeOptions = getComponentSizeOptions("tab", "editor")
@@ -63,7 +64,6 @@ export default function TabCreateDialog({
   }
 
   function save() {
-    const normalized = normalizeTabUrl(url)
     const resolvedName = name.trim()
     if (!resolvedName || !normalized) {
       toast(t("grid.editor.invalidTab"), "error")
@@ -94,7 +94,7 @@ export default function TabCreateDialog({
       preview={
         <TabSurface size={preview.size} showShadow>
           <TabBackground item={preview} />
-          <TabUI item={preview} preview />
+          <TabUI item={preview} preview previewUrl={normalized ?? ""} />
         </TabSurface>
       }
       sizeOptions={sizeOptions}

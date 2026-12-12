@@ -7,6 +7,7 @@ const alignment = { start: "flex-start", center: "center", end: "flex-end" }
 
 export default function TabContent({
   name,
+  host,
   size,
   icon: iconContent,
   compact = false,
@@ -20,6 +21,7 @@ export default function TabContent({
         : 48,
 }: {
   name: string
+  host?: string
   size: TabSize
   icon: ReactNode
   compact?: boolean
@@ -49,19 +51,29 @@ export default function TabContent({
       {iconContent}
     </div>
   )
-  const textStyle: CSSProperties = {
-    ...tabTextStyle(appearance),
+  const textStyle = tabTextStyle(appearance)
+  const textBox: CSSProperties = {
     width: vertical ? "100%" : undefined,
     flexGrow: !vertical && appearance.justify === "between" ? 1 : undefined,
   }
   const text = appearance.display !== "icon" && (
     <span
       key="text"
-      data-tab-text
-      className="min-h-0 max-w-full min-w-0 shrink"
-      style={textStyle}
+      className="min-h-0 max-w-full min-w-0 shrink overflow-hidden"
+      style={textBox}
     >
-      {name}
+      <span data-tab-text style={textStyle}>
+        {name}
+      </span>
+      {host && (
+        <span
+          data-tab-host
+          className="mt-1 block truncate text-left text-xs opacity-65"
+          style={{ fontFamily: textStyle.fontFamily, color: textStyle.color }}
+        >
+          {host}
+        </span>
+      )}
     </span>
   )
   const content = (

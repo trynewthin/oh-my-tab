@@ -308,7 +308,7 @@ test("new materials render on tab previews and persist their parameters independ
     await openStripTabSettings(dialog)
     await selectStyle(name)
     const surfaces = preview.locator(`[data-effect-style="${id}"]`)
-    await expect(surfaces).toHaveCount(4)
+    await expect(surfaces).toHaveCount(5)
     await expect(surfaces.first()).toHaveAttribute(
       "data-effect-phase",
       "visible"

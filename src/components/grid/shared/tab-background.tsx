@@ -7,6 +7,7 @@ import { useTabStyle } from "./use-tab-style"
 
 export default function TabBackground({
   item,
+  perSize = true,
   textureId = item.id,
   textureOffsetY,
   coverage,
@@ -15,6 +16,7 @@ export default function TabBackground({
   ...effects
 }: Omit<ComponentProps<typeof EffectSurface>, "color" | "textureId"> & {
   item: Pick<TabItem, "id" | "color" | "size" | "texture">
+  perSize?: boolean
   textureId?: string
   appearance?: TabAppearance
 }) {
@@ -23,7 +25,7 @@ export default function TabBackground({
     appearance: savedAppearance,
     texture,
     coverage: tabEffectCoverage,
-  } = useTabStyle(item.size)
+  } = useTabStyle(item.size, perSize)
   const requestedCoverage = coverage ?? tabEffectCoverage
   const resolvedCoverage =
     item.size === "square-small"

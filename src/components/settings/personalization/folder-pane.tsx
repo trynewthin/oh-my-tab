@@ -1,3 +1,4 @@
+import { FolderSimple } from "@phosphor-icons/react"
 import { folderFields, type FolderStyle } from "@/lib/home/folder-settings"
 import { useMemo } from "react"
 import { useTranslation } from "react-i18next"
@@ -14,7 +15,7 @@ import { useHomeSettingsStore } from "@/stores/home-settings-store"
 import SettingItem from "../shared/setting-item"
 import AppearancePreviewStage from "./appearance-preview-stage"
 import AppearancePreviewTile from "./appearance-preview-tile"
-import AppearanceResetButton from "./appearance-reset-button"
+import CardStyleSection from "./card-style-section"
 import { tileAppearanceLevels } from "@/lib/appearance/tile-appearance"
 import AppearanceTabs from "./appearance-tabs"
 
@@ -47,6 +48,10 @@ function buildPreview(t: (key: string) => string) {
         previewTab(t("settings.previews.bookmarks")),
         previewTab(t("settings.previews.history")),
         previewTab(t("settings.previews.downloads")),
+        previewTab("Oh My Tab"),
+        previewTab(t("settings.previews.newTab")),
+        previewTab(t("settings.previews.extensions")),
+        previewTab(t("settings.previews.settings")),
       ],
     }),
   ] as const
@@ -75,45 +80,48 @@ export default function FolderPane() {
 
   return (
     <>
-      <AppearancePreviewStage fitTiles>
+      <AppearancePreviewStage fitTiles tileWidth={922} tileHeight={318}>
+        <AppearancePreviewTile item={favorites} className="top-4 left-4" />
         <AppearancePreviewTile
-          item={favorites}
-          className="top-[12%] left-[8%] -rotate-4"
-        />
-        <AppearancePreviewTile
-          item={readLater}
-          className="top-[36%] left-[40%] rotate-3"
+          item={{ ...readLater, size: "wide" }}
+          className="top-4 left-[318px]"
         />
       </AppearancePreviewStage>
-      <SettingItem label={t("settings.folders.texture")} htmlFor="folder-style">
-        <Select<FolderStyle>
-          value={folderStyle}
-          onValueChange={(value) => {
-            if (value) setFolderStyle(value)
-          }}
-        >
-          <SelectTrigger id="folder-style" className="w-full">
-            <SelectValue>{t(folderStyleKeys[folderStyle])}</SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            {folderFields.folderStyle.options.map((style) => (
-              <SelectItem key={style} value={style}>
-                {t(folderStyleKeys[style])}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </SettingItem>
-      <AppearanceTabs
-        label={t("settings.uiAppearance.shadow")}
-        options={tileAppearanceLevels}
-        value={shadow === "auto" ? materialShadow : shadow}
-        onChange={setShadow}
-      />
-      <AppearanceResetButton
-        label={t("settings.folders.resetStyle")}
+      <CardStyleSection
+        title={t("settings.folders.title")}
+        icon={<FolderSimple />}
+        resetLabel={t("settings.folders.resetStyle")}
         onReset={resetStyle}
-      />
+      >
+        <SettingItem
+          label={t("settings.folders.texture")}
+          htmlFor="folder-style"
+        >
+          <Select<FolderStyle>
+            value={folderStyle}
+            onValueChange={(value) => {
+              if (value) setFolderStyle(value)
+            }}
+          >
+            <SelectTrigger id="folder-style" className="w-full">
+              <SelectValue>{t(folderStyleKeys[folderStyle])}</SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              {folderFields.folderStyle.options.map((style) => (
+                <SelectItem key={style} value={style}>
+                  {t(folderStyleKeys[style])}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </SettingItem>
+        <AppearanceTabs
+          label={t("settings.uiAppearance.shadow")}
+          options={tileAppearanceLevels}
+          value={shadow === "auto" ? materialShadow : shadow}
+          onChange={setShadow}
+        />
+      </CardStyleSection>
     </>
   )
 }

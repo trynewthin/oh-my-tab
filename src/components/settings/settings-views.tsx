@@ -27,6 +27,21 @@ export const settingsViews: Record<SettingsSection, () => ReactElement> = {
   ),
   "personalization-material": () => <MaterialPane />,
   "personalization-tabs": () => <PersonalizationSettings pane="tabs" />,
+  "personalization-tabs-square-small": () => (
+    <PersonalizationSettings pane="tabs" size="square-small" />
+  ),
+  "personalization-tabs-square-medium": () => (
+    <PersonalizationSettings pane="tabs" size="square-medium" />
+  ),
+  "personalization-tabs-small": () => (
+    <PersonalizationSettings pane="tabs" size="small" />
+  ),
+  "personalization-tabs-medium": () => (
+    <PersonalizationSettings pane="tabs" size="medium" />
+  ),
+  "personalization-tabs-square-large": () => (
+    <PersonalizationSettings pane="tabs" size="square-large" />
+  ),
   "personalization-folders": () => <PersonalizationSettings pane="folders" />,
   about: () => <AboutSettings />,
 }

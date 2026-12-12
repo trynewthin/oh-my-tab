@@ -12,19 +12,39 @@ import {
 export default function AppearanceResetButton({
   label,
   onReset,
+  headerAction = false,
 }: {
   label: string
   onReset: () => void
+  headerAction?: boolean
 }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
 
   return (
-    <div className="mt-auto flex shrink-0 justify-end pt-2">
+    <div
+      className={
+        headerAction
+          ? "flex shrink-0"
+          : "mt-auto flex shrink-0 justify-end pt-2"
+      }
+    >
       <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger render={<Button type="button" variant="secondary" />}>
+        <PopoverTrigger
+          render={
+            <Button
+              type="button"
+              variant={headerAction ? "outline" : "secondary"}
+              size={headerAction ? "sm" : "default"}
+              title={label}
+              className={headerAction ? "max-md:w-8 max-md:px-0" : undefined}
+            />
+          }
+        >
           <ArrowCounterClockwise className="size-4" />
-          {label}
+          <span className={headerAction ? "max-md:sr-only" : undefined}>
+            {label}
+          </span>
         </PopoverTrigger>
         <PopoverContent align="end" className="max-w-[calc(100vw-2rem)]">
           <PopoverTitle>

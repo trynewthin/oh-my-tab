@@ -1,9 +1,13 @@
+import type { TabSize } from "@/lib/grid/types"
+
 type SettingsNavEntry<Id extends string = string> = {
   id: Id
   labelKey: string
   icon: string
   requires?: "toolbarPopup"
   children?: never
+  tabSize?: TabSize
+  submenu?: readonly SettingsNavEntry<Id>[]
 }
 
 type SettingsNavGroup<Id extends string = string> = {
@@ -60,11 +64,32 @@ const navigation = [
         id: "personalization-tabs",
         labelKey: "settings.nav.personalizationTabs",
         icon: "cards",
-      },
-      {
-        id: "personalization-folders",
-        labelKey: "settings.nav.personalizationFolders",
-        icon: "folder-simple",
+        submenu: [
+          {
+            id: "personalization-tabs",
+            labelKey: "settings.tabs.common",
+            icon: "squares-four",
+          },
+          ...(
+            [
+              "square-small",
+              "square-medium",
+              "small",
+              "medium",
+              "square-large",
+            ] as const
+          ).map((tabSize) => ({
+            id: `personalization-tabs-${tabSize}` as const,
+            labelKey: "settings.tabs.sizeLabel",
+            icon: "cards",
+            tabSize,
+          })),
+          {
+            id: "personalization-folders",
+            labelKey: "settings.nav.personalizationFolders",
+            icon: "folder-simple",
+          },
+        ],
       },
       {
         id: "personalization-material",
@@ -80,7 +105,11 @@ const navigation = [
   },
 ] as const satisfies readonly (SettingsNavEntry | SettingsNavGroup)[]
 
-type Leaf<T> = T extends { children: readonly (infer Entry)[] } ? Entry : T
+type Leaf<T> = T extends { children: readonly (infer Entry)[] }
+  ? Leaf<Entry>
+  : T extends { submenu: readonly (infer Entry)[] }
+    ? Entry
+    : T
 
 export type SettingsSection = Leaf<(typeof navigation)[number]>["id"]
 export type SettingsNavRoute = SettingsNavEntry<SettingsSection>
@@ -91,7 +120,11 @@ export const settingsNav: readonly SettingsNavNode[] = navigation
 export const defaultSettingsSection = "search-engines" satisfies SettingsSection
 
 export const settingsSections = settingsNav.flatMap((node) =>
-  node.children ? node.children.map((child) => child.id) : [node.id]
+  node.children
+    ? node.children.flatMap(
+        (child) => child.submenu?.map((route) => route.id) ?? [child.id]
+      )
+    : [node.id]
 )
 
 export function isSettingsSection(value: string): value is SettingsSection {

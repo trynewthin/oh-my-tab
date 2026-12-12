@@ -25,6 +25,7 @@ export default function ActionButton({
   const content = (
     <TabSurface size="square-small">
       <TabBackground
+        perSize={false}
         item={{ id: item.id, color: item.color, size: "square-small" }}
         animated={!!item.dynamicEffect}
         entrance={!preview}

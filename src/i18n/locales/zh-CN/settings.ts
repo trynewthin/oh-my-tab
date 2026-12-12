@@ -18,7 +18,7 @@ export default {
     personalization: "个性化",
     personalizationGlobalStyles: "全局样式",
     personalizationMaterial: "材质",
-    personalizationTabs: "标签页",
+    personalizationTabs: "卡片样式",
     personalizationFolders: "文件夹",
     about: "关于",
   },
@@ -555,9 +555,32 @@ export default {
     },
   },
   tabs: {
+    inheritance:
+      "各尺寸默认跟随通用设置。带圆点的尺寸已自定义，只有单独改过的选项会保留自己的值。",
+    restoreInheritance:
+      "在对应尺寸下，点击选项旁的还原按钮可恢复跟随。点击「重置此尺寸」可一次还原全部选项。",
+    materialPriority:
+      "单个标签指定的材质优先于尺寸设置。所有文件夹共用一套样式，默认跟随通用材质。",
+    generalTitle: "通用卡片样式",
+    sizeTitle: "{{size}} 标签样式",
+    common: "通用",
+    resetOption: "重置「{{label}}」",
+    customized: "已自定义",
+    resetSize: "重置此尺寸",
+    sizeLabel: "{{size}} 标签",
+    layout: "图文排版",
+    layouts: {
+      stack: "上下居中",
+      inline: "靠左",
+      split: "左右分开",
+      headline: "带域名",
+      poster: "海报",
+    },
+    fontSize: "字号",
+    iconScale: "图标缩放",
     texture: "背景样式",
     effectCoverage: "效果范围",
-    resetStyle: "重置样式",
+    resetStyle: "重置通用样式",
     newDynamicEffect: "新标签默认播放背景",
     newDynamicEffectHint:
       "开启后，新建和导入的标签默认播放背景；文件夹内标签跟随文件夹统一播放或暂停，文件夹自身背景保持静态。关闭时不修改已有标签。",
@@ -594,6 +617,7 @@ export default {
     },
   },
   folders: {
+    title: "文件夹样式",
     texture: "文件夹纹理",
     radius: "圆角（px）",
     resetStyle: "重置样式",

@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { tabSizeStylesSchema } from "@/lib/appearance/tab-size-style"
 import { homeMaterialSchema, type HomeMaterial } from "@/lib/material/registry"
 import {
   DEFAULT_SQUARE_TAB_APPEARANCE,
@@ -24,6 +25,7 @@ const coverage = z
 const appearance = z.custom<TabAppearance>(validTabAppearance).optional()
 
 export const tabStyleFields = {
+  tabSizeStyles: tabSizeStylesSchema.optional(),
   tabAppearance: appearance,
   tabTexture: homeMaterialSchema,
   tabEffectCoverage: coverage,
@@ -67,6 +69,8 @@ export function sanitizeTabStyleSettings(
   tabAppearance: TabAppearance
 ) {
   return {
+    tabSizeStyles:
+      tabSizeStylesSchema.safeParse(saved?.tabSizeStyles).data ?? {},
     tabAppearance,
     tabTexture:
       homeMaterialSchema.safeParse(saved?.tabTexture).data ??

@@ -1,18 +1,12 @@
 import type { ReactNode } from "react"
-import { Info } from "@phosphor-icons/react"
-import { useTranslation } from "react-i18next"
-import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover"
+import SettingInfo from "./setting-info"
 
 export default function SettingItem({
   label,
   htmlFor,
   labelId,
+  labelAction,
   description,
   className,
   wide = false,
@@ -21,14 +15,12 @@ export default function SettingItem({
   label: string
   htmlFor?: string
   labelId?: string
+  labelAction?: ReactNode
   description?: ReactNode
   className?: string
   wide?: boolean
   children: ReactNode
 }) {
-  const { t } = useTranslation()
-  const infoLabel = t("settings.common.info", { label })
-
   return (
     <div
       className={cn(
@@ -49,33 +41,9 @@ export default function SettingItem({
             {label}
           </span>
         )}
+        {labelAction}
         {description !== undefined && (
-          <Popover>
-            <PopoverTrigger
-              openOnHover
-              delay={150}
-              closeDelay={100}
-              aria-label={infoLabel}
-              render={
-                <Button
-                  variant="ghost"
-                  size="icon-xs"
-                  className="rounded-full text-muted-foreground"
-                />
-              }
-            >
-              <Info className="size-4" aria-hidden="true" />
-            </PopoverTrigger>
-            <PopoverContent
-              align="start"
-              className="w-80 max-w-[calc(100vw-2rem)] gap-3 p-3"
-              aria-label={infoLabel}
-            >
-              <div className="text-xs leading-5 text-muted-foreground">
-                {description}
-              </div>
-            </PopoverContent>
-          </Popover>
+          <SettingInfo label={label}>{description}</SettingInfo>
         )}
       </div>
       {children}

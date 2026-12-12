@@ -143,6 +143,17 @@ function matchesDensity(appearance: TabAppearance, preset: DensityPreset) {
   return densityFields.every((field) => appearance[field] === preset[field])
 }
 
+export function tabShapeDensity(
+  appearance: TabAppearance,
+  shape: "square" | "strip"
+) {
+  return (
+    tabDensityLevels.find((level) =>
+      matchesDensity(appearance, densityPresets[level][shape])
+    ) ?? null
+  )
+}
+
 export function tabDensityLevel(
   strip: TabAppearance,
   square: TabAppearance

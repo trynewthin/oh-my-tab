@@ -1,22 +1,24 @@
+import type { TabSize } from "@/lib/grid/types"
 import BasicPane from "./basic-pane"
 import FolderPane from "./folder-pane"
 import TabsPane from "./tabs-pane"
 
-const panes = {
-  appearance: BasicPane,
-  tabs: TabsPane,
-  folders: FolderPane,
-} as const
-
 export default function PersonalizationSettings({
   pane,
+  size,
 }: {
-  pane: keyof typeof panes
+  pane: "appearance" | "tabs" | "folders"
+  size?: TabSize
 }) {
-  const Pane = panes[pane]
   return (
     <section className="relative isolate min-h-full space-y-4">
-      <Pane />
+      {pane === "appearance" ? (
+        <BasicPane />
+      ) : pane === "folders" ? (
+        <FolderPane />
+      ) : (
+        <TabsPane size={size} />
+      )}
     </section>
   )
 }

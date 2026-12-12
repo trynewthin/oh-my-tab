@@ -30,11 +30,15 @@ export function AppearancePreviewFrame({
 export default function AppearancePreviewStage({
   children,
   fitTiles = false,
+  tileWidth = 576,
+  tileHeight = 192,
   isolated = false,
   appearance,
 }: {
   children: ReactNode
   fitTiles?: boolean
+  tileWidth?: number
+  tileHeight?: number
   isolated?: boolean
   appearance?: UiAppearanceOverrides
 }) {
@@ -55,6 +59,7 @@ export default function AppearancePreviewStage({
     fit()
     const observer = new ResizeObserver(fit)
     observer.observe(stage)
+    observer.observe(group)
     return () => observer.disconnect()
   }, [fitTiles])
   return (
@@ -68,7 +73,8 @@ export default function AppearancePreviewStage({
         {fitTiles ? (
           <div
             ref={samples}
-            className="absolute top-1/2 left-1/2 h-48 w-xl -translate-1/2"
+            className="absolute top-1/2 left-1/2 -translate-1/2"
+            style={{ width: tileWidth, height: tileHeight }}
           >
             {children}
           </div>

@@ -18,7 +18,7 @@ export default {
     personalization: "Personalization",
     personalizationGlobalStyles: "Global styles",
     personalizationMaterial: "Material",
-    personalizationTabs: "Tabs",
+    personalizationTabs: "Card styles",
     personalizationFolders: "Folders",
     about: "About",
   },
@@ -573,9 +573,32 @@ export default {
     },
   },
   tabs: {
+    inheritance:
+      "Tab sizes follow the general settings by default. A dot marks a customized size. Only the options you changed keep their own values.",
+    restoreInheritance:
+      "Open a size and click the arrow next to an option to restore it, or choose “Reset this size” to restore all its options.",
+    materialPriority:
+      "A material set on an individual tab takes priority over its size setting. All folders share one style and use the general material by default.",
+    generalTitle: "General card styles",
+    sizeTitle: "{{size}} tab style",
+    common: "General",
+    resetOption: "Reset {{label}}",
+    customized: "Customized",
+    resetSize: "Reset this size",
+    sizeLabel: "{{size}} tabs",
+    layout: "Layout",
+    layouts: {
+      stack: "Stacked",
+      inline: "Left",
+      split: "Split",
+      headline: "Domain",
+      poster: "Poster",
+    },
+    fontSize: "Font size",
+    iconScale: "Icon scale",
     texture: "Background style",
     effectCoverage: "Effect coverage",
-    resetStyle: "Reset style",
+    resetStyle: "Reset general styles",
     newDynamicEffect: "Play backgrounds for new tabs",
     newDynamicEffectHint:
       "New and imported tabs play their backgrounds by default. Tabs inside a folder play or pause together, while the folder's own background stays static. Turning this off does not change existing tabs.",
@@ -612,6 +635,7 @@ export default {
     },
   },
   folders: {
+    title: "Folder style",
     texture: "Folder texture",
     radius: "Corner radius (px)",
     resetStyle: "Reset style",

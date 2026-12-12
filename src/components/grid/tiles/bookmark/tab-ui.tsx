@@ -8,12 +8,14 @@ import TabIcon from "@/components/grid/shared/tab-icon"
 export default function TabUI({
   item,
   preview = false,
+  previewUrl = item.url,
   compact = false,
   appearance: appearanceOverride,
   iconBaseSize,
 }: {
   item: TabItem
   preview?: boolean
+  previewUrl?: string
   compact?: boolean
   appearance?: TabAppearance
   iconBaseSize?: number
@@ -21,6 +23,7 @@ export default function TabUI({
   const {
     appearance: savedAppearance,
     coverage,
+    showHost,
     texture,
   } = useTabStyle(item.size)
   const appearance = appearanceOverride ?? savedAppearance
@@ -48,6 +51,11 @@ export default function TabUI({
   const content = (
     <TabContent
       name={item.name}
+      host={
+        showHost && URL.canParse(previewUrl)
+          ? new URL(previewUrl).hostname
+          : undefined
+      }
       size={item.size}
       compact={compact}
       appearance={appearance}

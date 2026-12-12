@@ -148,6 +148,7 @@ export default function ButtonSlot({
   return (
     <TabSurface size={size}>
       <TabBackground
+        perSize={false}
         item={{ id: item.id, color: item.color, size }}
         animated={!!item.dynamicEffect}
         entrance={!preview}

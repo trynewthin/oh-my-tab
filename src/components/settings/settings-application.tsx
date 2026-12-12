@@ -1,5 +1,8 @@
 import { createElement, Suspense, useState } from "react"
 import { useTranslation } from "react-i18next"
+import type { TFunction } from "i18next"
+import { getItemGridDimensions, occupancyMark } from "@/lib/grid/registry"
+import type { TabSize } from "@/lib/grid/types"
 
 import type {
   ApplicationNavigationGroup,
@@ -29,17 +32,60 @@ import {
 import { settingsViews } from "./settings-views"
 import "./settings-materials.css"
 
+function TabSizeIcon({ size }: { size: TabSize }) {
+  const { t } = useTranslation()
+  const customized = useHomeSettingsStore(
+    (state) => !!state.tabSizeStyles[size]
+  )
+  const { width, height } = getItemGridDimensions({ kind: "tab", size })
+  return (
+    <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      {customized && <title>{t("settings.tabs.customized")}</title>}
+      <rect
+        x={10 - width * 2}
+        y={10 - height * 2}
+        width={width * 4}
+        height={height * 4}
+        rx={1.5}
+        stroke="currentColor"
+        strokeWidth={1.5}
+      />
+      {customized && (
+        <circle
+          cx={17}
+          cy={3}
+          r={3}
+          fill="var(--application-accent)"
+          stroke="var(--popover)"
+        />
+      )}
+    </svg>
+  )
+}
+
 function settingsNavigation(
-  t: (key: string) => string,
+  t: TFunction,
   routes: readonly SettingsNavNode[]
 ): ApplicationNavigationGroup<SettingsSection>[] {
   const navigationItem = (
     route: SettingsNavRoute
   ): ApplicationNavigationItem<SettingsSection> => {
+    if (route.tabSize) {
+      const { width, height } = getItemGridDimensions({
+        kind: "tab",
+        size: route.tabSize,
+      })
+      return {
+        id: route.id,
+        label: t(route.labelKey, { size: occupancyMark(width, height) }),
+        icon: <TabSizeIcon size={route.tabSize} />,
+      }
+    }
     const Icon = settingsIcon(route.icon)
     return {
       id: route.id,
       label: t(route.labelKey),
+      children: route.submenu?.map(navigationItem),
       icon: Icon ? createElement(Icon, { "aria-hidden": true }) : undefined,
     }
   }

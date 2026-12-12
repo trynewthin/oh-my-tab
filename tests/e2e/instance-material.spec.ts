@@ -1,3 +1,4 @@
+import { openFolderSettings } from "../helpers/settings"
 import { expect, test, type Locator, type Page } from "@playwright/test"
 import { readStoredState } from "../helpers/storage"
 
@@ -216,7 +217,7 @@ test("folder settings preview legacy styles and pause linked motion behind the p
   await expect(water).toHaveCSS("animation-play-state", "running")
   await page.getByRole("button", { name: "打开设置", exact: true }).click()
   const settings = page.getByRole("dialog", { name: "设置", exact: true })
-  await settings.getByRole("button", { name: "文件夹", exact: true }).click()
+  await openFolderSettings(settings)
   await expect(water).toHaveCSS("animation-play-state", "paused")
   const style = settings.getByLabel("文件夹纹理", { exact: true })
   await expect(style).toContainText("跟随标签联动")

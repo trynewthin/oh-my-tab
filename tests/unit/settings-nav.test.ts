@@ -53,7 +53,7 @@ describe("settings nav routes", () => {
     expect(isSettingsSection("personalization-material")).toBe(true)
   })
 
-  test("tabs settings is a single direct leaf under personalization", () => {
+  test("card styles groups general, size-specific and folder routes", () => {
     expect(isSettingsSection("personalization-tabs-square")).toBe(false)
     const personalization = settingsNav.find(
       (node) => node.id === "personalization"
@@ -66,7 +66,15 @@ describe("settings nav routes", () => {
       labelKey: "settings.nav.personalizationTabs",
       icon: "cards",
     })
-    expect(tabsNode?.children).toBeUndefined()
+    expect(tabsNode?.submenu?.map((route) => route.id)).toEqual([
+      "personalization-tabs",
+      "personalization-tabs-square-small",
+      "personalization-tabs-square-medium",
+      "personalization-tabs-small",
+      "personalization-tabs-medium",
+      "personalization-tabs-square-large",
+      "personalization-folders",
+    ])
   })
 
   test("nav icons are registered", () => {

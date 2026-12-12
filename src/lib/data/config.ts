@@ -48,6 +48,7 @@ export const homeSchema = homeFields
       ...home,
       popupAppearance: home.popupAppearance ?? { ...defaultPopupAppearance },
       tabAppearance,
+      tabSizeStyles: home.tabSizeStyles ?? {},
       squareTabAppearance: syncTabRadius(
         sanitizeSquareTabAppearance(home.squareTabAppearance),
         tabAppearance.radius

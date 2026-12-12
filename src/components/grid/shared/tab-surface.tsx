@@ -1,7 +1,7 @@
 import type { ReactNode } from "react"
-import type { TabSize } from "@/lib/grid/types"
+import { isSquareTabSize, type TabSize } from "@/lib/grid/types"
 import type { TabAppearance } from "@/lib/appearance/tab-appearance"
-import { useTabAppearance } from "./use-tab-style"
+import { useHomeSettingsStore } from "@/stores/home-settings-store"
 import "./tab-surface.css"
 
 export default function TabSurface({
@@ -15,12 +15,21 @@ export default function TabSurface({
   size?: TabSize
   showShadow?: boolean
 }) {
-  const savedAppearance = useTabAppearance(size)
-  const appearance = appearanceOverride ?? savedAppearance
+  const shadow = useHomeSettingsStore((state) => {
+    if (!showShadow) return undefined
+    const base = isSquareTabSize(size)
+      ? state.squareTabAppearance
+      : state.tabAppearance
+    return (
+      appearanceOverride?.shadow ??
+      state.tabSizeStyles[size]?.shadow ??
+      base.shadow
+    )
+  })
   return (
     <div
       data-tab-surface
-      data-tab-shadow={showShadow ? appearance.shadow : undefined}
+      data-tab-shadow={shadow}
       data-tab-shadow-size={showShadow ? size : undefined}
       className="absolute inset-0 isolate rounded-(--ui-radius-tile)"
     >

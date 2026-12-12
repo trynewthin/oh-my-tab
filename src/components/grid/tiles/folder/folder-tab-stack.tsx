@@ -1,3 +1,4 @@
+import type { HomeMaterial } from "@/lib/material/registry"
 import { useLayoutEffect, useRef, useState } from "react"
 import gsap from "gsap"
 import { useStackScroll } from "@/components/grid/shared/use-stack-scroll"
@@ -46,6 +47,7 @@ function fixedRowLayout(availableHeight: number, visibleRows: number) {
 
 export default function FolderTabStack({
   folder,
+  material,
   className = "",
   topBleed = 0,
   surface = "preview",
@@ -53,6 +55,7 @@ export default function FolderTabStack({
   tabs,
 }: {
   folder: FolderItem
+  material: HomeMaterial
   className?: string
   topBleed?: number
   surface?: "preview" | "dialog"
@@ -226,6 +229,7 @@ export default function FolderTabStack({
             {tab.id === FOLDER_GAP_ID ? null : DraggableTab ? (
               <DraggableTab
                 tab={tab}
+                material={material}
                 color={folder.color}
                 folderId={folder.id}
                 index={index}
@@ -236,6 +240,7 @@ export default function FolderTabStack({
             ) : (
               <FolderTabRow
                 tab={tab}
+                material={material}
                 color={folder.color}
                 folderId={folder.id}
                 index={index}

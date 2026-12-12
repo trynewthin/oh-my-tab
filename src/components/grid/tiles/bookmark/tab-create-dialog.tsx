@@ -1,3 +1,5 @@
+import type { HomeMaterial } from "@/lib/material/registry"
+import MaterialSelect from "@/components/grid/shared/material-select"
 import { toast } from "@/stores/toast-store"
 import { useState } from "react"
 import SettingItem from "@/components/settings/shared/setting-item"
@@ -35,6 +37,7 @@ export default function TabCreateDialog({
   const [name, setName] = useState("")
   const [url, setUrl] = useState("")
   const [size, setSize] = useState<GridItemSize>(definition.defaultSize)
+  const [texture, setTexture] = useState<HomeMaterial>()
   const [color, setColor] = useState(definition.defaultColor)
   const [icon, setIcon] = useState<string | undefined>()
   const sizeOptions = getComponentSizeOptions("tab", "editor")
@@ -49,6 +52,7 @@ export default function TabCreateDialog({
     name: previewName,
     url: normalizeTabUrl(url) ?? "https://example.com",
     size: resolvedSize,
+    texture,
     color,
     icon,
     dynamicEffect: false,
@@ -67,6 +71,7 @@ export default function TabCreateDialog({
         kind: "tab",
         name: resolvedName,
         size: resolvedSize,
+        texture,
         color,
         url: normalized,
         icon,
@@ -123,6 +128,7 @@ export default function TabCreateDialog({
           onChange={setColor}
         />
       </SettingItem>
+      <MaterialSelect value={texture} onChange={setTexture} />
       <TabIconControls url={url} icon={icon} onIconChange={setIcon} />
     </ComponentCreateFrame>
   )

@@ -47,6 +47,7 @@ describe("button slots", () => {
         name: "Original",
         url: "https://example.com",
         color: "#123456",
+        texture: "sun-caustics",
         dynamicEffect: true,
       }),
       size: "square-large" as const,

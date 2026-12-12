@@ -14,7 +14,7 @@ export default function TabBackground({
   effectStyle: effectStyleOverride,
   ...effects
 }: Omit<ComponentProps<typeof EffectSurface>, "color" | "textureId"> & {
-  item: Pick<TabItem, "id" | "color" | "size">
+  item: Pick<TabItem, "id" | "color" | "size" | "texture">
   textureId?: string
   appearance?: TabAppearance
 }) {
@@ -86,7 +86,7 @@ export default function TabBackground({
               textureOffsetY={textureOffsetY}
               coverage={resolvedCoverage}
               {...effects}
-              effectStyle={effectStyleOverride ?? texture}
+              effectStyle={effectStyleOverride ?? item.texture ?? texture}
               transparent
             />
           )}

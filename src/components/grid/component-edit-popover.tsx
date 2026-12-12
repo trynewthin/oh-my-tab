@@ -1,3 +1,4 @@
+import MaterialSelect from "./shared/material-select"
 import { useId, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Shuffle } from "@phosphor-icons/react"
@@ -109,6 +110,16 @@ export default function ComponentEditPopover({
             </Button>
           </div>
         </SettingItem>
+      )}
+      {(item.kind === "tab" ||
+        item.kind === "folder" ||
+        item.kind === "todo") && (
+        <MaterialSelect
+          value={item.texture}
+          onChange={(texture) =>
+            updateGridItem(item.id, (current) => ({ ...current, texture }))
+          }
+        />
       )}
       {item.kind === "tab" && (
         <TabFields

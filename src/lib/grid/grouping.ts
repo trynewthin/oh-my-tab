@@ -23,6 +23,7 @@ function tabEntry(item: Extract<GridItem, { kind: "tab" }>): TabEntry {
     color: item.color,
     icon: item.icon,
     dynamicEffect: item.dynamicEffect,
+    texture: item.texture,
   }
 }
 
@@ -80,6 +81,7 @@ export function groupComponents(
   const folder = createFolderItem({
     name: name.trim(),
     color: ordered[0].color,
+    texture: "texture" in ordered[0] ? ordered[0].texture : undefined,
     tabs: ordered.flatMap((item) =>
       item.kind === "tab"
         ? [tabEntry(item)]

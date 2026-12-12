@@ -595,6 +595,7 @@ export default {
     radius: "圆角（px）",
     resetStyle: "重置样式",
     classic: "经典光晕",
+    linked: "跟随标签联动",
     noise: "噪点渐变",
     none: "无效果",
   },

@@ -1,3 +1,4 @@
+import { folderFields, type FolderStyle } from "@/lib/home/folder-settings"
 import { useMemo } from "react"
 import { useTranslation } from "react-i18next"
 import {
@@ -52,6 +53,7 @@ function buildPreview(t: (key: string) => string) {
 }
 
 const folderStyleKeys = {
+  linked: "settings.folders.linked",
   classic: "settings.folders.classic",
   noise: "settings.folders.noise",
   none: "settings.folders.none",
@@ -84,22 +86,21 @@ export default function FolderPane() {
         />
       </AppearancePreviewStage>
       <SettingItem label={t("settings.folders.texture")} htmlFor="folder-style">
-        <Select
+        <Select<FolderStyle>
           value={folderStyle}
           onValueChange={(value) => {
-            if (value === "classic" || value === "noise" || value === "none")
-              setFolderStyle(value)
+            if (value) setFolderStyle(value)
           }}
         >
           <SelectTrigger id="folder-style" className="w-full">
             <SelectValue>{t(folderStyleKeys[folderStyle])}</SelectValue>
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="classic">
-              {t("settings.folders.classic")}
-            </SelectItem>
-            <SelectItem value="noise">{t("settings.folders.noise")}</SelectItem>
-            <SelectItem value="none">{t("settings.folders.none")}</SelectItem>
+            {folderFields.folderStyle.options.map((style) => (
+              <SelectItem key={style} value={style}>
+                {t(folderStyleKeys[style])}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
       </SettingItem>

@@ -1,3 +1,4 @@
+import { normalizeItemTextures } from "@/lib/grid/item-texture"
 import {
   DEFAULT_GRID_SCALE,
   DEFAULT_NARROW_GRID_COLUMNS,
@@ -6,6 +7,7 @@ import {
 import {
   DEFAULT_TAB_EFFECT_COVERAGE,
   DEFAULT_FOLDER_RADIUS,
+  defaultFolderStyle,
   defaultQuickBar,
   defaultTraditionalTopSpacing,
 } from "@/lib/home"
@@ -56,7 +58,7 @@ export function migrateHomeState(value: unknown) {
   home.searchBoxStyle ??= "full"
   home.searchShortcuts ??= defaultSearchShortcuts()
   home.traditionalTopSpacing ??= defaultTraditionalTopSpacing
-  home.folderStyle ??= "noise"
+  home.folderStyle ??= defaultFolderStyle.folderStyle
   home.folderRadius ??= DEFAULT_FOLDER_RADIUS
   home.folderBorder ??= { ...DEFAULT_FOLDER_BORDER }
   home.tabEffectCoverage ??= DEFAULT_TAB_EFFECT_COVERAGE
@@ -127,7 +129,7 @@ export function migrateGridState(value: unknown) {
       item.loop ??= false
       item.phase ??= "focus"
     }
-    return [item]
+    return [normalizeItemTextures(item)]
   })
   for (const positions of Object.values(record(grid.layouts)))
     for (const id of retained.removedIds) delete record(positions)[id]

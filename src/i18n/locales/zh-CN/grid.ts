@@ -117,6 +117,8 @@ const grid = {
     name: "名称",
     url: "网址",
     displaySize: "显示大小",
+    material: "材质",
+    followGlobal: "跟随全局",
     folderColor: "文件夹颜色",
     backgroundColor: "背景颜色",
     icon: "图标",

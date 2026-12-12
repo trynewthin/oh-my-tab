@@ -76,6 +76,10 @@ export default function GridDragOverlay({
               dragging.item.kind === "tab"
             ? {
                 ...dragging.item,
+                texture:
+                  releaseProgress < 1
+                    ? dragging.sourceFolderTexture
+                    : dragging.item.texture,
                 color: mixHexColor(
                   dragging.sourceFolderColor,
                   dragging.item.color,
@@ -170,6 +174,11 @@ export default function GridDragOverlay({
             {dragging.todoTask ? (
               <div className="relative flex h-full items-center gap-2 px-3 py-2">
                 <EffectSurface
+                  effectStyle={
+                    dragging.item.kind === "tab"
+                      ? dragging.item.texture
+                      : undefined
+                  }
                   color={dragging.item.color}
                   textureId={dragging.todoTask.id}
                 />

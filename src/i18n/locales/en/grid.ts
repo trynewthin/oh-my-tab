@@ -122,6 +122,8 @@ const grid = {
     name: "Name",
     url: "URL",
     displaySize: "Display size",
+    material: "Material",
+    followGlobal: "Follow global",
     folderColor: "Folder color",
     backgroundColor: "Background color",
     icon: "Icon",

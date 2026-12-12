@@ -1,3 +1,4 @@
+import { normalizeItemTextures } from "@/lib/grid/item-texture"
 import { DataError } from "@/lib/data/errors"
 import type { GridItem } from "./types"
 import { validGridItem } from "./validation"
@@ -12,7 +13,10 @@ export function sanitizePersisted(persisted: unknown): {
   layouts: Record<number, GridPositions>
   mockDataVersion: number
 } {
-  const items = (persisted as { items?: unknown } | null)?.items
+  const raw = (persisted as { items?: unknown } | null)?.items
+  const items = Array.isArray(raw)
+    ? raw.map((item: unknown) => normalizeItemTextures(item, true))
+    : raw
   if (
     items !== undefined &&
     (!Array.isArray(items) || !items.every(validGridItem))

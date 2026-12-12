@@ -118,6 +118,7 @@ export default function SearchPrompt({
                           name: control.name,
                           url: control.url,
                           icon: control.icon,
+                          texture: control.origin?.texture,
                           size: "small" as const,
                           color: item.color,
                         },

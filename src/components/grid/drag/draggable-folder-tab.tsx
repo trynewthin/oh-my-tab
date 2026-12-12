@@ -17,6 +17,7 @@ import type { FolderTabDragData } from "./drag-types"
 
 export default function DraggableFolderTab({
   tab,
+  material,
   color,
   folderId,
   index,
@@ -85,6 +86,7 @@ export default function DraggableFolderTab({
         >
           <FolderTabRow
             tab={tab}
+            material={material}
             color={color}
             folderId={folderId}
             textureId={textureId}

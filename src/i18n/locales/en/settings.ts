@@ -613,6 +613,7 @@ export default {
     radius: "Corner radius (px)",
     resetStyle: "Reset style",
     classic: "Classic glow",
+    linked: "Linked to tab",
     noise: "Noise gradient",
     none: "No effect",
   },

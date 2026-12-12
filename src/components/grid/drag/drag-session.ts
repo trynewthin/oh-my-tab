@@ -33,6 +33,7 @@ export function createDragSession({
   let sourceFolderId: string | undefined
   let sourceFolderIndex: number | undefined
   let sourceFolderColor: string | undefined
+  let sourceFolderTexture: TabItem["texture"]
   let sourceTodoId: string | undefined
   let sourceTodoIndex: number | undefined
   let todoTask: TodoTask | undefined
@@ -54,6 +55,7 @@ export function createDragSession({
       (entry) => entry.id === data.tabId
     )
     sourceFolderColor = folder.color
+    sourceFolderTexture = folder.texture
     element = data.getElement()
   } else if (data?.type === "todo-task") {
     const todo = items.find((entry) => entry.id === data.todoId)
@@ -69,6 +71,7 @@ export function createDragSession({
       url: "",
       size: "small",
       color: todo.color,
+      texture: todo.texture,
     }
     sourceTodoId = todo.id
     sourceTodoIndex = todo.tasks.findIndex((entry) => entry.id === data.taskId)
@@ -104,6 +107,7 @@ export function createDragSession({
     sourceFolderId,
     sourceFolderIndex,
     sourceFolderColor,
+    sourceFolderTexture,
     sourceTodoId,
     sourceTodoIndex,
     todoTask,

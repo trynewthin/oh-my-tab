@@ -1,3 +1,4 @@
+import { useCollectionMaterial } from "@/components/grid/shared/use-tab-style"
 import type { ComponentType } from "react"
 import type { FolderTabRendererProps } from "./folder-tab-row"
 import { FOLDER_GAP_ID } from "@/components/grid/shared/collection-gaps"
@@ -19,6 +20,7 @@ export default function FolderExpandedGrid({
   DraggableTab: ComponentType<FolderTabRendererProps>
 }) {
   const { t } = useTranslation()
+  const material = useCollectionMaterial(folder)
   const visibleTabs = tabs ?? folder.tabs
   return (
     <CollectionViewport
@@ -41,6 +43,7 @@ export default function FolderExpandedGrid({
             {tab.id === FOLDER_GAP_ID ? null : (
               <DraggableTab
                 tab={tab}
+                material={material}
                 color={folder.color}
                 folderId={folder.id}
                 index={index}

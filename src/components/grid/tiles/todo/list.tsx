@@ -1,3 +1,4 @@
+import type { HomeMaterial } from "@/lib/material/registry"
 import { useStackScroll } from "@/components/grid/shared/use-stack-scroll"
 import { Checkbox } from "@/components/ui/checkbox"
 import EffectSurface from "@/components/effects/effect-surface"
@@ -22,6 +23,7 @@ import type { TodoTaskRowProps } from "./task-row"
 
 export default function TodoList({
   item,
+  material,
   preview,
   showInput = true,
   showDelete = false,
@@ -29,6 +31,7 @@ export default function TodoList({
   TaskRow,
 }: {
   item: TodoItem
+  material: HomeMaterial
   preview: boolean
   showInput?: boolean
   showDelete?: boolean
@@ -146,6 +149,7 @@ export default function TodoList({
                       className={`pointer-events-none absolute inset-0 -z-10 ${task.done ? "grayscale" : ""}`}
                     >
                       <EffectSurface
+                        effectStyle={material}
                         color={item.color}
                         textureId={task.id}
                         animated={

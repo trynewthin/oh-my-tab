@@ -27,6 +27,7 @@ export type DragSession = {
   sourceFolderId?: string
   sourceFolderIndex?: number
   sourceFolderColor?: string
+  sourceFolderTexture?: TabEntry["texture"]
   sourceTodoId?: string
   sourceTodoIndex?: number
   todoTask?: TodoTask

@@ -1,3 +1,4 @@
+import type { HomeMaterial } from "@/lib/material/registry"
 import TabBackground from "@/components/grid/shared/tab-background"
 import TabUI from "@/components/grid/tiles/bookmark/tab-ui"
 import TabSurface from "@/components/grid/shared/tab-surface"
@@ -6,6 +7,7 @@ import { TEXTURE_STEP } from "@/components/effects/texture-grid"
 
 export type FolderTabRendererProps = {
   tab: TabEntry
+  material: HomeMaterial
   color: string
   folderId: string
   index: number
@@ -17,6 +19,7 @@ export type FolderTabRendererProps = {
 
 export default function FolderTabRow({
   tab,
+  material,
   color,
   folderId,
   textureId = folderId,
@@ -27,6 +30,7 @@ export default function FolderTabRow({
   preview = false,
 }: {
   tab: TabEntry
+  material: HomeMaterial | undefined
   color: string
   folderId: string
   textureId?: string
@@ -37,7 +41,13 @@ export default function FolderTabRow({
   entrance?: boolean
   preview?: boolean
 }) {
-  const item: TabItem = { ...tab, kind: "tab", size: "small", color }
+  const item: TabItem = {
+    ...tab,
+    kind: "tab",
+    size: "small",
+    color,
+    texture: material,
+  }
   return (
     <div className="pointer-events-auto relative isolate h-full min-w-0 shrink-0">
       <TabSurface>

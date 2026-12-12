@@ -1,3 +1,4 @@
+import { validTexture } from "./item-texture"
 import {
   buttonSlotCapacity,
   getComponentDefinition,
@@ -49,7 +50,8 @@ export function validButtonSlotControl(
     (origin.dynamicEffect === undefined ||
       typeof origin.dynamicEffect === "boolean") &&
     (control.kind === "site"
-      ? isComponentSize("tab", control.origin?.size)
+      ? isComponentSize("tab", control.origin?.size) &&
+        validTexture(control.origin?.texture)
       : typeof control.origin?.name === "string" &&
         control.origin.name.trim().length > 0)
   )
@@ -78,6 +80,7 @@ function controlFromItem(
         icon: item.icon,
         origin: {
           size: item.size ?? "small",
+          texture: item.texture,
           color: item.color ?? fallbackColor,
           dynamicEffect: item.dynamicEffect,
         },
@@ -198,6 +201,7 @@ export function removeButtonSlotControl(
           url: control.url,
           icon: control.icon,
           size: control.origin?.size ?? "small",
+          texture: control.origin?.texture,
           color: control.origin?.color ?? slot.color,
           dynamicEffect: control.origin?.dynamicEffect,
         }

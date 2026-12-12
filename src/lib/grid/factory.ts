@@ -1,3 +1,4 @@
+import type { HomeMaterial } from "@/lib/material/registry"
 import {
   getComponentDefinition,
   isComponentSize,
@@ -32,6 +33,7 @@ export function configureComponent({
   name,
   size,
   color,
+  texture = existing && "texture" in existing ? existing.texture : undefined,
   url,
   icon,
   action,
@@ -42,6 +44,7 @@ export function configureComponent({
   name: string
   size: GridItemSize
   color: string
+  texture?: HomeMaterial
   url?: string
   icon?: string
   action?: ButtonItem["action"]
@@ -56,6 +59,7 @@ export function configureComponent({
       name,
       url,
       color,
+      texture,
       size: size as TabItem["size"],
       ...(icon === undefined ? {} : { icon }),
       dynamicEffect: existing?.kind === "tab" ? existing.dynamicEffect : false,
@@ -67,6 +71,7 @@ export function configureComponent({
       kind,
       name,
       color,
+      texture,
       size: size as FolderItem["size"],
       tabs: existing?.kind === "folder" ? existing.tabs : [],
       dynamicEffect:
@@ -97,6 +102,7 @@ export function configureComponent({
       kind,
       name,
       color,
+      texture,
       size: size as Extract<GridItem, { kind: "todo" }>["size"],
       tasks: existing?.kind === "todo" ? existing.tasks : [],
       dynamicEffect: existing?.dynamicEffect ?? false,
@@ -120,11 +126,13 @@ export function createTabItem({
   name,
   url,
   color,
+  texture,
   dynamicEffect,
 }: {
   name: string
   url: string
   color?: string
+  texture?: HomeMaterial
   dynamicEffect?: boolean
 }): TabItem {
   const definition = getComponentDefinition("tab")
@@ -135,6 +143,7 @@ export function createTabItem({
     url,
     size: "small",
     color: color ?? definition.defaultColor,
+    ...(texture === undefined ? {} : { texture }),
     ...(dynamicEffect === undefined ? {} : { dynamicEffect }),
   }
 }
@@ -143,11 +152,13 @@ export function createFolderItem({
   name,
   tabs = [],
   color,
+  texture,
   dynamicEffect = false,
 }: {
   name: string
   tabs?: TabEntry[]
   color?: string
+  texture?: HomeMaterial
   dynamicEffect?: boolean
 }): FolderItem {
   const definition = getComponentDefinition("folder")
@@ -158,6 +169,7 @@ export function createFolderItem({
     tabs,
     size: "large",
     color: color ?? definition.defaultColor,
+    ...(texture === undefined ? {} : { texture }),
     dynamicEffect,
   }
 }

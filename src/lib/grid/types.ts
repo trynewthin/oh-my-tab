@@ -1,3 +1,4 @@
+import type { HomeMaterial } from "@/lib/material/registry"
 import type { SystemActionId } from "@/lib/system-actions"
 import type { UtilityWidgetItem } from "../widgets/types"
 
@@ -17,6 +18,7 @@ export type TabEntry = {
   name: string
   url: string
   size?: TabSize
+  texture?: HomeMaterial
   color?: string
   dynamicEffect?: boolean
   // Pinned icon (e.g. preview samples); otherwise the favicon of `url` is used.
@@ -36,6 +38,7 @@ export type FolderItem = {
   size: "small" | "large" | "tall" | "wide" | "wide-tall"
   color: string
   tabs: TabEntry[]
+  texture?: HomeMaterial
   dynamicEffect?: boolean
 }
 
@@ -91,6 +94,7 @@ export type TodoItem = {
   size: "small" | "medium" | "large"
   color: string
   tasks: TodoTask[]
+  texture?: HomeMaterial
   dynamicEffect?: boolean
 }
 
@@ -136,7 +140,7 @@ export type ButtonSlotControl =
       name: string
       url: string
       icon?: string
-      origin?: ButtonSlotOrigin & { size: TabSize }
+      origin?: ButtonSlotOrigin & { size: TabSize; texture?: HomeMaterial }
     }
 
 export type ButtonSlotItem = {

@@ -130,7 +130,7 @@ test("resetting folder style preserves the shared corner radius and folder conte
   )
   useHomeSettingsStore.getState().resetFolderStyle()
   const after = snapshot()
-  expect(after.home.folderStyle).toBe("noise")
+  expect(after.home.folderStyle).toBe("linked")
   expect(after.home.folderRadius).toBe(32)
   expect(after.home.folderBorder).toEqual(DEFAULT_FOLDER_BORDER)
   expect(after.home.tabAppearance).toEqual({

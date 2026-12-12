@@ -1,3 +1,4 @@
+import { useCollectionMaterial } from "@/components/grid/shared/use-tab-style"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Button } from "@/components/ui/button"
 import AddIcon from "@/components/ui/add-icon"
@@ -37,6 +38,7 @@ export default function Todo({
   TaskRow: ComponentType<TodoTaskRowProps>
   Expansion: ComponentType<CollectionExpansionProps>
 }) {
+  const todoMaterial = useCollectionMaterial(item)
   const displayItem = tasks ? { ...item, tasks } : item
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
@@ -60,7 +62,11 @@ export default function Todo({
         setDraft("")
       }}
     >
-      <EffectSurface color={item.color} textureId={`${item.id}-draft`} />
+      <EffectSurface
+        effectStyle={todoMaterial}
+        color={item.color}
+        textureId={`${item.id}-draft`}
+      />
       <input
         ref={focusDraft}
         aria-label={t("grid.todo.newTodo")}
@@ -107,6 +113,7 @@ export default function Todo({
     <>
       <div className="relative isolate h-full w-full overflow-hidden rounded-[inherit]">
         <ComponentBackground
+          coupledMaterial={todoMaterial}
           appearanceId={item.id}
           color={item.color}
           animated={!preview && !!item.dynamicEffect}
@@ -207,6 +214,7 @@ export default function Todo({
                 )}
               </CollectionCardHeader>
               <TodoList
+                material={todoMaterial}
                 TaskRow={TaskRow}
                 item={displayItem}
                 preview={preview}
@@ -252,6 +260,7 @@ export default function Todo({
             onMouseDown={(event) => event.stopPropagation()}
           >
             <TodoList
+              material={todoMaterial}
               TaskRow={TaskRow}
               item={displayItem}
               preview={preview}

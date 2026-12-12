@@ -1,3 +1,5 @@
+import { useCollectionMaterial } from "@/components/grid/shared/use-tab-style"
+import type { HomeMaterial } from "@/lib/material/registry"
 import {
   useCallback,
   useEffect,
@@ -18,6 +20,7 @@ export type ExpandedCollection = {
   name: string
   color: string
   dynamicEffect?: boolean
+  texture?: HomeMaterial
 }
 
 export type CollectionExpansionProps = {
@@ -42,6 +45,7 @@ export default function CollectionExpansion({
   children,
   dragActive = false,
 }: CollectionExpansionProps & { dragActive?: boolean }) {
+  const material = useCollectionMaterial(collection)
   const backgroundType = useHomeSettingsStore((state) => state.backgroundType)
   const panelRef = useRef<HTMLElement | null>(null)
   const animation = useRef<ReturnType<typeof mountCollectionFlip> | null>(null)
@@ -114,9 +118,12 @@ export default function CollectionExpansion({
     >
       {border}
       <ComponentBackground
+        coupledMaterial={material}
         appearanceId={collection.id}
         color={collection.color}
-        animated={backgroundAnimated && !!collection.dynamicEffect}
+        animated={
+          !suspended && backgroundAnimated && !!collection.dynamicEffect
+        }
       />
       <div
         data-expansion-content

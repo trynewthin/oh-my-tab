@@ -60,6 +60,7 @@ export function transferTab(state: GridData, move: TabTransfer): GridData {
           color: tab.color,
           icon: tab.icon,
           dynamicEffect: tab.dynamicEffect,
+          texture: tab.texture,
         }
         tabs.splice(
           Math.max(0, Math.min(tabs.length, move.index ?? tabs.length)),
@@ -90,6 +91,7 @@ export function transferTab(state: GridData, move: TabTransfer): GridData {
         getComponentDefinition("tab").defaultColor,
       icon: tab.icon,
       dynamicEffect: tab.dynamicEffect,
+      texture: tab.texture,
     }
     items = [...items, extracted]
     const placed = placeItems(

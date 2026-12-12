@@ -13,7 +13,7 @@ export const DEFAULT_FOLDER_RADIUS = 16
 export const MAX_FOLDER_RADIUS = 48
 
 export const folderFields = {
-  folderStyle: z.enum(["classic", "noise", "none"]),
+  folderStyle: z.enum(["linked", "noise", "classic", "none"]),
   folderRadius: z.number().min(0).max(MAX_FOLDER_RADIUS).optional(),
   folderBorder: z
     .custom<Parameters<typeof sanitizeFolderBorder>[0]>(validFolderBorder)
@@ -24,7 +24,7 @@ export const folderFields = {
 export type FolderStyle = z.infer<typeof folderFields.folderStyle>
 
 export const defaultFolderStyle = {
-  folderStyle: "noise" as FolderStyle,
+  folderStyle: "linked" as FolderStyle,
   folderBorder: DEFAULT_FOLDER_BORDER,
   folderShadow: "auto" as FolderShadow,
 }

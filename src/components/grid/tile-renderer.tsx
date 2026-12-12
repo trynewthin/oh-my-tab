@@ -9,9 +9,7 @@ import DotCanvasTile from "./tiles/dot-matrix/dot-canvas-tile"
 import TabBackground from "./shared/tab-background"
 import TabUI from "./tiles/bookmark/tab-ui"
 import TabSurface from "./shared/tab-surface"
-import ComponentBackground from "./shared/component-background"
 import FolderUI from "./tiles/folder/folder-ui"
-import FolderBorder from "./tiles/folder/folder-border"
 import FolderTabRow from "./tiles/folder/folder-tab-row"
 import TemplateTile from "./shared/template-tile"
 import SearchTile from "./tiles/search/search-tile"
@@ -92,6 +90,7 @@ export const TileRenderer = memo(function TileRenderer({
       return compactTab ? (
         <FolderTabRow
           tab={item}
+          material={item.texture}
           color={item.color}
           folderId={item.id}
           index={0}
@@ -111,22 +110,14 @@ export const TileRenderer = memo(function TileRenderer({
       )
     case "folder":
       return (
-        <>
-          <ComponentBackground
-            applyFolderShadow
-            scope={effectScope}
-            appearanceId={item.id}
-            color={item.color}
-            animated={!preview && !!item.dynamicEffect}
-          />
-          <FolderUI
-            item={item}
-            onOpen={onOpen}
-            DraggableTab={preview ? undefined : DraggableFolderTab}
-            tabs={folderTabs}
-          />
-          <FolderBorder />
-        </>
+        <FolderUI
+          item={item}
+          onOpen={onOpen}
+          preview={preview}
+          effectScope={effectScope}
+          DraggableTab={preview ? undefined : DraggableFolderTab}
+          tabs={folderTabs}
+        />
       )
   }
   return assertNever(item)

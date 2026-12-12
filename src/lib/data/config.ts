@@ -1,3 +1,4 @@
+import { normalizeItemTextures } from "@/lib/grid/item-texture"
 import { z } from "zod"
 import { CONFIG_VERSION } from "@/lib/data/version"
 import {
@@ -30,6 +31,11 @@ import { sanitizeSquareTabAppearance } from "@/lib/appearance/tab-appearance"
 export const homeFields = z.object(homeFieldShapes)
 
 export const homeSchema = homeFields
+  .extend({
+    folderStyle: homeFieldShapes.folderStyle.default(
+      defaultFolderStyle.folderStyle
+    ),
+  })
   .refine((home) => home.narrowGridColumns <= home.wideGridColumns, {
     path: ["narrowGridColumns"],
   })
@@ -98,7 +104,12 @@ export const searchSchema = z
 
 export const gridSchema = z
   .object({
-    items: z.array(z.custom<GridItem>(validGridItem)),
+    items: z.array(
+      z.preprocess(
+        (item) => normalizeItemTextures(item),
+        z.custom<GridItem>(validGridItem)
+      )
+    ),
     layouts: z.record(
       z.string(),
       z.record(

@@ -1,3 +1,4 @@
+import { validTexture } from "./item-texture"
 import { validGardenPlant } from "@/lib/garden/garden-plant"
 import { isComponentSize, isGridItemKind } from "@/lib/grid/registry"
 import { isUtilityWidget } from "@/lib/widgets/types"
@@ -16,6 +17,7 @@ export function validTabEntry(value: unknown): value is TabEntry {
   const entry = value as TabEntry
   return (
     validDynamicEffect(entry.dynamicEffect) &&
+    validTexture(entry.texture) &&
     validTabIcon(entry.icon) &&
     typeof entry.id === "string" &&
     typeof entry.name === "string" &&
@@ -53,6 +55,7 @@ export function validGridItem(value: unknown): value is GridItem {
   if (isUtilityWidget(typed)) return validUtilityWidget(typed)
   if (typed.kind === "todo")
     return (
+      validTexture(typed.texture) &&
       Array.isArray(typed.tasks) &&
       typed.tasks.length <= 200 &&
       typed.tasks.every(
@@ -101,7 +104,12 @@ export function validGridItem(value: unknown): value is GridItem {
     )
   if (typed.kind === "tab") return validTabEntry(typed)
   if (typed.kind === "template" || typed.kind === "search-minimal") return true
-  if (typed.kind === "folder") return typed.tabs.every(validTabEntry)
+  if (typed.kind === "folder")
+    return (
+      validTexture(typed.texture) &&
+      Array.isArray(typed.tabs) &&
+      typed.tabs.every(validTabEntry)
+    )
   assertNever(typed)
 }
 

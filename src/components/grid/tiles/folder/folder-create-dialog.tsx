@@ -1,3 +1,5 @@
+import type { HomeMaterial } from "@/lib/material/registry"
+import MaterialSelect from "@/components/grid/shared/material-select"
 import { toast } from "@/stores/toast-store"
 import { useState } from "react"
 import SettingItem from "@/components/settings/shared/setting-item"
@@ -16,10 +18,8 @@ import {
 } from "@/lib/grid/registry"
 import { configureComponent } from "@/lib/grid/factory"
 import { useTranslation } from "react-i18next"
-import ComponentBackground from "@/components/grid/shared/component-background"
 import ComponentCreateFrame from "@/components/grid/shared/component-create-frame"
 import FolderUI from "./folder-ui"
-import FolderBorder from "./folder-border"
 
 export default function FolderCreateDialog({
   onClose,
@@ -33,6 +33,7 @@ export default function FolderCreateDialog({
   const definition = getComponentDefinition("folder")
   const [name, setName] = useState("")
   const [size, setSize] = useState<GridItemSize>(definition.defaultSize)
+  const [texture, setTexture] = useState<HomeMaterial>()
   const [color, setColor] = useState(definition.defaultColor)
   const sizeOptions = getComponentSizeOptions("folder", "editor")
   const current = getComponentSize("folder", size) ?? definition.sizes[0]
@@ -44,6 +45,7 @@ export default function FolderCreateDialog({
     kind: "folder",
     name: name.trim() || componentDefaultName("folder", t),
     size: resolvedSize,
+    texture,
     color,
     tabs: [],
     dynamicEffect: false,
@@ -61,6 +63,7 @@ export default function FolderCreateDialog({
         kind: "folder",
         name: resolvedName,
         size: resolvedSize,
+        texture,
         color,
       })
     )
@@ -76,17 +79,7 @@ export default function FolderCreateDialog({
       description={t("grid.editor.descriptionWithName")}
       width={current.width}
       height={current.height}
-      preview={
-        <>
-          <ComponentBackground
-            applyFolderShadow
-            appearanceId={preview.id}
-            color={preview.color}
-          />
-          <FolderUI item={preview} onOpen={() => {}} />
-          <FolderBorder />
-        </>
-      }
+      preview={<FolderUI item={preview} preview onOpen={() => {}} />}
       sizeOptions={sizeOptions}
       size={size}
       onSizeChange={(value) => {
@@ -113,6 +106,7 @@ export default function FolderCreateDialog({
           onChange={setColor}
         />
       </SettingItem>
+      <MaterialSelect value={texture} onChange={setTexture} />
     </ComponentCreateFrame>
   )
 }

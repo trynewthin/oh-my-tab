@@ -239,12 +239,15 @@ export default {
     appearance: "Home appearance",
     gridScale: "Grid scale",
     gridScaleHint:
-      "Defaults to 100%. Shrink or enlarge the grid; it does not auto-fit the screen.",
+      "Defaults to 100%. The grid fits within the available screen width.",
+    gridScaleLimit:
+      "Showing a {{count}}-column grid at {{actual}}% (screen width limit).",
+    gridSwitchColumns: "Use a {{count}}-column grid",
     gridWideColumns: "Wide-screen columns",
     gridWideColumnsHint: "Component columns used when space is available.",
     gridNarrowColumns: "Narrow-screen columns",
     gridNarrowColumnsHint:
-      "Switches to this count after the wide layout shrinks below 80%.",
+      "Used when the wide layout would shrink below 80% or your target scale, whichever is lower. Below 640 px of available width, the grid shows at most two columns.",
     gridColumns: "{{count}} columns",
     layoutMode: "Top bar style",
     layoutTraditional: "Personalized",

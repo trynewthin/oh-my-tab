@@ -133,7 +133,7 @@ for (const [size, expectedRows] of [
       )
       .toEqual([0, 0, 0, 0])
     await page.setViewportSize({ width: 390, height: 969 })
-    await expect.poll(columnCount).toBe(2)
+    await expect.poll(columnCount).toBe(1)
     await page.setViewportSize({ width: 1440, height: 1000 })
     await expect.poll(columnCount).toBe(3)
     const folder = page.locator('[data-grid-item-id="folder"]')

@@ -14,7 +14,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import HomeSurface from "@/components/home/home-surface"
-import { gridOccupancyBox, resolveGridGeometry } from "@/lib/grid/grid-layout"
+import { gridOccupancyBox } from "@/lib/grid/grid-layout"
 import { cn } from "@/lib/utils"
 import {
   getComponentDefinition,
@@ -22,15 +22,8 @@ import {
   type ComponentSizeDefinition,
   type GridItemKind,
 } from "@/lib/grid/registry"
-import { useHomeSettingsStore } from "@/stores/home-settings-store"
+import { useHomeGridGeometry } from "@/hooks/use-home-grid-geometry"
 import { useTranslation } from "react-i18next"
-
-function homeGridTrackWidth() {
-  return (
-    document.querySelector("[data-tab-grid-track]")?.getBoundingClientRect()
-      .width ?? 0
-  )
-}
 
 const PREVIEW_SIDE_INSET = 48
 const PREVIEW_TOP_INSET = 56
@@ -85,21 +78,10 @@ export default function ComponentCreateFrame({
   const { t } = useTranslation()
   const { surface } = getComponentDefinition(kind)
   const previewClip = surface.preview !== "unclipped"
-  const wideGridColumns = useHomeSettingsStore((state) => state.wideGridColumns)
-  const narrowGridColumns = useHomeSettingsStore(
-    (state) => state.narrowGridColumns
-  )
-  const gridScale = useHomeSettingsStore((state) => state.gridScale)
+  const geometry = useHomeGridGeometry()
   const [dialog, setDialog] = useState<HTMLDivElement | null>(null)
   const [panel, setPanel] = useState<HTMLFormElement | null>(null)
-  const [trackWidth, setTrackWidth] = useState(homeGridTrackWidth)
   const [room, setRoom] = useState({ width: 0, height: 0, panelTop: 0 })
-  const geometry = resolveGridGeometry(
-    trackWidth,
-    wideGridColumns,
-    narrowGridColumns,
-    gridScale
-  )
   const box = gridOccupancyBox(geometry.trackWidth, width, height)
   const visualWidth = box.width * geometry.scale
   const visualHeight = box.height * geometry.scale
@@ -131,13 +113,6 @@ export default function ComponentCreateFrame({
       ? PREVIEW_TOP_INSET +
         Math.max(0, (previewAreaBottom - PREVIEW_TOP_INSET - scaledHeight) / 2)
       : PREVIEW_TOP_INSET
-
-  useLayoutEffect(() => {
-    const measureTrack = () => setTrackWidth(homeGridTrackWidth())
-    measureTrack()
-    window.addEventListener("resize", measureTrack)
-    return () => window.removeEventListener("resize", measureTrack)
-  }, [])
 
   useLayoutEffect(() => {
     if (!dialog || !panel) return
@@ -181,9 +156,30 @@ export default function ComponentCreateFrame({
       <DialogContent
         showCloseButton={false}
         overlayClassName={overlayClassName}
-        className={`h-[36rem] max-h-[calc(100svh-2rem)] overflow-hidden bg-transparent p-0 sm:max-w-xl ${contentClassName}`}
+        className={cn(
+          "h-[36rem] max-h-[calc(100svh-2rem)] overflow-hidden bg-transparent p-0 sm:max-w-xl",
+          kind === "tab" &&
+            "max-sm:flex max-sm:h-auto max-sm:max-h-[min(36rem,calc(100svh-2rem))] max-sm:flex-col",
+          contentClassName
+        )}
       >
-        <div ref={setDialog} className="absolute inset-0">
+        <div
+          ref={setDialog}
+          className={cn(
+            "absolute inset-0",
+            kind === "tab" &&
+              "max-sm:relative max-sm:flex max-sm:min-h-0 max-sm:flex-col max-sm:p-3"
+          )}
+        >
+          {kind === "tab" && (
+            <div
+              aria-hidden="true"
+              className="min-h-24 sm:hidden"
+              style={{
+                height: PREVIEW_TOP_INSET + visualHeight + PREVIEW_BOTTOM_INSET,
+              }}
+            />
+          )}
           <HomeSurface className="absolute inset-0" />
           <div
             className={`absolute inset-0 z-0 ${previewInteractive ? "" : "pointer-events-none"}`}
@@ -227,18 +223,25 @@ export default function ComponentCreateFrame({
           </DialogClose>
           <form
             ref={setPanel}
-            className="absolute right-3 bottom-3 left-3 z-10 max-h-[50%] overflow-y-auto rounded-2xl border border-black/10 bg-white/80 p-4 text-zinc-950 shadow-lg backdrop-blur-md sm:right-4 sm:bottom-4 sm:left-4 dark:border-white/10 dark:bg-zinc-900/80 dark:text-white"
+            className={cn(
+              "absolute right-3 bottom-3 left-3 z-10 flex max-h-[calc(100%-8rem)] flex-col rounded-2xl border border-black/10 bg-white/80 p-4 text-zinc-950 shadow-lg backdrop-blur-md sm:right-4 sm:bottom-4 sm:left-4 sm:max-h-[55%] dark:border-white/10 dark:bg-zinc-900/80 dark:text-white",
+              kind === "tab" && "max-sm:static max-sm:max-h-none max-sm:min-h-0"
+            )}
             onSubmit={submit}
           >
             <DialogTitle className="sr-only">{title}</DialogTitle>
             <DialogDescription className="sr-only">
               {description}
             </DialogDescription>
-            {children && <div className="space-y-3">{children}</div>}
+            {children && (
+              <div className="-m-1 min-h-0 space-y-3 overflow-y-auto p-1">
+                {children}
+              </div>
+            )}
             {(sizeOptions.length > 0 || onSubmit) && (
               <div
                 className={cn(
-                  "flex flex-wrap items-center justify-between gap-3",
+                  "flex shrink-0 flex-wrap items-center justify-between gap-3",
                   children && "mt-4"
                 )}
               >
@@ -265,7 +268,7 @@ export default function ComponentCreateFrame({
                   <span />
                 )}
                 {onSubmit && (
-                  <div className="flex shrink-0 items-center gap-2">
+                  <div className="ml-auto flex shrink-0 items-center gap-2">
                     <Button type="button" variant="outline" onClick={onClose}>
                       {cancelLabel ?? t("grid.editor.cancel")}
                     </Button>

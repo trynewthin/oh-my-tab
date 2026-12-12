@@ -32,6 +32,7 @@ export type DragSession = {
   sourceTodoIndex?: number
   todoTask?: TodoTask
   sourceSurface?: "preview" | "dialog"
+  dialogScale?: number
   dialogBounds?: Bounds
   dialogExited: boolean
 }

@@ -21,6 +21,22 @@ export function readGridItemBounds(
   return bounds
 }
 
+function isMultiColumn(surface: HTMLElement) {
+  const grid = surface.matches("[data-expanded-collection-grid]")
+    ? surface
+    : surface.querySelector("[data-expanded-collection-grid]")
+  return (
+    !!grid && getComputedStyle(grid).gridTemplateColumns.split(" ").length > 1
+  )
+}
+
+function beforeRow(point: Point, rect: DOMRect, multiColumn: boolean) {
+  return multiColumn
+    ? point.y < rect.top ||
+        (point.y <= rect.bottom && point.x < rect.left + rect.width / 2)
+    : point.y < rect.top + rect.height / 2
+}
+
 export function folderInsertionIndex(
   items: GridItem[],
   id: string,
@@ -40,6 +56,7 @@ export function folderInsertionIndex(
   )
   if (!surface) return remaining.length
   const viewport = surface.getBoundingClientRect()
+  const multiColumn = isMultiColumn(surface)
   const rows = Array.from(
     surface.querySelectorAll<HTMLElement>("[data-stack-row]")
   )
@@ -53,12 +70,7 @@ export function folderInsertionIndex(
       continue
     const rect = row.getBoundingClientRect()
     if (rect.bottom <= viewport.top || rect.top >= viewport.bottom) continue
-    if (
-      surface.dataset.folderSurface === "dialog" && window.innerWidth >= 1024
-        ? point.y < rect.top ||
-          (point.y <= rect.bottom && point.x < rect.left + rect.width / 2)
-        : point.y < rect.top + rect.height / 2
-    )
+    if (beforeRow(point, rect, multiColumn))
       return Math.max(
         0,
         remaining.findIndex((tab) => tab.id === row.dataset.tabId)
@@ -97,6 +109,7 @@ export function todoInsertionIndex(
       node.dataset.todoSurface === session.sourceSurface
   )
   if (!surface) return remaining.length
+  const multiColumn = isMultiColumn(surface)
   const rows = Array.from(
     surface.querySelectorAll<HTMLElement>("[data-stack-row]")
   )
@@ -108,10 +121,7 @@ export function todoInsertionIndex(
     )
       continue
     const rect = row.getBoundingClientRect()
-    if (
-      point.y < rect.top ||
-      (point.y <= rect.bottom && point.x < rect.left + rect.width / 2)
-    )
+    if (beforeRow(point, rect, multiColumn))
       return Math.max(
         0,
         remaining.findIndex((task) => task.id === row.dataset.tabId)

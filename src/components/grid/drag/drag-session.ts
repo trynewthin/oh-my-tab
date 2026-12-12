@@ -83,6 +83,7 @@ export function createDragSession({
         node.getAttribute("data-grid-item-id") === String(event.active.id)
     )
   }
+  const dialog = element?.closest<HTMLElement>("[data-expanded-collection]")
   const rect = element?.getBoundingClientRect()
   if (!item || !rect) return null
   const mouse = event.activatorEvent instanceof MouseEvent
@@ -112,9 +113,8 @@ export function createDragSession({
     sourceTodoIndex,
     todoTask,
     sourceSurface: data?.surface,
-    dialogBounds: element
-      ?.closest("[data-expanded-collection]")
-      ?.getBoundingClientRect(),
+    dialogBounds: dialog?.getBoundingClientRect(),
+    dialogScale: dialog ? Number(dialog.dataset.detailScale) : undefined,
     dialogExited: false,
   }
 }
@@ -182,14 +182,15 @@ export function commitDragSession({
     )
     committed = true
   } else if (action.kind === "grid" && action.ready) {
-    if (session.sourceFolderId)
+    if (session.sourceFolderId) {
       transferTab({
         tabId: session.item.id,
         fromFolderId: session.sourceFolderId,
         columns,
         position: action.position,
       })
-    else {
+      committed = true
+    } else {
       const target = { id: session.item.id, position: action.position }
       const positions = resolveDrop
         ? resolveDrop(session.positions, target)

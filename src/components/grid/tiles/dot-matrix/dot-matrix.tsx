@@ -16,10 +16,12 @@ import {
 } from "./responsive-layout"
 
 function MatrixContent({
+  scale,
   columns,
   showSeconds,
   preview,
 }: {
+  scale: number
   columns: number
   showSeconds: boolean
   preview: boolean
@@ -96,6 +98,7 @@ function MatrixContent({
       >
         {usePixi ? (
           <PixiMatrix
+            scale={scale}
             pixels={pixels}
             color={color}
             ocean={content === "breathing"}
@@ -128,9 +131,11 @@ function MatrixContent({
 }
 
 export default function DotMatrix({
+  scale = 1,
   showSeconds = true,
   preview = false,
 }: {
+  scale?: number
   showSeconds?: boolean
   preview?: boolean
 }) {
@@ -151,6 +156,7 @@ export default function DotMatrix({
     <div ref={container} className="min-h-[102px] w-full">
       {columns > 0 && (
         <MatrixContent
+          scale={scale}
           key={`${columns}-${content}-${text}`}
           columns={columns}
           showSeconds={showSeconds}

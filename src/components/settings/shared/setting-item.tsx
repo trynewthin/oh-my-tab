@@ -14,6 +14,7 @@ export default function SettingItem({
   htmlFor,
   labelId,
   description,
+  className,
   wide = false,
   children,
 }: {
@@ -21,6 +22,7 @@ export default function SettingItem({
   htmlFor?: string
   labelId?: string
   description?: ReactNode
+  className?: string
   wide?: boolean
   children: ReactNode
 }) {
@@ -33,7 +35,8 @@ export default function SettingItem({
         "grid items-center gap-3",
         wide
           ? "grid-cols-1 sm:grid-cols-[minmax(0,3fr)_minmax(0,7fr)]"
-          : "grid-cols-2 sm:grid-cols-[minmax(0,1fr)_11rem]"
+          : "grid-cols-2 sm:grid-cols-[minmax(0,1fr)_11rem]",
+        className
       )}
     >
       <div className="flex items-center gap-1">

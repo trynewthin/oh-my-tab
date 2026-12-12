@@ -9,7 +9,10 @@ import {
   type ReactNode,
 } from "react"
 import { createPortal } from "react-dom"
-import { mountCollectionFlip } from "./collection-flip-animator"
+import {
+  mountCollectionFlip,
+  type ExpansionBounds,
+} from "./collection-flip-animator"
 import { Button } from "@/components/ui/button"
 import CloseIcon from "@/components/ui/close-icon"
 import ComponentBackground from "./component-background"
@@ -44,7 +47,11 @@ export default function CollectionExpansion({
   border,
   children,
   dragActive = false,
-}: CollectionExpansionProps & { dragActive?: boolean }) {
+  bounds,
+}: CollectionExpansionProps & {
+  dragActive?: boolean
+  bounds: ExpansionBounds
+}) {
   const material = useCollectionMaterial(collection)
   const backgroundType = useHomeSettingsStore((state) => state.backgroundType)
   const panelRef = useRef<HTMLElement | null>(null)
@@ -57,15 +64,18 @@ export default function CollectionExpansion({
   }, [onClose])
 
   useLayoutEffect(() => {
-    const panel = panelRef.current
-    if (!panel) return
-    const animator = mountCollectionFlip(panel, collection.id)
-    animation.current = animator
     return () => {
+      animation.current?.dispose()
       animation.current = null
-      animator.dispose()
     }
   }, [collection.id])
+
+  useLayoutEffect(() => {
+    const panel = panelRef.current
+    if (!panel) return
+    if (animation.current) animation.current.resize(bounds)
+    else animation.current = mountCollectionFlip(panel, collection.id, bounds)
+  }, [collection.id, bounds])
 
   useLayoutEffect(() => {
     animation.current?.setSuspended(suspended)
@@ -114,7 +124,8 @@ export default function CollectionExpansion({
       aria-labelledby={titleId}
       tabIndex={-1}
       data-expanded-collection={collection.id}
-      className={`collection-expansion fixed isolate z-[60] overflow-hidden rounded-(--ui-radius-tile) border shadow-xl outline-none ${border ? "border-transparent" : ""} ${backgroundType === "solid" ? "bg-card" : "bg-transparent"}`}
+      data-detail-scale={bounds.detailScale}
+      className={`collection-expansion fixed isolate z-[60] origin-top-left overflow-hidden rounded-(--ui-radius-tile) border shadow-xl outline-none ${border ? "border-transparent" : ""} ${backgroundType === "solid" ? "bg-card" : "bg-transparent"}`}
     >
       {border}
       <ComponentBackground

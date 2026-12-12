@@ -75,7 +75,7 @@ export default function FolderPane() {
 
   return (
     <>
-      <AppearancePreviewStage>
+      <AppearancePreviewStage fitTiles>
         <AppearancePreviewTile
           item={favorites}
           className="top-[12%] left-[8%] -rotate-4"

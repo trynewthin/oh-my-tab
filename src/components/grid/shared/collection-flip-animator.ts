@@ -7,19 +7,25 @@ const HEADER_EXIT_DURATION = 0.12
 const HEADER_ENTER_DURATION = 0.38
 const HEADER_OFFSET_Y = 16
 
-function expandedBounds() {
-  const width = Math.min(
-    window.innerWidth >= 1024 ? 800 : 560,
-    window.innerWidth - 32
-  )
-  const height = Math.min(560, window.innerHeight - 48)
+export function expandedBounds(vw: number, vh: number, scale: number) {
+  const baseWidth = vw >= 1024 ? 800 : 560
+  const baseHeight = 560
+  const fit = Math.min((vw - 32) / baseWidth, (vh - 48) / baseHeight)
+  const detailScale = Math.max(1, Math.min(scale, fit))
+  const width = Math.min(baseWidth, vw - 32) * detailScale
+  const height = Math.min(baseHeight, vh - 48) * detailScale
   return {
-    left: (window.innerWidth - width) / 2,
-    top: (window.innerHeight - height) / 2,
-    width,
-    height,
+    detailScale,
+    destination: {
+      left: (vw - width) / 2,
+      top: (vh - height) / 2,
+      width,
+      height,
+    },
   }
 }
+
+export type ExpansionBounds = ReturnType<typeof expandedBounds>
 
 type Frame = {
   left: number
@@ -35,7 +41,10 @@ type CollectionFrame = Frame & {
 }
 
 function frame(element: Element): Frame {
-  const rect = element.getBoundingClientRect()
+  return frameValues(element.getBoundingClientRect())
+}
+
+function frameValues(rect: Frame): Frame {
   return {
     left: rect.left,
     top: rect.top,
@@ -83,6 +92,7 @@ function pinRows(rows: HTMLElement[], frames: CollectionFrame[]) {
     const value = frames[index]
     gsap.set(row, {
       position: "fixed",
+      autoRound: false,
       left: value.left,
       top: value.top,
       width: value.width,
@@ -146,7 +156,34 @@ function resetClosingStyles(panel: HTMLElement) {
   }
 }
 
-export function mountCollectionFlip(panel: HTMLElement, collectionId: string) {
+export function mountCollectionFlip(
+  panel: HTMLElement,
+  collectionId: string,
+  bounds: ExpansionBounds
+) {
+  let { detailScale } = bounds
+  const { destination } = bounds
+  // FLIP measurements and dnd-kit use viewport pixels. A transformed panel
+  // establishes the containing block for pinned rows, including at scale(1).
+  function panelFrame(value: Frame) {
+    return {
+      ...value,
+      width: value.width / detailScale,
+      height: value.height / detailScale,
+    }
+  }
+  function localFrame<T extends Frame>(value: T, parent: Frame) {
+    return {
+      ...value,
+      ...panelFrame(value),
+      left: (value.left - parent.left) / detailScale - panel.clientLeft,
+      top: (value.top - parent.top) / detailScale - panel.clientTop,
+    }
+  }
+  function layout() {
+    panel.style.transform = `scale(${detailScale})`
+    gsap.set(panel, { ...panelFrame(bounds.destination), autoRound: false })
+  }
   let closing = false
   let transition: gsap.core.Timeline | undefined
   let pendingFrame = 0
@@ -169,7 +206,7 @@ export function mountCollectionFlip(panel: HTMLElement, collectionId: string) {
     source.style.opacity = "0"
     source.style.pointerEvents = "none"
   }
-  const destination = expandedBounds()
+  layout()
   const start = origin
     ? {
         left: origin.left,
@@ -178,7 +215,7 @@ export function mountCollectionFlip(panel: HTMLElement, collectionId: string) {
         height: origin.height,
       }
     : destination
-  gsap.set(panel, { ...destination, opacity: 1 })
+  gsap.set(panel, { opacity: 1 })
   const grid = panel.querySelector<HTMLElement>(
     "[data-expanded-collection-grid]"
   )
@@ -199,8 +236,11 @@ export function mountCollectionFlip(panel: HTMLElement, collectionId: string) {
     )
   })
   if (grid && rows.length) {
-    grid.style.minHeight = `${grid.getBoundingClientRect().height}px`
-    pinRows(rows, startFrames)
+    grid.style.minHeight = `${grid.getBoundingClientRect().height / detailScale}px`
+    pinRows(
+      rows,
+      startFrames.map((value) => localFrame(value, start))
+    )
   }
   const header = panel.querySelector<HTMLElement>("[data-collection-header]")
   const title = panel.querySelector<HTMLElement>("[data-collection-title]")
@@ -221,7 +261,8 @@ export function mountCollectionFlip(panel: HTMLElement, collectionId: string) {
       lineHeight: sourceTitleStyle.lineHeight,
     })
   gsap.set(panel, {
-    ...start,
+    ...panelFrame(start),
+    autoRound: false,
     opacity: origin ? 1 : 0,
   })
   void panel.offsetWidth
@@ -237,7 +278,8 @@ export function mountCollectionFlip(panel: HTMLElement, collectionId: string) {
     timeline.to(
       panel,
       {
-        ...destination,
+        ...panelFrame(destination),
+        autoRound: false,
         opacity: 1,
         duration: reduced ? 0 : EXPAND_DURATION,
         ease: "power3.inOut",
@@ -248,7 +290,8 @@ export function mountCollectionFlip(panel: HTMLElement, collectionId: string) {
       timeline.to(
         row,
         {
-          ...destinationFrames[index],
+          ...localFrame(destinationFrames[index], destination),
+          autoRound: false,
           opacity: 1,
           "--stack-shade": 0,
           duration: reduced ? 0 : EXPAND_DURATION,
@@ -294,17 +337,16 @@ export function mountCollectionFlip(panel: HTMLElement, collectionId: string) {
   }
   if (reduced) play()
   else pendingFrame = requestAnimationFrame(play)
-  function resize() {
-    if (!closing)
-      gsap.to(panel, {
-        ...expandedBounds(),
-        duration: reduced ? 0 : 0.2,
-        overwrite: true,
-      })
+  function resize(next: ExpansionBounds) {
+    if (closing) return
+    cancelAnimationFrame(pendingFrame)
+    transition?.kill()
+    resetClosingStyles(panel)
+    bounds = next
+    detailScale = next.detailScale
+    layout()
   }
-  window.addEventListener("resize", resize)
   function dispose() {
-    window.removeEventListener("resize", resize)
     cancelAnimationFrame(pendingFrame)
     transition?.kill()
     gsap.killTweensOf(panel)
@@ -378,11 +420,16 @@ export function mountCollectionFlip(panel: HTMLElement, collectionId: string) {
       )
     })
     if (grid && rows.length) {
-      grid.style.minHeight = `${grid.getBoundingClientRect().height}px`
-      pinRows(rows, currentFrames)
+      grid.style.minHeight = `${grid.getBoundingClientRect().height / detailScale}px`
+      pinRows(
+        rows,
+        currentFrames.map((value) => localFrame(value, currentPanel))
+      )
     }
-    const targetTitle = sourceTitle ? frame(sourceTitle) : null
-    const currentTitle = title ? frame(title) : null
+    const targetTitle = sourceTitle
+      ? localFrame(frame(sourceTitle), targetPanel)
+      : null
+    const currentTitle = title ? localFrame(frame(title), currentPanel) : null
     if (header) gsap.set(header, { clearProps: "transform" })
     if (title && currentTitle)
       gsap.set(title, { ...currentTitle, position: "fixed", margin: 0 })
@@ -405,7 +452,8 @@ export function mountCollectionFlip(panel: HTMLElement, collectionId: string) {
       timeline.to(
         panel,
         {
-          ...(origin ? targetPanel : { opacity: 0 }),
+          ...(origin ? panelFrame(targetPanel) : { opacity: 0 }),
+          autoRound: false,
           duration: reduced ? 0 : COLLAPSE_DURATION,
           ease: "power3.inOut",
           overwrite: true,
@@ -416,10 +464,8 @@ export function mountCollectionFlip(panel: HTMLElement, collectionId: string) {
         timeline.to(
           row,
           {
-            left: targetFrames[index].left,
-            top: targetFrames[index].top,
-            width: targetFrames[index].width,
-            height: targetFrames[index].height,
+            ...localFrame(frameValues(targetFrames[index]), targetPanel),
+            autoRound: false,
             opacity: targetFrames[index].opacity,
             zIndex: targetFrames[index].zIndex,
             "--stack-shade": targetFrames[index].shade,
@@ -454,5 +500,5 @@ export function mountCollectionFlip(panel: HTMLElement, collectionId: string) {
     else pendingFrame = requestAnimationFrame(play)
   }
 
-  return { close, setSuspended, dispose }
+  return { close, setSuspended, resize, dispose }
 }

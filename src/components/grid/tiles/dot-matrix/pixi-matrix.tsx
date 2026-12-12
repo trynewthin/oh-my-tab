@@ -5,6 +5,7 @@ import { CELL_SIZE, CELL_GAP } from "./responsive-layout"
 import type { Container, Sprite, Texture, WebGLRenderer } from "pixi.js"
 
 type Props = {
+  scale?: number
   pixels: Bitmap
   color: string
   ocean: boolean
@@ -97,7 +98,13 @@ export default function PixiMatrix(props: Props) {
             )
           }
           let dirty = false
-          if (columns !== state.columns || rows !== state.rows) {
+          const resolution =
+            (window.devicePixelRatio || 1) * (latest.current.scale ?? 1)
+          if (
+            columns !== state.columns ||
+            rows !== state.rows ||
+            renderer.resolution !== resolution
+          ) {
             stage.removeChildren().forEach((child) => child.destroy())
             state.sprites = pixels.flatMap((row, y) =>
               row.map((_, x) => {
@@ -116,7 +123,8 @@ export default function PixiMatrix(props: Props) {
             state.colors = []
             renderer.resize(
               columns * (CELL_SIZE + CELL_GAP) - CELL_GAP,
-              rows * (CELL_SIZE + CELL_GAP) - CELL_GAP
+              rows * (CELL_SIZE + CELL_GAP) - CELL_GAP,
+              resolution
             )
             dirty = true
           }

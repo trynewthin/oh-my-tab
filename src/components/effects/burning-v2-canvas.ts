@@ -1,3 +1,4 @@
+import { materialPixelRatio } from "./surface-canvas"
 import type { BurningV2Settings } from "@/lib/material/burning-v2"
 import {
   buildBurningV2Ramp,
@@ -9,6 +10,7 @@ import {
 type Surface = {
   width: number
   height: number
+  visualScale?: number
   color: string
   dark: boolean
   coverage: number
@@ -44,7 +46,11 @@ export function createBurningV2Canvas(canvas: HTMLCanvasElement, seed: number) {
   return {
     update(next: Surface) {
       if (!next.width || !next.height) return
-      const ratio = Math.min(2, window.devicePixelRatio || 1)
+      const ratio = materialPixelRatio(
+        next.width,
+        next.height,
+        next.visualScale
+      )
       const width = Math.round(next.width * ratio)
       const height = Math.round(next.height * ratio)
       if (canvas.width !== width) canvas.width = width

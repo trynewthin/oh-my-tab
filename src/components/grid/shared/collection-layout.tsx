@@ -27,7 +27,7 @@ export const CollectionViewport = forwardRef<
       className={cn(
         "min-h-0 flex-1 [scrollbar-width:none] overflow-x-hidden overflow-y-auto overscroll-contain rounded-[inherit] [overflow-anchor:none] [&::-webkit-scrollbar]:hidden",
         expanded &&
-          "min-h-24 outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          "@container min-h-24 outline-none focus-visible:ring-2 focus-visible:ring-ring",
         className
       )}
       onKeyDown={(event) => {
@@ -73,7 +73,8 @@ export function CollectionGrid({
     <div
       role="list"
       className={cn(
-        expanded && "grid grid-cols-2 gap-2 lg:grid-cols-3",
+        expanded &&
+          "grid grid-cols-1 gap-2 @min-[480px]:grid-cols-2 @min-[680px]:grid-cols-3",
         className
       )}
       {...props}

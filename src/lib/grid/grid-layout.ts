@@ -48,6 +48,10 @@ function gridMetrics(columns: number, compact: boolean) {
   }
 }
 
+export function resolveChromeScale(scale: number, viewportHeight: number) {
+  return Math.max(1, Math.min(scale, 1.5, viewportHeight / 900))
+}
+
 export function resolveGridGeometry(
   availableWidth: number,
   wideComponentColumns: GridComponentColumnCount = DEFAULT_WIDE_GRID_COLUMNS,
@@ -56,31 +60,34 @@ export function resolveGridGeometry(
 ) {
   const wideColumns = wideComponentColumns * 4
   const wideTrackWidth = gridTrackWidth(wideColumns)
-  const wideFitScale =
-    availableWidth > 0 ? Math.min(1, availableWidth / wideTrackWidth) : 1
-  const componentColumns =
-    availableWidth > 0 &&
-    narrowComponentColumns < wideComponentColumns &&
-    wideFitScale < MIN_COMFORTABLE_GRID_SCALE
-      ? narrowComponentColumns
-      : wideComponentColumns
-  const metrics = gridMetrics(
-    componentColumns * 4,
-    availableWidth > 0 && availableWidth < 640
-  )
-  const trackWidth = gridTrackWidth(metrics.columns)
-  const fitScale =
-    availableWidth > 0 ? Math.min(1, availableWidth / trackWidth) : 1
   const appliedUserScale = clampGridScale(userScale) ?? DEFAULT_GRID_SCALE
-  const scale = fitScale * appliedUserScale
+  const wideWidthLimit =
+    availableWidth > 0 ? availableWidth / wideTrackWidth : Infinity
+  const wideEffectiveScale = Math.min(appliedUserScale, wideWidthLimit)
+  const compact = availableWidth > 0 && availableWidth < 640
+  const narrow =
+    narrowComponentColumns < wideComponentColumns &&
+    wideEffectiveScale < Math.min(appliedUserScale, MIN_COMFORTABLE_GRID_SCALE)
+  const selectedColumns = narrow ? narrowComponentColumns : wideComponentColumns
+  const componentColumns = compact && selectedColumns > 2 ? 2 : selectedColumns
+  const metrics = gridMetrics(componentColumns * 4, compact)
+  const trackWidth = gridTrackWidth(metrics.columns)
+  const widthLimit = availableWidth > 0 ? availableWidth / trackWidth : Infinity
+  const fitScale = Math.min(1, widthLimit)
+  const scale = Math.min(appliedUserScale, widthLimit)
   return {
     metrics,
     componentColumns,
     trackWidth,
     fitScale,
+    narrow,
+    widthLimit: availableWidth > 0 ? widthLimit : null,
     userScale: appliedUserScale,
     scale,
-    visualWidth: trackWidth * scale,
+    visualWidth:
+      availableWidth > 0
+        ? Math.min(availableWidth, trackWidth * scale)
+        : trackWidth * scale,
   }
 }
 

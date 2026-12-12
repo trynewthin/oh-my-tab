@@ -16,8 +16,14 @@ export function createSunCausticsCanvas(
   return createSurfaceCanvas<SunCausticsSettings>(
     canvas,
     seed,
-    (ctx, frame, palette, params) => {
-      const accelerated = drawSunCausticsWebGL(ctx, frame, palette, params)
+    (ctx, frame, palette, params, visualScale) => {
+      const accelerated = drawSunCausticsWebGL(
+        ctx,
+        frame,
+        palette,
+        params,
+        visualScale
+      )
       const renderer = accelerated ? "webgl2" : "canvas2d"
       if (canvas.dataset && canvas.dataset.renderer !== renderer)
         canvas.dataset.renderer = renderer

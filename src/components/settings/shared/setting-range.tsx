@@ -12,6 +12,7 @@ export default function SettingRange({
   step = 1,
   unit,
   accentColor,
+  limit,
   editable = true,
   showValue = true,
   formatValue,
@@ -25,12 +26,17 @@ export default function SettingRange({
   step?: number
   unit?: string
   accentColor?: string
+  limit?: number | null
   editable?: boolean
   showValue?: boolean
   formatValue?: (value: number) => string
   onChange: (value: number) => void
 }) {
   const { t } = useTranslation()
+  const limitPosition =
+    limit != null && limit < max
+      ? Math.max(0, (limit - min) / (max - min)) * 100
+      : null
   const [draft, setDraft] = useState<string | null>(null)
 
   function commit(raw: string) {
@@ -58,7 +64,13 @@ export default function SettingRange({
           if (Number.isFinite(next)) onChange(next)
         }}
         className="min-w-0 flex-1 outline-none"
-        style={{ accentColor }}
+        style={{
+          accentColor,
+          maskImage:
+            limitPosition === null
+              ? undefined
+              : `linear-gradient(to right, black ${limitPosition}%, rgb(0 0 0 / 55%) ${limitPosition}%)`,
+        }}
       />
       {showValue &&
         (editable ? (

@@ -1,3 +1,5 @@
+import { useGridViewportStore } from "@/stores/grid-viewport-store"
+import { MaterialScaleContext } from "@/components/effects/material-scale-context"
 import { useGridSelectionStore } from "@/stores/grid-selection-store"
 import { useGridEditingSession } from "./use-grid-editing-session"
 import ComponentEditPopover from "./component-edit-popover"
@@ -97,6 +99,25 @@ export default function Grid({
     trackWidth,
   })
   const sourceWidth = trackWidth ?? measuredWidth
+  useLayoutEffect(() => {
+    if (preview) return
+    const publish = () =>
+      useGridViewportStore.setState({
+        availableWidth: sourceWidth,
+        viewportWidth: window.innerWidth,
+        viewportHeight: window.innerHeight,
+      })
+    publish()
+    window.addEventListener("resize", publish)
+    return () => window.removeEventListener("resize", publish)
+  }, [preview, sourceWidth])
+
+  useLayoutEffect(() => {
+    if (!preview)
+      return () =>
+        useGridViewportStore.setState(useGridViewportStore.getInitialState())
+  }, [preview])
+
   const geometry = resolveGridGeometry(
     sourceWidth,
     wideGridColumns,
@@ -286,7 +307,7 @@ export default function Grid({
     <section
       data-tour="grid"
       aria-label={t("grid.chrome.grid")}
-      className={`min-h-0 w-full ${fullViewport ? "" : "mx-auto max-w-[1280px]"}`}
+      className="min-h-0 w-full"
     >
       <DndContext
         sensors={sensors}
@@ -330,82 +351,86 @@ export default function Grid({
                   : undefined,
             }}
           >
-            {(width > 0 ? items : []).map((item) => (
-              <DraggableGridItem
-                Tile={TileRenderer}
-                key={item.id}
-                item={item}
-                bulkMoving={!!bulkPlacements && selectedIds.includes(item.id)}
-                selection={
-                  selecting
-                    ? {
-                        selected: selectedIds.includes(item.id),
-                        onToggle: () => toggleSelection(item.id),
-                        label: t("grid.chrome.selectItem", { name: item.name }),
-                      }
-                    : undefined
-                }
-                onAnchorChange={
-                  editedItem?.id === item.id ? setEditorAnchor : undefined
-                }
-                onAddControl={
-                  editedItem?.id === item.id ? openDockDialog : undefined
-                }
-                onRemoveControl={
-                  editedItem?.id === item.id ? openSlotRemoval : undefined
-                }
-                resize={
-                  editedItem?.id === item.id
-                    ? {
-                        columns,
-                        columnStep,
-                        rowStep,
-                        onPreview: previewResize,
-                        onCommit: (id, size) => {
-                          const next = savedItems.map((entry) =>
-                            entry.id === id
-                              ? ({ ...entry, size } as GridItem)
-                              : entry
-                          )
-                          const nextPlacements = placeItems(
-                            next,
-                            columns,
-                            positions,
-                            { id, position: positions[id] ?? { x: 0, y: 0 } },
-                            [id]
-                          )
-                          resizeItem(id, size)
-                          setLayout(columns, positionsOnly(nextPlacements))
-                        },
-                      }
-                    : undefined
-                }
-                placement={
-                  !dragging?.sourceFolderId && dragging?.item.id === item.id
-                    ? {
-                        ...dragging.origin,
-                        height: itemHeight(item),
-                        width: itemWidth(item, columns),
-                      }
-                    : (bulkPlacements ?? placements)[item.id]
-                }
-                dropProgress={
-                  intent.kind === "slot" && intent.slotId === item.id
-                    ? 1
-                    : intent.kind === "folder" && intent.folderId === item.id
-                      ? intent.progress
+            <MaterialScaleContext value={Math.max(1, coordinateScale)}>
+              {(width > 0 ? items : []).map((item) => (
+                <DraggableGridItem
+                  Tile={TileRenderer}
+                  key={item.id}
+                  item={item}
+                  bulkMoving={!!bulkPlacements && selectedIds.includes(item.id)}
+                  selection={
+                    selecting
+                      ? {
+                          selected: selectedIds.includes(item.id),
+                          onToggle: () => toggleSelection(item.id),
+                          label: t("grid.chrome.selectItem", {
+                            name: item.name,
+                          }),
+                        }
                       : undefined
-                }
-                folderTabs={folderPreviews.get(item.id)}
-                todoTasks={
-                  item.kind === "todo" && todoIntentId === item.id
-                    ? todoPreview
-                    : undefined
-                }
-                onOpen={openItem}
-                onEdit={editItem}
-              />
-            ))}
+                  }
+                  onAnchorChange={
+                    editedItem?.id === item.id ? setEditorAnchor : undefined
+                  }
+                  onAddControl={
+                    editedItem?.id === item.id ? openDockDialog : undefined
+                  }
+                  onRemoveControl={
+                    editedItem?.id === item.id ? openSlotRemoval : undefined
+                  }
+                  resize={
+                    editedItem?.id === item.id
+                      ? {
+                          columns,
+                          columnStep,
+                          rowStep,
+                          onPreview: previewResize,
+                          onCommit: (id, size) => {
+                            const next = savedItems.map((entry) =>
+                              entry.id === id
+                                ? ({ ...entry, size } as GridItem)
+                                : entry
+                            )
+                            const nextPlacements = placeItems(
+                              next,
+                              columns,
+                              positions,
+                              { id, position: positions[id] ?? { x: 0, y: 0 } },
+                              [id]
+                            )
+                            resizeItem(id, size)
+                            setLayout(columns, positionsOnly(nextPlacements))
+                          },
+                        }
+                      : undefined
+                  }
+                  placement={
+                    !dragging?.sourceFolderId && dragging?.item.id === item.id
+                      ? {
+                          ...dragging.origin,
+                          height: itemHeight(item),
+                          width: itemWidth(item, columns),
+                        }
+                      : (bulkPlacements ?? placements)[item.id]
+                  }
+                  dropProgress={
+                    intent.kind === "slot" && intent.slotId === item.id
+                      ? 1
+                      : intent.kind === "folder" && intent.folderId === item.id
+                        ? intent.progress
+                        : undefined
+                  }
+                  folderTabs={folderPreviews.get(item.id)}
+                  todoTasks={
+                    item.kind === "todo" && todoIntentId === item.id
+                      ? todoPreview
+                      : undefined
+                  }
+                  onOpen={openItem}
+                  onEdit={editItem}
+                />
+              ))}
+            </MaterialScaleContext>
           </div>
         </div>
         {overlay}

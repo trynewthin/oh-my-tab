@@ -8,11 +8,21 @@ import {
   type SurfacePalette,
 } from "@/lib/material/surface-math"
 
+// Limit each backing store to 1536² pixels, including zoomed collection surfaces.
+export function materialPixelRatio(width: number, height: number, scale = 1) {
+  return Math.min(
+    Math.min(2, window.devicePixelRatio || 1) * scale,
+    4,
+    1536 / Math.max(width, height)
+  )
+}
+
 type SurfaceSettings = { colorMode: SurfaceColorMode; speed: number }
 type SurfaceUpdate<Params> = Omit<
   SurfaceFrame,
   "seed" | "time" | "visibility"
 > & {
+  visualScale?: number
   color: string
   dark: boolean
   params: Params
@@ -43,7 +53,8 @@ export function createSurfaceCanvas<Params extends SurfaceSettings>(
     ctx: CanvasRenderingContext2D,
     frame: SurfaceFrame,
     palette: SurfacePalette,
-    params: Params
+    params: Params,
+    visualScale: number
   ) => void
 ): SurfaceRenderer<Params> | null {
   const ctx = canvas.getContext("2d")
@@ -56,7 +67,7 @@ export function createSurfaceCanvas<Params extends SurfaceSettings>(
 
   return {
     update(next) {
-      ratio = Math.min(2, window.devicePixelRatio || 1)
+      ratio = materialPixelRatio(next.width, next.height, next.visualScale)
       const width = Math.round(next.width * ratio)
       const height = Math.round(next.height * ratio)
       if (canvas.width !== width) canvas.width = width
@@ -94,7 +105,8 @@ export function createSurfaceCanvas<Params extends SurfaceSettings>(
           visibility,
         },
         palette,
-        params
+        params,
+        surface.visualScale ?? 1
       )
     },
   }

@@ -116,15 +116,15 @@ export default function TabsPane() {
       },
       {
         item: previewTab(t("settings.previews.newTab"), "small"),
-        className: "top-[66%] left-[4%] rotate-1",
+        className: "top-[62%] left-[4%] rotate-1",
       },
       {
         item: previewTab("Oh My Tab", "square-medium"),
-        className: "top-[10%] left-[max(60%,16.75rem)] rotate-3",
+        className: "top-[10%] left-[59%] rotate-3",
       },
       {
         item: previewTab(t("settings.previews.extensions"), "square-small"),
-        className: "top-[58%] left-[max(77%,21.5rem)] -rotate-6",
+        className: "top-[58%] left-[86%] -rotate-6",
       },
     ],
     [t]
@@ -142,7 +142,7 @@ export default function TabsPane() {
 
   return (
     <>
-      <AppearancePreviewStage>
+      <AppearancePreviewStage fitTiles>
         {samples.map(({ item, className }) => (
           <AppearancePreviewTile
             key={item.id}

@@ -351,3 +351,105 @@ for (const charged of [false, true]) {
     }
   })
 }
+
+for (const kind of ["folder", "todo"] as const) {
+  test(`expanded ${kind} follows the grid scale during reorder and resize`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 2560, height: 1440 })
+    await page.addInitScript((kind) => {
+      const entries = Array.from({ length: 6 }, (_, i) =>
+        kind === "folder"
+          ? { id: "row" + i, name: "链接" + i, url: "https://example.com/" + i }
+          : { id: "row" + i, text: "任务" + i, done: false }
+      )
+      const item = {
+        kind,
+        id: "collection",
+        name: "列表",
+        size: "large",
+        color: "#3478f6",
+        texture: "topo-contour",
+        [kind === "folder" ? "tabs" : "tasks"]: entries,
+      }
+      for (const [key, state] of Object.entries({
+        onboarding: { seen: true },
+        "home-settings": { gridScale: 2 },
+        "tab-grid": { items: [item], layouts: {} },
+      })) {
+        localStorage.setItem(
+          "omt." + key,
+          JSON.stringify({ state, version: 0 })
+        )
+      }
+    }, kind)
+    await page.goto("/")
+    const source = page.locator('[data-grid-item-id="collection"]')
+    await source.locator("[data-collection-title]").click()
+    const panel = page.locator("[data-expanded-collection]")
+    const rows = panel.locator("[data-stack-row]")
+    const overlay = page.locator("[data-tab-grid-overlay]")
+    await expect(rows.first()).toHaveCSS("position", "relative")
+    await expect(panel).toHaveAttribute("data-detail-scale", "2")
+    const start = async () => {
+      const box = (await rows.first().boundingBox())!
+      expect(box.height).toBe(96)
+      await page.mouse.move(box.x + box.width / 2, box.y + 48)
+      await page.mouse.down()
+      await page.mouse.move(box.x + box.width / 2 + 12, box.y + 48, {
+        steps: 4,
+      })
+      await expect(overlay).toBeVisible()
+      await expect
+        .poll(async () =>
+          Math.abs((await overlay.boundingBox())!.x - box.x - 12)
+        )
+        .toBeLessThan(1)
+      return box
+    }
+    const target = (await rows.nth(2).boundingBox())!
+    await start()
+    await page.mouse.move(target.x + target.width * 0.8, target.y + 48, {
+      steps: 10,
+    })
+    await page.mouse.up()
+    await expect(rows.nth(2)).toHaveAttribute("data-tab-id", "row0")
+    await page.setViewportSize({ width: 820, height: 850 })
+    await expect
+      .poll(async () => (await panel.boundingBox())?.width)
+      .toBeCloseTo((560 * 740) / 588, 0)
+    const columns = () =>
+      panel
+        .locator("[data-expanded-collection-grid]")
+        .evaluate(
+          (e) => getComputedStyle(e).gridTemplateColumns.split(" ").length
+        )
+    await expect.poll(columns).toBe(2)
+    await page.setViewportSize({ width: 390, height: 844 })
+    await expect.poll(columns).toBe(1)
+    await expect(panel).toHaveAttribute("data-detail-scale", "1")
+    await page.setViewportSize({ width: 2560, height: 1440 })
+    await expect.poll(columns).toBe(3)
+    await expect(panel).toHaveAttribute("data-detail-scale", "2")
+    if (kind === "folder") {
+      const grid = (await page.locator("[data-tab-grid-track]").boundingBox())!
+      const box = await start()
+      const x = grid.x + 12 * 151,
+        y = grid.y + 151
+      await page.mouse.move(x + box.width / 2, y + 48, { steps: 12 })
+      await expect
+        .poll(async () => (await overlay.boundingBox())?.width)
+        .toBeCloseTo(572, 0)
+      await page.mouse.up()
+      const tab = page.locator('[data-grid-item-id="row1"]')
+      await expect(tab).toBeVisible()
+      await expect
+        .poll(async () => await tab.boundingBox())
+        .toMatchObject({ x, y, width: 572, height: 119 })
+    } else {
+      await page.mouse.click(8, 8)
+    }
+    await expect(panel).toHaveCount(0)
+    await expect(source).toHaveCSS("visibility", "visible")
+  })
+}

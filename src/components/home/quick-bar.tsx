@@ -1,5 +1,5 @@
 import { Globe } from "@phosphor-icons/react"
-import { useEffect, useLayoutEffect, useRef, useState } from "react"
+import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 
 import { runSystemAction } from "@/application/system-actions"
@@ -7,7 +7,7 @@ import { systemActionIcons } from "@/components/ui/system-action-icons"
 import { useSystemActionState } from "@/hooks/use-system-action-state"
 import TabIcon from "@/components/grid/shared/tab-icon"
 import { systemActionRegistry } from "@/lib/system-actions"
-import { resolveGridGeometry } from "@/lib/grid/grid-layout"
+import { useHomeGridGeometry } from "@/hooks/use-home-grid-geometry"
 import type {
   QuickBarCenter as QuickBarCenterConfig,
   QuickBarConfig,
@@ -135,39 +135,23 @@ export function QuickBarTrack({ config }: { config: QuickBarConfig }) {
 
 export default function QuickBar() {
   const quickBar = useHomeSettingsStore((state) => state.quickBar)
-  const wideGridColumns = useHomeSettingsStore((state) => state.wideGridColumns)
-  const narrowGridColumns = useHomeSettingsStore(
-    (state) => state.narrowGridColumns
-  )
-  const gridScale = useHomeSettingsStore((state) => state.gridScale)
-  const container = useRef<HTMLDivElement>(null)
-  const [availableWidth, setAvailableWidth] = useState(0)
-  useLayoutEffect(() => {
-    const element = container.current
-    if (!element) return
-    const update = () =>
-      setAvailableWidth(element.getBoundingClientRect().width)
-    update()
-    const observer = new ResizeObserver(update)
-    observer.observe(element)
-    return () => observer.disconnect()
-  }, [])
-  const geometry = resolveGridGeometry(
-    availableWidth,
-    wideGridColumns,
-    narrowGridColumns,
-    gridScale
-  )
-  const trackWidth = availableWidth > 0 ? geometry.visualWidth : undefined
-
+  const { availableWidth, visualWidth, chromeScale } = useHomeGridGeometry()
   return (
-    <div ref={container} className="sticky top-0 z-40 w-full pt-2">
+    <div
+      className="sticky top-0 z-40 w-full"
+      style={{ paddingTop: 8 * chromeScale }}
+    >
       <div
         aria-hidden="true"
-        className="quick-bar-backdrop pointer-events-none absolute inset-x-0 top-0 h-10"
+        className="quick-bar-backdrop pointer-events-none absolute inset-0"
       />
-      <div className="relative z-10 mx-auto" style={{ width: trackWidth }}>
-        <QuickBarTrack config={quickBar} />
+      <div
+        className="relative z-10 mx-auto"
+        style={{ width: availableWidth > 0 ? visualWidth : undefined }}
+      >
+        <div style={{ zoom: chromeScale }}>
+          <QuickBarTrack config={quickBar} />
+        </div>
       </div>
     </div>
   )

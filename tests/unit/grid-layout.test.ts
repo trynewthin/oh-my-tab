@@ -11,6 +11,7 @@ import {
   MIN_COMFORTABLE_GRID_SCALE,
   placeItems,
   resolveGridGeometry,
+  resolveChromeScale,
 } from "@/lib/grid/grid-layout"
 import type { GridItem, TemplateItem } from "@/lib/grid/types"
 
@@ -102,9 +103,9 @@ describe("grid metrics", () => {
     expect(narrow.trackWidth).toBe(890)
 
     const tiny = resolveGridGeometry(320, 5, 3)
-    expect(tiny.componentColumns).toBe(3)
+    expect(tiny.componentColumns).toBe(2)
     expect(tiny.visualWidth).toBeCloseTo(320)
-    expect(tiny.scale).toBeCloseTo(320 / 890)
+    expect(tiny.scale).toBeCloseTo(320 / 588)
   })
 
   test("defaults use four wide columns and two narrow columns", () => {
@@ -121,7 +122,7 @@ describe("grid metrics", () => {
     expect(narrow.scale).toBe(1)
   })
 
-  test("multiplies the fit scale by the user scale", () => {
+  test("caps zoom without reducing the selected columns or compounding shrinkage", () => {
     const wideTrackWidth = gridTrackWidth(16)
     const scaled = resolveGridGeometry(
       wideTrackWidth * MIN_COMFORTABLE_GRID_SCALE,
@@ -131,16 +132,65 @@ describe("grid metrics", () => {
     )
     expect(scaled.fitScale).toBeCloseTo(MIN_COMFORTABLE_GRID_SCALE)
     expect(scaled.userScale).toBe(1.5)
-    expect(scaled.scale).toBeCloseTo(MIN_COMFORTABLE_GRID_SCALE * 1.5)
-    expect(scaled.visualWidth).toBeCloseTo(
-      wideTrackWidth * MIN_COMFORTABLE_GRID_SCALE * 1.5
-    )
+    expect(scaled.componentColumns).toBe(4)
+    expect(scaled.scale).toBeCloseTo(MIN_COMFORTABLE_GRID_SCALE)
+    expect(resolveGridGeometry(500, 4, 2, 0.7).scale).toBeCloseTo(0.7)
+    expect(resolveGridGeometry(342, 4, 2, 0.7).scale).toBeCloseTo(342 / 588)
+    expect(resolveGridGeometry(0, 4, 2, 1.5).scale).toBe(1.5)
 
     const shrunk = resolveGridGeometry(3600, 4, 2, 0.6)
     expect(shrunk.fitScale).toBe(1)
     expect(shrunk.scale).toBeCloseTo(0.6)
     expect(shrunk.visualWidth).toBeCloseTo(gridTrackWidth(16) * 0.6)
   })
+
+  test("a requested reduction can keep the wide layout on a laptop", () => {
+    const reduced = resolveGridGeometry(1184, 6, 2, 0.6)
+    expect(reduced.componentColumns).toBe(6)
+    expect(reduced.scale).toBeCloseTo(0.6)
+    expect(reduced.visualWidth).toBeCloseTo(1077.6)
+    expect(reduced.widthLimit).toBeCloseTo(1184 / 1796)
+    expect(resolveGridGeometry(1184, 6, 2, 1).componentColumns).toBe(2)
+    expect(resolveGridGeometry(0).widthLimit).toBeNull()
+  })
+
+  test.each([
+    [0.58, 844, 1],
+    [1, 2160, 1],
+    [1.5, 1080, 1.2],
+    [2, 1440, 1.5],
+    [1.8, 2160, 1.5],
+  ])("chrome at %i scale and %ipx height", (scale, height, expected) => {
+    expect(resolveChromeScale(scale, height)).toBeCloseTo(expected)
+  })
+
+  test("compact screens keep one or two columns below 640px", () => {
+    expect(resolveGridGeometry(320, 5, 1).componentColumns).toBe(1)
+    expect(resolveGridGeometry(342).componentColumns).toBe(2)
+    expect(resolveGridGeometry(639, 8, 4).componentColumns).toBe(2)
+    expect(resolveGridGeometry(640, 8, 4).componentColumns).toBe(4)
+  })
+
+  test.each([1280, 2560, 3440, 3840])(
+    "fits all zoom steps at %ipx",
+    (viewport) => {
+      const width = viewport - 96
+      for (const columns of GRID_COMPONENT_COLUMNS) {
+        for (let step = 6; step <= 20; step++) {
+          const grid = resolveGridGeometry(width, columns, 2, step / 10)
+          const fits =
+            width / gridTrackWidth(columns * 4) >= Math.min(0.8, step / 10)
+          expect(grid.componentColumns).toBe(
+            fits ? columns : Math.min(2, columns)
+          )
+          expect(grid.visualWidth).toBeLessThanOrEqual(width)
+          expect(grid.visualWidth).toBeCloseTo(
+            Math.min(width, (grid.trackWidth * step) / 10)
+          )
+        }
+      }
+    }
+  )
 
   test("keeps a 4K-wide container at scale 1 and 16 columns by default", () => {
     const wide = resolveGridGeometry(3600)

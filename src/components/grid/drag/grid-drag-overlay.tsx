@@ -1,3 +1,4 @@
+import { MaterialScaleContext } from "@/components/effects/material-scale-context"
 import { Check } from "@phosphor-icons/react"
 import { useMemo, type ComponentType } from "react"
 import { createPortal } from "react-dom"
@@ -32,7 +33,7 @@ export default function GridDragOverlay({
   columnStep,
   rowStep,
   gridGap,
-  contentScale = 1,
+  contentScale: gridScale = 1,
   Tile,
 }: {
   Tile: ComponentType<TileRendererProps>
@@ -111,6 +112,10 @@ export default function GridDragOverlay({
   const surface = dragging && getComponentDefinition(dragging.item.kind).surface
   const border = surface?.frameBorder ?? "none"
   const embeddedInput = surface?.preview === "embedded-input"
+  const sourceScale = dragging?.dialogScale ?? gridScale
+  const contentScale = dragging?.todoTask
+    ? sourceScale
+    : sourceScale + (gridScale - sourceScale) * releaseProgress
   const contentWidth =
     overlayWidth === undefined ? undefined : overlayWidth / contentScale
   const contentHeight =
@@ -171,33 +176,35 @@ export default function GridDragOverlay({
                     : `color-mix(in srgb, var(--ui-border-tile) ${releaseProgress * 100}%, transparent)`,
             }}
           >
-            {dragging.todoTask ? (
-              <div className="relative flex h-full items-center gap-2 px-3 py-2">
-                <EffectSurface
-                  effectStyle={
-                    dragging.item.kind === "tab"
-                      ? dragging.item.texture
-                      : undefined
-                  }
-                  color={dragging.item.color}
-                  textureId={dragging.todoTask.id}
+            <MaterialScaleContext value={Math.max(1, contentScale)}>
+              {dragging.todoTask ? (
+                <div className="relative flex h-full items-center gap-2 px-3 py-2">
+                  <EffectSurface
+                    effectStyle={
+                      dragging.item.kind === "tab"
+                        ? dragging.item.texture
+                        : undefined
+                    }
+                    color={dragging.item.color}
+                    textureId={dragging.todoTask.id}
+                  />
+                  <span className="relative z-10 flex size-4 shrink-0 items-center justify-center rounded-sm border border-foreground/50">
+                    {dragging.todoTask.done && <Check size={12} />}
+                  </span>
+                  <span className="relative z-10 min-w-0 flex-1 truncate text-sm font-medium">
+                    {dragging.todoTask.text}
+                  </span>
+                </div>
+              ) : (
+                <Tile
+                  item={overlayItem ?? dragging.item}
+                  onOpen={ignoreOpen}
+                  preview
+                  effectScope="preview"
+                  compactTab={releaseProgress < 1}
                 />
-                <span className="relative z-10 flex size-4 shrink-0 items-center justify-center rounded-sm border border-foreground/50">
-                  {dragging.todoTask.done && <Check size={12} />}
-                </span>
-                <span className="relative z-10 min-w-0 flex-1 truncate text-sm font-medium">
-                  {dragging.todoTask.text}
-                </span>
-              </div>
-            ) : (
-              <Tile
-                item={overlayItem ?? dragging.item}
-                onOpen={ignoreOpen}
-                preview
-                effectScope="preview"
-                compactTab={releaseProgress < 1}
-              />
-            )}
+              )}
+            </MaterialScaleContext>
           </div>
         </div>
       )}

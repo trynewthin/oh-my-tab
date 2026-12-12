@@ -105,7 +105,7 @@ export default function MaterialCarousel({
       ref={catalogRef}
       role="group"
       aria-label={t("settings.material.catalog")}
-      className="relative isolate h-full min-w-0"
+      className="[container-type:size] relative isolate h-full min-w-0"
     >
       <button
         type="button"
@@ -128,7 +128,7 @@ export default function MaterialCarousel({
                 variant="outline"
                 aria-pressed={style === value}
                 aria-controls={configurationId}
-                className="relative isolate flex h-[clamp(3rem,10svh,4.5rem)] w-full cursor-pointer items-end justify-start overflow-hidden border-ui-border-panel bg-muted p-0 text-left focus-visible:ring-inset aria-pressed:border-primary aria-pressed:ring-1 aria-pressed:ring-primary aria-pressed:ring-inset dark:bg-muted"
+                className="relative isolate flex h-[clamp(3.25rem,calc((100cqh-2.75rem)/3),4.5rem)] w-full cursor-pointer items-end justify-start overflow-hidden border-ui-border-panel bg-muted p-0 text-left focus-visible:ring-inset aria-pressed:border-primary aria-pressed:ring-1 aria-pressed:ring-primary aria-pressed:ring-inset dark:bg-muted"
                 onClick={() => onChange(style)}
               >
                 {style !== "none" && (
@@ -157,7 +157,7 @@ export default function MaterialCarousel({
                     )}
                   </div>
                 )}
-                <span className="relative flex h-6 w-full items-center bg-background/78 px-2 text-xs font-medium text-foreground backdrop-blur-md">
+                <span className="relative flex h-6 w-full items-center bg-background/78 px-1 text-xs font-medium text-foreground backdrop-blur-md sm:px-2">
                   <span className="truncate">
                     {t(materialRegistry[style].labelKey)}
                   </span>

@@ -1,6 +1,13 @@
+import { MaterialScaleContext } from "./material-scale-context"
 import { subscribeVisibleEffectFrame } from "./stack-visibility"
 import { subscribeThemeChange } from "./theme-observer"
-import { useEffect, useEffectEvent, useLayoutEffect, useRef } from "react"
+import {
+  useContext,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+} from "react"
 import { useVisualTransition } from "@/hooks/use-visual-transition"
 import { cn } from "@/lib/utils"
 import type { BurningFrameScope } from "@/components/effects/burning-clock"
@@ -48,6 +55,7 @@ export default function CanvasMaterialSurface<
     seed: number
   ) => SurfaceRenderer<Params> | null
 }) {
+  const visualScale = useContext(MaterialScaleContext)
   const canvas = useRef<HTMLCanvasElement>(null)
   const renderer = useRef<SurfaceRenderer<Params> | null>(null)
   const latestTime = useRef<number | undefined>(undefined)
@@ -65,6 +73,7 @@ export default function CanvasMaterialSurface<
     const element = canvas.current
     if (!element || !element.clientWidth || !element.clientHeight) return
     renderer.current?.update({
+      visualScale,
       width: element.clientWidth,
       height: element.clientHeight,
       color,
@@ -94,7 +103,7 @@ export default function CanvasMaterialSurface<
 
   useLayoutEffect(() => {
     refresh()
-  }, [color, coverage, createCanvas, seed, params, textureOffsetY])
+  }, [color, coverage, createCanvas, seed, params, textureOffsetY, visualScale])
 
   useEffect(() => {
     const element = canvas.current

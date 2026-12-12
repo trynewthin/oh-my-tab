@@ -1,4 +1,9 @@
-import type { ComponentProps, ReactNode } from "react"
+import {
+  useLayoutEffect,
+  useRef,
+  type ComponentProps,
+  type ReactNode,
+} from "react"
 import SurfaceScope from "@/components/ui/surface-scope"
 import type { UiAppearanceOverrides } from "@/lib/appearance/ui-appearance"
 import { cn } from "@/lib/utils"
@@ -24,13 +29,34 @@ export function AppearancePreviewFrame({
 /** 预览舞台：外框之内是独立的 preview 作用域，可选隔离设置窗材质并套用指定外观。 */
 export default function AppearancePreviewStage({
   children,
+  fitTiles = false,
   isolated = false,
   appearance,
 }: {
   children: ReactNode
+  fitTiles?: boolean
   isolated?: boolean
   appearance?: UiAppearanceOverrides
 }) {
+  const samples = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const group = samples.current
+    const stage = group?.parentElement
+    if (!group || !stage) return
+    const fit = () => {
+      group.style.scale = String(
+        Math.min(
+          1,
+          stage.clientWidth / group.offsetWidth,
+          stage.clientHeight / group.offsetHeight
+        )
+      )
+    }
+    fit()
+    const observer = new ResizeObserver(fit)
+    observer.observe(stage)
+    return () => observer.disconnect()
+  }, [fitTiles])
   return (
     <AppearancePreviewFrame aria-hidden="true" inert>
       <SurfaceScope
@@ -39,7 +65,16 @@ export default function AppearancePreviewStage({
         {...appearance}
         className="relative mx-auto h-40 max-w-xl text-xs sm:h-48"
       >
-        {children}
+        {fitTiles ? (
+          <div
+            ref={samples}
+            className="absolute top-1/2 left-1/2 h-48 w-xl -translate-1/2"
+          >
+            {children}
+          </div>
+        ) : (
+          children
+        )}
       </SurfaceScope>
     </AppearancePreviewFrame>
   )

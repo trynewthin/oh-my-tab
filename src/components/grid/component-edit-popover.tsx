@@ -93,7 +93,10 @@ export default function ComponentEditPopover({
         </p>
       )}
       {definition.actions.randomColor && (
-        <SettingItem label={colorLabel}>
+        <SettingItem
+          label={colorLabel}
+          className="grid-cols-[minmax(0,1fr)_11rem]"
+        >
           <div className="flex min-w-0 items-center gap-2">
             <ColorPicker
               className={`w-auto min-w-0 flex-1 shrink ${controlClassName} ${item.kind === "tab" ? "gap-1 px-2 [&>span:first-child]:w-4" : ""}`}

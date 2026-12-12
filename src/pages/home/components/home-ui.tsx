@@ -1,4 +1,4 @@
-import { lazy, Suspense, useLayoutEffect, useRef, useState } from "react"
+import { lazy, Suspense } from "react"
 import { useTranslation } from "react-i18next"
 import DotMatrix from "@/components/grid/tiles/dot-matrix/dot-matrix"
 import Grid from "@/components/grid/grid"
@@ -13,7 +13,8 @@ import { useHomeSettingsStore } from "@/stores/home-settings-store"
 import { useOnboardingStore } from "@/stores/onboarding-store"
 import HomeContentContainer from "@/pages/home/components/home-content-container"
 import SearchPrompt from "@/components/search/search-prompt"
-import { gridTrackWidth, resolveGridGeometry } from "@/lib/grid/grid-layout"
+import { useHomeGridGeometry } from "@/hooks/use-home-grid-geometry"
+import { gridTrackWidth } from "@/lib/grid/grid-layout"
 import { traditionalTopInsets } from "@/lib/home"
 import QuickBar from "@/components/home/quick-bar"
 import HomeContextMenu from "@/components/home/home-context-menu"
@@ -30,38 +31,13 @@ export default function HomeUI() {
     (state) => state.traditionalTopSpacing
   )
   const layoutMode = useHomeSettingsStore((state) => state.layoutMode)
-  const wideGridColumns = useHomeSettingsStore((state) => state.wideGridColumns)
-  const narrowGridColumns = useHomeSettingsStore(
-    (state) => state.narrowGridColumns
-  )
-  const gridScale = useHomeSettingsStore((state) => state.gridScale)
   const needsTour = useOnboardingStore((state) => !state.seen || state.replay)
   const backgroundType = useHomeSettingsStore((state) => state.backgroundType)
   const paletteId = useHomeSettingsStore((state) => state.backgroundPalette)
   const palette = getBackgroundPalette(paletteId)
-  const traditionalTrack = useRef<HTMLDivElement>(null)
-  const [traditionalWidth, setTraditionalWidth] = useState(0)
-  useLayoutEffect(() => {
-    const element = traditionalTrack.current
-    if (!element || layoutMode !== "traditional") return
-    const update = () =>
-      setTraditionalWidth(element.getBoundingClientRect().width)
-    update()
-    const observer = new ResizeObserver(update)
-    observer.observe(element)
-    return () => observer.disconnect()
-  }, [layoutMode])
-  const traditionalGeometry = resolveGridGeometry(
-    traditionalWidth,
-    wideGridColumns,
-    narrowGridColumns,
-    gridScale
-  )
-  const traditionalGridWidth =
-    traditionalWidth > 0 ? traditionalGeometry.visualWidth : undefined
-  const searchWidth = traditionalGridWidth
-    ? Math.min(768, traditionalGridWidth, traditionalWidth)
-    : undefined
+  const { availableWidth, visualWidth, chromeScale } = useHomeGridGeometry()
+  const searchWidth =
+    availableWidth > 0 ? Math.min(768, visualWidth / chromeScale) : undefined
   const topInsets = traditionalTopInsets(
     traditionalTopSpacing,
     topComponent === "dot-matrix"
@@ -99,17 +75,15 @@ export default function HomeUI() {
                   }}
                 />
               )}
-              <div
-                ref={traditionalTrack}
-                className="mx-auto w-full max-w-[1280px]"
-              >
+              <div style={{ zoom: chromeScale }}>
                 {topComponent === "dot-matrix" && (
                   <HomeContentContainer
                     data-home-track-content
                     style={searchWidth ? { width: searchWidth } : undefined}
                   >
                     <DotMatrix
-                      showSeconds={traditionalWidth >= gridTrackWidth(12)}
+                      scale={chromeScale}
+                      showSeconds={availableWidth >= gridTrackWidth(12)}
                     />
                   </HomeContentContainer>
                 )}

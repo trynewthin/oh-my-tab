@@ -216,6 +216,13 @@ test("home context menu creates tabs on mobile", async ({ page }) => {
   await page.getByRole("menuitem", { name: "添加标签", exact: true }).click()
   const creation = page.getByRole("dialog", { name: "配置标签", exact: true })
   await expect(creation).toBeVisible()
+  const confirm = creation.getByRole("button", {
+    name: "确认添加",
+    exact: true,
+  })
+  await expect(confirm).toBeInViewport({ ratio: 1 })
+  await page.setViewportSize({ width: 390, height: 480 })
+  await expect(confirm).toBeInViewport({ ratio: 1 })
   await creation.getByLabel("名称", { exact: true }).fill("右键书签")
   await creation
     .getByLabel("网址", { exact: true })

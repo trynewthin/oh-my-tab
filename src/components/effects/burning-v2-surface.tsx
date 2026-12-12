@@ -1,6 +1,13 @@
+import { MaterialScaleContext } from "./material-scale-context"
 import { subscribeVisibleEffectFrame } from "./stack-visibility"
 import { subscribeThemeChange } from "./theme-observer"
-import { useEffect, useEffectEvent, useLayoutEffect, useRef } from "react"
+import {
+  useContext,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+} from "react"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
 import { useVisualTransition } from "@/hooks/use-visual-transition"
 import type { BurningV2Settings } from "@/lib/material/burning-v2"
@@ -39,6 +46,7 @@ export default function BurningV2Surface({
   className?: string
 }) {
   const settings = useHomeSettingsStore((state) => params ?? state.burningV2)
+  const visualScale = useContext(MaterialScaleContext)
   const canvas = useRef<HTMLCanvasElement>(null)
   const renderer = useRef<ReturnType<typeof createBurningV2Canvas>>(null)
   const latestTime = useRef<number | undefined>(undefined)
@@ -56,6 +64,7 @@ export default function BurningV2Surface({
     const element = canvas.current
     if (!element || !element.clientWidth || !element.clientHeight) return
     renderer.current?.update({
+      visualScale,
       width: element.clientWidth,
       height: element.clientHeight,
       color,
@@ -85,7 +94,7 @@ export default function BurningV2Surface({
 
   useLayoutEffect(() => {
     refresh()
-  }, [color, coverage, seed, settings, textureOffsetY])
+  }, [color, coverage, seed, settings, textureOffsetY, visualScale])
 
   useEffect(() => {
     const element = canvas.current

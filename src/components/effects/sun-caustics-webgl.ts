@@ -174,15 +174,15 @@ function createRenderer() {
     ctx: CanvasRenderingContext2D,
     frame: SurfaceFrame,
     palette: SurfacePalette,
-    params: SunCausticsSettings
+    params: SunCausticsSettings,
+    visualScale: number
   ) => {
     if (gl.isContextLost()) return false
     if (draw === undefined) draw = createProgram(gl)
     if (!draw) return false
     const { width, height } = frame
     const ratio = Math.min(
-      window.devicePixelRatio || 1,
-      1.5,
+      Math.min(1.5, window.devicePixelRatio || 1) * visualScale,
       1024 / Math.max(width, height)
     )
     const w = Math.max(1, Math.round(width * ratio))
@@ -218,11 +218,12 @@ export function drawSunCausticsWebGL(
   ctx: CanvasRenderingContext2D,
   frame: SurfaceFrame,
   palette: SurfacePalette,
-  params: SunCausticsSettings
+  params: SunCausticsSettings,
+  visualScale: number
 ) {
   try {
     if (renderer === undefined) renderer = createRenderer()
-    return renderer?.(ctx, frame, palette, params) ?? false
+    return renderer?.(ctx, frame, palette, params, visualScale) ?? false
   } catch {
     renderer = null
     return false

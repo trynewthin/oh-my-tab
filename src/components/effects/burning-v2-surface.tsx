@@ -1,13 +1,11 @@
+import { subscribeVisibleEffectFrame } from "./stack-visibility"
+import { subscribeThemeChange } from "./theme-observer"
 import { useEffect, useEffectEvent, useLayoutEffect, useRef } from "react"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
 import { useVisualTransition } from "@/hooks/use-visual-transition"
 import type { BurningV2Settings } from "@/lib/material/burning-v2"
 import { cn } from "@/lib/utils"
-import {
-  resolveBurningFrameScope,
-  subscribeBurningFrame,
-  type BurningFrameScope,
-} from "@/components/effects/burning-clock"
+import type { BurningFrameScope } from "@/components/effects/burning-clock"
 import { textureSeed } from "@/components/effects/burning-texture"
 import { createBurningV2Canvas } from "@/components/effects/burning-v2-canvas"
 
@@ -49,7 +47,7 @@ export default function BurningV2Surface({
     appear: entrance && !thumbnail,
   })
   const transitioning = phase === "entering" || phase === "exiting"
-  const moving = animated && !thumbnail
+  const moving = animated && !thumbnail && settings.speed > 0
   const paint = useEffectEvent((time?: number) => {
     latestTime.current = moving ? time : undefined
     renderer.current?.paint(latestTime.current, progress.current.value)
@@ -77,14 +75,10 @@ export default function BurningV2Surface({
     renderer.current = effect
     const resize = new ResizeObserver(() => refresh())
     resize.observe(element)
-    const theme = new MutationObserver(() => refresh())
-    theme.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["class", "style"],
-    })
+    const stopTheme = subscribeThemeChange(() => refresh())
     return () => {
       resize.disconnect()
-      theme.disconnect()
+      stopTheme()
       renderer.current = null
     }
   }, [seed])
@@ -108,12 +102,12 @@ export default function BurningV2Surface({
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
-          unsubscribe ??= subscribeBurningFrame(
+          unsubscribe ??= subscribeVisibleEffectFrame(
+            element,
             (time) => paint(time),
-            undefined,
             {
               smooth: transitioning,
-              scope: scope ?? resolveBurningFrameScope(element),
+              scope,
             }
           )
         } else pause()

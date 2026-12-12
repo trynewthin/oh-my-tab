@@ -130,3 +130,53 @@ for (const effectStyle of [
     await expect.poll(() => changes(first)).toBeGreaterThan(0)
   })
 }
+
+for (const tabTexture of ["sun-caustics", "burning-v2", "topo-contour"]) {
+  test(`${tabTexture} pauses inert folder rows inside the intersection margin`, async ({
+    page,
+  }) => {
+    await page.addInitScript((tabTexture) => {
+      const save = (key: string, state: object) =>
+        localStorage.setItem(
+          "omt." + key,
+          JSON.stringify({ state, version: 0 })
+        )
+      save("onboarding", { seen: true })
+      save("home-settings", { tabTexture, transitionsEnabled: false })
+      save("tab-grid", {
+        items: [
+          {
+            id: "folder",
+            kind: "folder",
+            name: "资料",
+            size: "large",
+            color: "#9297a5",
+            dynamicEffect: true,
+            tabs: Array.from({ length: 5 }, (_, i) => ({
+              id: String(i),
+              name: "Tab " + i,
+              url: "https://example.com/" + i,
+            })),
+          },
+        ],
+        layouts: {},
+      })
+    }, tabTexture)
+    await page.goto("/")
+    const region = page.getByRole("region", { name: "资料内的标签" })
+    const rows = region.locator("[data-stack-row]")
+    const first = rows.first()
+    const last = rows.last()
+    await expect(last.locator(`[data-${tabTexture}-canvas]`)).toBeAttached()
+    await expect(last).toHaveJSProperty("inert", true)
+    await expect.poll(() => changes(first)).toBe(1)
+    await expect.poll(() => changes(last)).toBe(0)
+    await region.press("End")
+    await expect(first).toHaveJSProperty("inert", true)
+    await expect.poll(() => changes(last)).toBe(1)
+    await expect.poll(() => changes(first)).toBe(0)
+    await region.press("Home")
+    await expect.poll(() => changes(first)).toBe(1)
+    await expect.poll(() => changes(last)).toBe(0)
+  })
+}

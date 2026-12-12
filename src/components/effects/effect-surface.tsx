@@ -1,3 +1,4 @@
+import { subscribeVisibleEffectFrame } from "./stack-visibility"
 import { createPixiEffect, type PixiEffect } from "./pixi-effect"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
 import { useVisualTransition } from "@/hooks/use-visual-transition"
@@ -7,11 +8,7 @@ import {
   burningCell,
   createBurningTexture,
 } from "./burning-texture"
-import {
-  resolveBurningFrameScope,
-  subscribeBurningFrame,
-  type BurningFrameScope,
-} from "./burning-clock"
+import type { BurningFrameScope } from "./burning-clock"
 import type { EffectStyle } from "@/lib/home"
 import BurningV2Surface from "./burning-v2-surface"
 import SunCausticsSurface from "./sun-caustics-surface"
@@ -206,8 +203,8 @@ function LegacyEffectSurface({
         paint()
         return
       }
-      unsubscribe ??= subscribeBurningFrame(paint, undefined, {
-        scope: scope ?? resolveBurningFrameScope(element),
+      unsubscribe ??= subscribeVisibleEffectFrame(element, paint, {
+        scope,
       })
     }
     const pause = () => {

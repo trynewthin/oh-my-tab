@@ -1,3 +1,4 @@
+import { setStackRowHidden } from "@/components/effects/stack-visibility"
 import { useLayoutEffect, type RefObject } from "react"
 import gsap from "gsap"
 
@@ -81,7 +82,7 @@ export function useStackScroll(
         const hidden = motion.matches
           ? boundedPosition + rowHeight <= 0 || boundedPosition >= height
           : opacity <= 0.02
-        row.inert = hidden
+        setStackRowHidden(row, hidden)
         gsap.set(row, {
           y: motion.matches ? 0 : boundedPosition - position,
           scale,
@@ -182,7 +183,7 @@ export function useStackScroll(
           clearProps: "transform,transformOrigin,opacity,visibility,zIndex",
         })
         row.style.removeProperty("--stack-shade")
-        row.inert = false
+        setStackRowHidden(row, false)
       })
     }
   }, [

@@ -1,11 +1,9 @@
+import { subscribeVisibleEffectFrame } from "./stack-visibility"
+import { subscribeThemeChange } from "./theme-observer"
 import { useEffect, useEffectEvent, useLayoutEffect, useRef } from "react"
 import { useVisualTransition } from "@/hooks/use-visual-transition"
 import { cn } from "@/lib/utils"
-import {
-  resolveBurningFrameScope,
-  subscribeBurningFrame,
-  type BurningFrameScope,
-} from "@/components/effects/burning-clock"
+import type { BurningFrameScope } from "@/components/effects/burning-clock"
 import { surfaceSeed, type SurfaceColorMode } from "@/lib/material/surface-math"
 import type { SurfaceRenderer } from "./surface-canvas"
 
@@ -86,14 +84,10 @@ export default function CanvasMaterialSurface<
     renderer.current = effect
     const resize = new ResizeObserver(() => refresh())
     resize.observe(element)
-    const theme = new MutationObserver(() => refresh())
-    theme.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["class", "style"],
-    })
+    const stopTheme = subscribeThemeChange(() => refresh())
     return () => {
       resize.disconnect()
-      theme.disconnect()
+      stopTheme()
       renderer.current = null
     }
   }, [createCanvas, seed])
@@ -117,12 +111,12 @@ export default function CanvasMaterialSurface<
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
-          unsubscribe ??= subscribeBurningFrame(
+          unsubscribe ??= subscribeVisibleEffectFrame(
+            element,
             (time) => paint(time),
-            undefined,
             {
               smooth: transitioning,
-              scope: scope ?? resolveBurningFrameScope(element),
+              scope,
             }
           )
         } else pause()

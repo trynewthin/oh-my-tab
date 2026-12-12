@@ -9,6 +9,7 @@ import {
 } from "@/lib/material/sun-caustics"
 import {
   causticBufferGeometry,
+  createCausticBuffers,
   createCausticSampler,
 } from "@/lib/material/sun-caustics-engine"
 import {
@@ -109,5 +110,30 @@ test("renders distinct light refractions and charcoal highlights across the pale
     expect(sample(320, 18, frame, day)).not.toEqual(
       sample(320, 18, frame, night)
     )
+  }
+})
+
+test("reuses separate Worley arrays without carrying over old feature points", () => {
+  const buffers = createCausticBuffers()
+  createCausticSampler(frame, light, DEFAULT_SUN_CAUSTICS, 100, buffers)
+  const primary = buffers.primary.points
+  const secondary = buffers.secondary.points
+  expect(primary).toBeInstanceOf(Float32Array)
+  expect(secondary).toBeInstanceOf(Float32Array)
+  expect(primary).not.toBe(secondary)
+  const next = { ...frame, rowOffsetPx: 54, time: 14.7 }
+  const reused = createCausticSampler(
+    next,
+    light,
+    DEFAULT_SUN_CAUSTICS,
+    10,
+    buffers
+  )
+  expect(buffers.primary.points).toBe(primary)
+  expect(buffers.secondary.points).toBe(secondary)
+  const pixel = new Uint8ClampedArray(4)
+  for (const x of [184, 235, 285, 329]) {
+    reused(x, 13, pixel, 0)
+    expect(Array.from(pixel)).toEqual(sample(x, 13, next))
   }
 })

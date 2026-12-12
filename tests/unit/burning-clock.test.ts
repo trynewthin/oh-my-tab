@@ -3,6 +3,10 @@ import {
   setHomeBurningFramesPaused,
   subscribeBurningFrame,
 } from "@/components/effects/burning-clock"
+import {
+  setStackRowHidden,
+  subscribeVisibleEffectFrame,
+} from "@/components/effects/stack-visibility"
 
 let frameId = 0
 let frames: Map<number, FrameRequestCallback>
@@ -137,4 +141,51 @@ describe("shared effect clock", () => {
     expect(frames.size).toBe(0)
     expect(vi.getTimerCount()).toBe(0)
   })
+})
+
+test("keeps absolute deadlines and one shared sample through slow paints", () => {
+  const first = vi.fn(() => vi.advanceTimersByTime(8))
+  const second = vi.fn()
+  cleanup.push(subscribeBurningFrame(first), subscribeBurningFrame(second))
+  vi.advanceTimersByTime(770)
+  expect(first.mock.calls).toEqual(second.mock.calls)
+  expect(first.mock.calls.length).toBeGreaterThan(28)
+  expect(first.mock.calls.length).toBeLessThanOrEqual(32)
+})
+
+test("avoids catch-up bursts after a long task", () => {
+  let stalled = false
+  const paint = vi.fn(() => {
+    if (stalled) vi.advanceTimersByTime(300)
+  })
+  cleanup.push(subscribeBurningFrame(paint))
+  stalled = true
+  vi.advanceTimersByTime(34)
+  stalled = false
+  vi.advanceTimersByTime(20)
+  expect(paint).toHaveBeenCalledTimes(2)
+  vi.advanceTimersByTime(15)
+  expect(paint).toHaveBeenCalledTimes(3)
+})
+
+test("inert stack rows leave the clock and rejoin on the current folder phase", () => {
+  const row = Object.assign(new EventTarget(), { inert: true }) as HTMLElement
+  const element = { closest: () => row } as unknown as Element
+  const paint = vi.fn()
+  const adjacent = vi.fn()
+  cleanup.push(subscribeVisibleEffectFrame(element, paint, { scope: "home" }))
+  expect(vi.getTimerCount()).toBe(0)
+  expect(paint).not.toHaveBeenCalled()
+  const stop = subscribeBurningFrame(adjacent)
+  cleanup.push(stop)
+  vi.advanceTimersByTime(80)
+  setStackRowHidden(row, false)
+  expect(paint.mock.lastCall).toEqual(adjacent.mock.lastCall)
+  vi.advanceTimersByTime(100)
+  expect(paint).toHaveBeenCalledTimes(4)
+  setStackRowHidden(row, true)
+  stop()
+  expect(vi.getTimerCount()).toBe(0)
+  vi.advanceTimersByTime(200)
+  expect(paint).toHaveBeenCalledTimes(4)
 })

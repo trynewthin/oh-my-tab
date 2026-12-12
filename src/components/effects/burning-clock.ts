@@ -16,7 +16,6 @@ type FrameSubscription = {
   prepare?: () => void
   smooth: boolean
   scope: BurningFrameScope
-  lastPaint: number
 }
 const listeners = new Set<FrameSubscription>()
 let homePaused = false
@@ -37,6 +36,8 @@ function frameDelay() {
 }
 let timer: ReturnType<typeof setTimeout> | undefined
 let animationFrame: number | undefined
+let nextTickAt: number | undefined
+let regularTime: number | undefined
 
 function cancelFrame() {
   clearTimeout(timer)
@@ -64,35 +65,48 @@ function scheduleFrame() {
   )
     return
   cancelFrame()
-  if (mode === "smooth") animationFrame = requestAnimationFrame(tick)
-  if (mode === "regular") timer = setTimeout(tick, frameDelay())
-}
-function paintFrame(time: number | undefined) {
+  if (mode === "idle") {
+    nextTickAt = regularTime = undefined
+    return
+  }
   const now = performance.now()
   const interval = frameDelay()
+  // Keep the deadline across paints. Drop missed frames after a long stall.
+  if (nextTickAt === undefined || nextTickAt < now - interval)
+    nextTickAt = now + interval
+  if (mode === "smooth") animationFrame = requestAnimationFrame(tick)
+  else timer = setTimeout(tick, Math.max(4, nextTickAt - now))
+}
+function paintFrame(time: number | undefined, regular = true) {
   const active = [...listeners].filter(
-    (listener) =>
-      canAnimate(listener) &&
-      (time === undefined ||
-        listener.smooth ||
-        now - listener.lastPaint >= interval - 0.5)
+    (listener) => canAnimate(listener) && (regular || listener.smooth)
   )
   active.forEach((listener) => listener.prepare?.())
   active.forEach((listener) => {
     if (!listeners.has(listener)) return
-    listener.lastPaint = now
     listener.paint(time)
   })
 }
 function tick() {
+  const scheduled = timer !== undefined
   timer = undefined
   animationFrame = undefined
   if (!listeners.size || isDocumentHidden() || motion?.matches) return
-  paintFrame(performance.now() / 1000)
+  const now = performance.now()
+  const interval = frameDelay()
+  const regular =
+    scheduled || nextTickAt === undefined || now >= nextTickAt - 0.5
+  if (regular) {
+    regularTime = now / 1000
+    const deadline = nextTickAt ?? now
+    nextTickAt = (now - deadline >= interval ? now : deadline) + interval
+  }
+  paintFrame(now / 1000, regular)
   scheduleFrame()
 }
 function updateMotion() {
   cancelFrame()
+  nextTickAt = regularTime = undefined
   if (isDocumentHidden()) return
   if (motion?.matches) paintFrame(undefined)
   else tick()
@@ -128,14 +142,15 @@ export function subscribeBurningFrame(
     prepare,
     smooth: options.smooth ?? false,
     scope: options.scope ?? resolveBurningFrameScope(options.element),
-    lastPaint: performance.now(),
   }
   listeners.add(listener)
   prepare?.()
   paint(
     motion?.matches || !canAnimate(listener)
       ? undefined
-      : performance.now() / 1000
+      : listener.smooth
+        ? performance.now() / 1000
+        : (regularTime ??= performance.now() / 1000)
   )
   scheduleFrame()
   return () => {
@@ -145,6 +160,7 @@ export function subscribeBurningFrame(
         window.removeEventListener(event, recordActivity)
       )
       cancelFrame()
+      nextTickAt = regularTime = undefined
       stopEnvironment?.()
       stopEnvironment = undefined
       motion = null

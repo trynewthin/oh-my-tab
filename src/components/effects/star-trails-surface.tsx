@@ -1,12 +1,10 @@
+import { subscribeVisibleEffectFrame } from "./stack-visibility"
+import { subscribeThemeChange } from "./theme-observer"
 import { isDocumentHidden, subscribeVisibility } from "@/lib/visibility-motion"
 import { useEffect, useEffectEvent, useLayoutEffect, useRef } from "react"
 import { DEFAULT_STAR_TRAIL_SPEED } from "@/lib/material/star-trails"
 import { textureSeed } from "./burning-texture"
-import {
-  resolveBurningFrameScope,
-  subscribeBurningFrame,
-  type BurningFrameScope,
-} from "./burning-clock"
+import type { BurningFrameScope } from "./burning-clock"
 import { createStarTrailsCanvas } from "./star-trails-canvas"
 import { useVisualTransition } from "@/hooks/use-visual-transition"
 
@@ -72,14 +70,10 @@ export default function StarTrailsSurface({
     refresh()
     const resize = new ResizeObserver(() => refresh())
     resize.observe(element)
-    const theme = new MutationObserver(() => refresh())
-    theme.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["class", "style"],
-    })
+    const stopTheme = subscribeThemeChange(() => refresh())
     return () => {
       resize.disconnect()
-      theme.disconnect()
+      stopTheme()
       effect?.dispose()
       if (renderer.current === effect) renderer.current = null
     }
@@ -116,9 +110,9 @@ export default function StarTrailsSurface({
         paint()
         return
       }
-      unsubscribe ??= subscribeBurningFrame(onFrame, undefined, {
+      unsubscribe ??= subscribeVisibleEffectFrame(element, onFrame, {
         smooth: true,
-        scope: scope ?? resolveBurningFrameScope(element),
+        scope,
       })
       if (stationary && !transitioning && settled()) pause()
     }

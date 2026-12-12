@@ -36,9 +36,18 @@ export function causticBufferGeometry({
   return { ...buffer, step }
 }
 
+type LayerBuffer = { points?: Float32Array }
+export function createCausticBuffers(): {
+  primary: LayerBuffer
+  secondary: LayerBuffer
+} {
+  return { primary: {}, secondary: {} }
+}
+
 type WorleySample = { edge: number; dist: number }
 
 function createWorleyLayer(
+  buffer: LayerBuffer,
   seed: number,
   time: number,
   cell: number,
@@ -50,7 +59,12 @@ function createWorleyLayer(
   const firstY = Math.floor(bounds.top / cell + shiftY) - 1
   const cols = Math.floor(bounds.width / cell + shiftX) + 2 - firstX
   const rows = Math.floor(bounds.bottom / cell + shiftY) + 2 - firstY
-  const points = new Float32Array(cols * rows * 2)
+  const length = cols * rows * 2
+  if (!buffer.points || buffer.points.length < length) {
+    // Fractional scrolling of the lattice can add a cell on either axis.
+    buffer.points = new Float32Array((cols + 1) * (rows + 1) * 2)
+  }
+  const points = buffer.points
   for (let row = 0; row < rows; row++) {
     for (let col = 0; col < cols; col++) {
       const x = firstX + col
@@ -97,7 +111,8 @@ export function createCausticSampler(
   frame: SurfaceFrame,
   palette: SurfacePalette,
   params: SunCausticsSettings,
-  padding = 0
+  padding = 0,
+  buffers = createCausticBuffers()
 ) {
   const time = (frame.time ?? 2.4) * (params.speed / 0.9) * 0.9
   const cell = 30 * params.scale
@@ -111,6 +126,7 @@ export function createCausticSampler(
     bottom: rowOffsetPx + height + padding,
   }
   const primary = createWorleyLayer(
+    buffers.primary,
     seed,
     time,
     cell,
@@ -121,6 +137,7 @@ export function createCausticSampler(
   const secondary =
     secondWeight > 0
       ? createWorleyLayer(
+          buffers.secondary,
           seed + 131,
           time * 0.82,
           cell * 1.42,

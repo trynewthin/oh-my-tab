@@ -1,3 +1,4 @@
+import PreviewSettings from "../shared/preview-settings"
 import { FolderSimple } from "@phosphor-icons/react"
 import { folderFields, type FolderStyle } from "@/lib/home/folder-settings"
 import { useMemo } from "react"
@@ -79,14 +80,18 @@ export default function FolderPane() {
     folderStyle === "none" && solidBackground ? "none" : "small"
 
   return (
-    <>
-      <AppearancePreviewStage fitTiles tileWidth={922} tileHeight={318}>
-        <AppearancePreviewTile item={favorites} className="top-4 left-4" />
-        <AppearancePreviewTile
-          item={{ ...readLater, size: "wide" }}
-          className="top-4 left-[318px]"
-        />
-      </AppearancePreviewStage>
+    <PreviewSettings
+      label={t("settings.tabs.configuration")}
+      preview={
+        <AppearancePreviewStage fitTiles tileWidth={922} tileHeight={318}>
+          <AppearancePreviewTile item={favorites} className="top-4 left-4" />
+          <AppearancePreviewTile
+            item={{ ...readLater, size: "wide" }}
+            className="top-4 left-[318px]"
+          />
+        </AppearancePreviewStage>
+      }
+    >
       <CardStyleSection
         title={t("settings.folders.title")}
         icon={<FolderSimple />}
@@ -122,6 +127,6 @@ export default function FolderPane() {
           onChange={setShadow}
         />
       </CardStyleSection>
-    </>
+    </PreviewSettings>
   )
 }

@@ -215,3 +215,73 @@ test("all card styles share a titled settings panel and a right-aligned reset", 
     animations: "disabled",
   })
 })
+
+test("card previews stay in place while only their controls scroll", async ({
+  page,
+}, testInfo) => {
+  await page.setViewportSize({ width: 1100, height: 570 })
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await page.getByRole("button", { name: "打开设置", exact: true }).click()
+  const dialog = page.getByRole("dialog", { name: "设置", exact: true })
+  const preview = dialog.locator("[data-appearance-preview]")
+  const settings = dialog.getByRole("region", {
+    name: "卡片样式设置",
+    exact: true,
+  })
+  const content = dialog.locator("[data-application-content]")
+  for (const name of [
+    "通用",
+    "1×1 标签",
+    "2×2 标签",
+    "4×1 标签",
+    "4×2 标签",
+    "4×4 标签",
+    "文件夹",
+  ]) {
+    await openCardStyle(dialog, name)
+    await expect(settings).toBeVisible()
+    await expect(preview).toBeInViewport({ ratio: 1 })
+    const first = (await preview.boundingBox())!
+    await settings.evaluate((node) => {
+      node.scrollTop = node.scrollHeight
+    })
+    if (name === "通用") {
+      await expect
+        .poll(() => settings.evaluate((node) => node.scrollTop))
+        .toBeGreaterThan(0)
+      const effects = settings.getByRole("region", {
+        name: "图标效果",
+        exact: true,
+      })
+      await expect(
+        effects.locator("img,svg[data-icon-protection-preview]")
+      ).toHaveCount(0)
+      await effects.getByRole("tab", { name: "关闭", exact: true }).click()
+      await expect(preview.locator("[data-icon-blur]")).toHaveCount(0)
+      await effects.getByRole("tab", { name: "渐进模糊", exact: true }).click()
+      await expect(preview.locator("[data-icon-blur]")).toHaveCount(5)
+      await page.screenshot({
+        path: testInfo.outputPath("scrolled-general.png"),
+        animations: "disabled",
+      })
+    }
+    expect((await preview.boundingBox())!.y).toBeCloseTo(first.y, 0)
+    expect(await content.evaluate((node) => node.scrollTop)).toBe(0)
+  }
+  await openCardStyle(dialog, "通用")
+  await page.setViewportSize({ width: 390, height: 630 })
+  await expect(preview).toBeInViewport({ ratio: 1 })
+  const first = (await preview.boundingBox())!
+  await settings.evaluate((node) => {
+    node.scrollTop = node.scrollHeight
+  })
+  await expect(
+    settings.getByRole("tab", { name: "渐进模糊", exact: true })
+  ).toBeInViewport()
+  expect((await preview.boundingBox())!.y).toBeCloseTo(first.y, 0)
+  expect(await content.evaluate((node) => node.scrollTop)).toBe(0)
+  await page.screenshot({
+    path: testInfo.outputPath("scrolled-mobile.png"),
+    animations: "disabled",
+  })
+})

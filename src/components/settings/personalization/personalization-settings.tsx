@@ -10,15 +10,11 @@ export default function PersonalizationSettings({
   pane: "appearance" | "tabs" | "folders"
   size?: TabSize
 }) {
+  if (pane === "folders") return <FolderPane />
+  if (pane === "tabs") return <TabsPane size={size} />
   return (
     <section className="relative isolate min-h-full space-y-4">
-      {pane === "appearance" ? (
-        <BasicPane />
-      ) : pane === "folders" ? (
-        <FolderPane />
-      ) : (
-        <TabsPane size={size} />
-      )}
+      <BasicPane />
     </section>
   )
 }

@@ -22,7 +22,7 @@ import {
   type MaterialPreviewScene,
 } from "@/lib/material/preview"
 import MaterialParameterFields from "./material-parameter-fields"
-import { cn } from "@/lib/utils"
+import PreviewSettings from "../../shared/preview-settings"
 import { useMaterialPreview } from "./material-preview-context"
 import SettingItem from "../../shared/setting-item"
 import SettingSection from "../../shared/setting-section"
@@ -53,7 +53,6 @@ export default function MaterialPane() {
   const backgroundPreview = useRef<HTMLDivElement>(null)
   const cardPreview = useRef<HTMLDivElement>(null)
   const configurationRef = useRef<HTMLDivElement>(null)
-  const [configurationScrolled, setConfigurationScrolled] = useState(false)
   const carouselRef = useRef<MaterialCarouselHandle>(null)
   const [previewOptions, setPreviewOptions] = useState({
     guides: false,
@@ -128,136 +127,126 @@ export default function MaterialPane() {
   )
 
   return (
-    <div className="relative isolate flex h-full min-h-0 min-w-0 flex-col gap-3">
-      <MaterialPlacementPreview
-        color={color}
-        fairIsle={{ ...fairIsle, ...previewOptions, offset }}
-        materials={materials}
-        backgroundRef={backgroundPreview}
-        cardRef={cardPreview}
-        onPan={(x, y) =>
-          setOffset((previous) => ({ x: previous.x + x, y: previous.y + y }))
-        }
-        catalog={
-          <MaterialCarousel
-            ref={carouselRef}
-            value={selected}
-            onChange={(style) => {
-              if (style !== previewPreset) {
-                setCustomPreview(
-                  customizationExpanded
-                    ? {
-                        preset: style,
-                        scene: materialPreviewPresets[style],
-                      }
-                    : null
-                )
-                clearPreviewAdjustments()
-              }
-              editMaterial(style)
-            }}
-            color={color}
-            materials={materials}
-            fairIsle={fairIsle}
-            configurationId={`${id}-configuration`}
-          />
-        }
-        catalogId={catalogId}
-        catalogExpanded={catalogExpanded}
-        onToggleCatalog={() => setCatalogExpanded((expanded) => !expanded)}
-        customizationExpanded={customizationExpanded}
-        onToggleCustomization={() => {
-          if (!customizationExpanded && !customPreview) {
+    <PreviewSettings
+      label={t("settings.material.configuration")}
+      configurationRef={configurationRef}
+      hidden={selected === "none"}
+      preview={
+        <MaterialPlacementPreview
+          color={color}
+          fairIsle={{ ...fairIsle, ...previewOptions, offset }}
+          materials={materials}
+          backgroundRef={backgroundPreview}
+          cardRef={cardPreview}
+          onPan={(x, y) =>
+            setOffset((previous) => ({ x: previous.x + x, y: previous.y + y }))
+          }
+          catalog={
+            <MaterialCarousel
+              ref={carouselRef}
+              value={selected}
+              onChange={(style) => {
+                if (style !== previewPreset) {
+                  setCustomPreview(
+                    customizationExpanded
+                      ? {
+                          preset: style,
+                          scene: materialPreviewPresets[style],
+                        }
+                      : null
+                  )
+                  clearPreviewAdjustments()
+                }
+                editMaterial(style)
+              }}
+              color={color}
+              materials={materials}
+              fairIsle={fairIsle}
+              configurationId={`${id}-configuration`}
+            />
+          }
+          catalogId={catalogId}
+          catalogExpanded={catalogExpanded}
+          onToggleCatalog={() => setCatalogExpanded((expanded) => !expanded)}
+          customizationExpanded={customizationExpanded}
+          onToggleCustomization={() => {
+            if (!customizationExpanded && !customPreview) {
+              setCustomPreview({
+                preset: previewPreset,
+                scene: presetScene,
+              })
+            }
+            setCustomizationExpanded(!customizationExpanded)
+          }}
+          scene={scene}
+          onAssign={(placement, style) => {
+            setCustomPreview(
+              (current) =>
+                current && {
+                  ...current,
+                  scene: applyPreviewChoice(current.scene, placement, style),
+                }
+            )
+          }}
+          onEdit={(placement) => {
+            const assignment = previewChoice(scene, placement)
+            const style =
+              assignment === "glass-backdrop" ? "liquid-glass" : assignment
+            setLastPlacement(placement)
+            editMaterial(style)
+            carouselRef.current?.scrollToStyle(style)
+          }}
+          onReset={() => {
             setCustomPreview({
               preset: previewPreset,
               scene: presetScene,
             })
-          }
-          setCustomizationExpanded(!customizationExpanded)
-        }}
-        scene={scene}
-        onAssign={(placement, style) => {
-          setCustomPreview(
-            (current) =>
-              current && {
-                ...current,
-                scene: applyPreviewChoice(current.scene, placement, style),
-              }
-          )
-        }}
-        onEdit={(placement) => {
-          const assignment = previewChoice(scene, placement)
-          const style =
-            assignment === "glass-backdrop" ? "liquid-glass" : assignment
-          setLastPlacement(placement)
-          editMaterial(style)
-          carouselRef.current?.scrollToStyle(style)
-        }}
-        onReset={() => {
-          setCustomPreview({
-            preset: previewPreset,
-            scene: presetScene,
-          })
-          clearPreviewAdjustments()
-          editMaterial(previewPreset)
-          carouselRef.current?.scrollToStyle(previewPreset)
-        }}
-      />
-      <div
-        ref={configurationRef}
-        role="region"
-        aria-label={t("settings.material.configuration")}
-        hidden={selected === "none"}
-        tabIndex={0}
-        onScroll={(event) =>
-          setConfigurationScrolled(event.currentTarget.scrollTop > 0)
-        }
-        className={cn(
-          "-mr-4 min-h-0 flex-1 scroll-pt-3 [scrollbar-gutter:stable] overflow-y-auto overscroll-contain pr-4 pb-5 outline-none focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-inset sm:-mr-(--ui-padding-window) sm:pr-(--ui-padding-window)",
-          configurationScrolled &&
-            "[mask-image:linear-gradient(to_bottom,transparent,black_0.75rem)]"
-        )}
-      >
-        <MaterialParameterFields
-          material={materials[selected]}
-          target={target}
-          color={color}
-          renderSection={renderSection}
-          onChange={changeMaterialParameters}
-          fairIsle={{
-            texture: fairIsleTexture,
-            preview: previewOptions,
-            setPreview: (next) => {
-              if (next.fit !== previewOptions.fit) setOffset({ x: 0, y: 0 })
-              setPreviewOptions(next)
-            },
-            getPreviewFrame: () => {
-              const useCard = activePlacement === "card"
-              const frame = useCard
-                ? cardPreview.current
-                : backgroundPreview.current
-              return {
-                width: frame?.clientWidth || 640,
-                height: frame?.clientHeight || 360,
-                offset: useCard
-                  ? { x: 0, y: 0 }
-                  : { x: offset.x, y: offset.y - (frame?.scrollTop ?? 0) },
-                fit: previewOptions.fit,
-              }
-            },
+            clearPreviewAdjustments()
+            editMaterial(previewPreset)
+            carouselRef.current?.scrollToStyle(previewPreset)
           }}
-        >
-          <SettingItem label={t("settings.material.transition")}>
-            <Switch
-              aria-label={t("settings.material.transition")}
-              checked={entrance}
-              className={`justify-self-end ${settingsControlSurface} focus-visible:border-ring`}
-              style={{ backgroundColor: entrance ? color : undefined }}
-              onCheckedChange={setEntrance}
-            />
-          </SettingItem>
-        </MaterialParameterFields>
-      </div>
-    </div>
+        />
+      }
+    >
+      <MaterialParameterFields
+        material={materials[selected]}
+        target={target}
+        color={color}
+        renderSection={renderSection}
+        onChange={changeMaterialParameters}
+        fairIsle={{
+          texture: fairIsleTexture,
+          preview: previewOptions,
+          setPreview: (next) => {
+            if (next.fit !== previewOptions.fit) setOffset({ x: 0, y: 0 })
+            setPreviewOptions(next)
+          },
+          getPreviewFrame: () => {
+            const useCard = activePlacement === "card"
+            const frame = useCard
+              ? cardPreview.current
+              : backgroundPreview.current
+            return {
+              width: frame?.clientWidth || 640,
+              height: frame?.clientHeight || 360,
+              offset: useCard
+                ? { x: 0, y: 0 }
+                : { x: offset.x, y: offset.y - (frame?.scrollTop ?? 0) },
+              fit: previewOptions.fit,
+            }
+          },
+        }}
+      >
+        <SettingItem label={t("settings.material.transition")}>
+          <Switch
+            aria-label={t("settings.material.transition")}
+            checked={entrance}
+            className={`justify-self-end ${settingsControlSurface} focus-visible:border-ring`}
+            style={{ backgroundColor: entrance ? color : undefined }}
+            onCheckedChange={setEntrance}
+          />
+        </SettingItem>
+      </MaterialParameterFields>
+    </PreviewSettings>
   )
 }

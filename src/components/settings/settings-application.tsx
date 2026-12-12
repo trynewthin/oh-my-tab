@@ -126,7 +126,11 @@ export default function SettingsApplication({
       size="extra-large"
       surface={{ accent: accentColor }}
       sidebarStyle="panel"
-      contentFlushBottom={section === "personalization-material"}
+      contentFlushBottom={
+        section === "personalization-material" ||
+        section === "personalization-folders" ||
+        section.startsWith("personalization-tabs")
+      }
       sidebarFooter={{
         id: "about",
         label: t("settings.nav.about"),

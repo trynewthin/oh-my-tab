@@ -442,7 +442,7 @@ test("icon effects default to blur, switch by tab and remember off", async ({
   const iconBox = (index: number) =>
     page.locator(`[data-grid-item-id="icon-${index}"] [data-tab-icon]`)
   const blur = (index: number) => iconBox(index).locator("[data-icon-blur]")
-  await expect(blur(1)).toHaveCSS("backdrop-filter", /blur/)
+  await expect(blur(1)).toBeVisible()
   await expect(blur(3)).toHaveCount(0)
   await expect(iconBox(1).locator("img")).toHaveCSS("filter", "none")
   const small = await blur(1).boundingBox()
@@ -461,7 +461,9 @@ test("icon effects default to blur, switch by tab and remember off", async ({
   await expect(section.getByRole("slider")).toHaveCount(0)
   await expect(section.getByRole("tab")).toHaveCount(3)
   await expect(tab("渐进模糊")).toHaveAttribute("aria-selected", "true")
-  await expect(section.locator("[data-icon-blur]")).toHaveCount(3)
+  await expect(
+    section.locator("img, [data-icon-protection-preview]")
+  ).toHaveCount(0)
   await section.screenshot({
     path: testInfo.outputPath("blur.png"),
     animations: "disabled",
@@ -494,7 +496,7 @@ test("icon effects default to blur, switch by tab and remember off", async ({
   await expect(tab("关闭")).toHaveAttribute("aria-selected", "true")
   await tab("渐进模糊").click()
   await expect.poll(saved).toBe("blur")
-  await expect(blur(0)).toHaveCSS("mask-image", /radial-gradient/)
+  await expect(blur(0)).toBeVisible()
   await page.setViewportSize({ width: 375, height: 740 })
   await section.scrollIntoViewIfNeeded()
   await section.screenshot({

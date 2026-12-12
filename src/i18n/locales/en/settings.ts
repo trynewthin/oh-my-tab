@@ -573,6 +573,7 @@ export default {
     },
   },
   tabs: {
+    configuration: "Card style settings",
     protection: {
       title: "Icon effects",
       hint: "Progressive blur softens the background behind the icon and fades outward from the center. The strength adjusts automatically to the contrast between the icon and its background.",
@@ -580,7 +581,6 @@ export default {
       off: "Off",
       outline: "Outline",
       blur: "Blur",
-      preview: "Preview",
     },
     inheritance:
       "Tab sizes follow the general settings by default. A dot marks a customized size. Only the options you changed keep their own values.",

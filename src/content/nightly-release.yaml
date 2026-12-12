@@ -1,8 +1,10 @@
 version: 1.6.0
 notes:
   zh-CN:
-    - 标签图标默认使用渐进模糊。背景从图标中心向外逐渐恢复清晰，图标本身保持锐利。
+    - 标签图标默认使用渐进模糊。图标下方的背景充分柔化，周围的纹理在更宽的范围内逐渐恢复清晰，图标和文字保持锐利。
     - 在「卡片样式 → 通用 → 图标效果」中直接切换「关闭」「描边」「渐进模糊」。效果强度根据图标与背景的对比度自动调整。
+    - 卡片样式页的顶部预览保持可见，滚动下方设置时可以直接查看标签和文件夹的效果。
   en:
-    - Tab icons now use progressive blur by default. The background gradually sharpens away from the center of the icon while the icon itself stays crisp.
+    - Tab icons now use progressive blur by default. Background textures soften behind each icon and gradually return to focus across a wider area. Icons and labels stay crisp.
     - Choose Off, Outline, or Blur under Card styles → General → Icon effects. Strength adjusts automatically to the contrast between the icon and its background.
+    - Card style previews stay visible while you scroll through the settings below them.

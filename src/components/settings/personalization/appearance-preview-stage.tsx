@@ -63,12 +63,21 @@ export default function AppearancePreviewStage({
     return () => observer.disconnect()
   }, [fitTiles])
   return (
-    <AppearancePreviewFrame aria-hidden="true" inert>
+    <AppearancePreviewFrame
+      aria-hidden="true"
+      inert
+      className={fitTiles ? "shrink-0" : undefined}
+    >
       <SurfaceScope
         surface="preview"
         isolated={isolated}
         {...appearance}
-        className="relative mx-auto h-40 max-w-xl text-xs sm:h-48"
+        className={cn(
+          "relative mx-auto max-w-xl text-xs",
+          fitTiles
+            ? "h-[min(30svh,10rem)] sm:h-[min(30svh,12rem)]"
+            : "h-40 sm:h-48"
+        )}
       >
         {fitTiles ? (
           <div

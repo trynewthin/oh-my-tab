@@ -1,3 +1,4 @@
+import PreviewSettings from "../shared/preview-settings"
 import {
   ArrowCounterClockwise,
   Cards,
@@ -160,8 +161,10 @@ export default function TabsPane({ size }: { size?: TabSize }) {
   }
 
   return (
-    <>
-      <TabStylePreview size={size} />
+    <PreviewSettings
+      label={t("settings.tabs.configuration")}
+      preview={<TabStylePreview size={size} />}
+    >
       <CardStyleSection
         title={title}
         description={
@@ -358,6 +361,6 @@ export default function TabsPane({ size }: { size?: TabSize }) {
         />
       </CardStyleSection>
       {!size && <IconProtectionSettings />}
-    </>
+    </PreviewSettings>
   )
 }

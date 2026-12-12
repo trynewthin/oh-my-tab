@@ -555,6 +555,7 @@ export default {
     },
   },
   tabs: {
+    configuration: "卡片样式设置",
     protection: {
       title: "图标效果",
       hint: "渐进模糊从图标中心向外逐渐淡出。效果强度随图标与背景的对比度自动调整。",
@@ -562,7 +563,6 @@ export default {
       off: "关闭",
       outline: "描边",
       blur: "渐进模糊",
-      preview: "效果预览",
     },
     inheritance:
       "各尺寸默认跟随通用设置。带圆点的尺寸已自定义，只有单独改过的选项会保留自己的值。",

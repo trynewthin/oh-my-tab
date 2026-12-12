@@ -6,57 +6,57 @@ import {
   patchHomeSettings,
 } from "@/lib/data/config"
 import {
-  defaultIconProtection,
-  iconEdgeFilter,
+  iconEdgeEffect,
+  iconProtectionEffects,
 } from "@/lib/appearance/icon-protection"
 import { resetAllTabStyles, sanitizeHomeSettings } from "@/lib/home"
 
-test("older settings retain the original contrast protection and invalid imports are rejected", () => {
+test("icon effects default to progressive blur and preserve deliberate selections", () => {
   const home = defaultConfig().home
-  const legacy = { ...home, iconProtection: undefined }
-  expect(homeSchema.parse(legacy).iconProtection).toEqual(defaultIconProtection)
-  expect(sanitizeHomeSettings(legacy).iconProtection).toEqual(
-    defaultIconProtection
-  )
-  for (const patch of [
-    { enabled: 1 },
-    { effect: "bad" },
-    { intensity: 0 },
-    { intensity: 101 },
-    { intensity: 1.5 },
+  expect(home.iconProtection).toBe("blur")
+  for (const [stored, expected] of [
+    [undefined, "blur"],
+    [{ enabled: true, effect: "outline", intensity: 100 }, "blur"],
+    [{ enabled: true, effect: "blur", intensity: 40 }, "blur"],
+    [{ enabled: true, effect: "outline", intensity: 60 }, "outline"],
+    [{ enabled: false, effect: "blur", intensity: 45 }, "off"],
+    ...iconProtectionEffects.map((mode) => [mode, mode]),
   ]) {
-    const iconProtection = { ...defaultIconProtection, ...patch }
-    expect(homePatchSchema.safeParse({ iconProtection }).success).toBe(false)
-    expect(sanitizeHomeSettings({ iconProtection }).iconProtection).toEqual(
-      defaultIconProtection
+    const raw = { ...home, iconProtection: stored }
+    expect(homeSchema.parse(raw).iconProtection).toBe(expected)
+    expect(sanitizeHomeSettings(raw).iconProtection).toBe(expected)
+  }
+  for (const invalid of [
+    "unknown",
+    null,
+    { enabled: true, effect: "blur", intensity: -1 },
+    { enabled: 1, effect: "outline", intensity: 100 },
+  ]) {
+    expect(homePatchSchema.safeParse({ iconProtection: invalid }).success).toBe(
+      false
     )
+    expect(
+      sanitizeHomeSettings({ iconProtection: invalid }).iconProtection
+    ).toBe("blur")
   }
-  const iconProtection = {
-    enabled: false,
-    effect: "blur" as const,
-    intensity: 45,
-  }
-  const configured = patchHomeSettings(home, { iconProtection })
-  expect(
-    patchHomeSettings(configured, { gridScale: 1.2 }).iconProtection
-  ).toEqual(iconProtection)
-  expect(
-    patchHomeSettings(configured, resetAllTabStyles()).iconProtection
-  ).toEqual(defaultIconProtection)
+  const off = patchHomeSettings(home, { iconProtection: "off" })
+  expect(patchHomeSettings(off, { gridScale: 1.2 }).iconProtection).toBe("off")
+  expect(patchHomeSettings(off, resetAllTabStyles()).iconProtection).toBe(
+    "blur"
+  )
 })
 
-test("protection targets low-contrast edges only and fades without blurring the icon", () => {
-  const background = { color: "#ffffff", themed: false }
-  const off = { ...defaultIconProtection, enabled: false }
-  expect(iconEdgeFilter(1, background, off)).toBeUndefined()
-  for (const effect of ["outline", "blur"] as const) {
-    const settings = { ...defaultIconProtection, effect }
-    expect(iconEdgeFilter(0, background, settings)).toBeUndefined()
-    const filter = iconEdgeFilter(1, background, settings)
-    expect(filter).toContain("drop-shadow")
-    expect(filter).not.toContain("blur(")
-    expect(
-      iconEdgeFilter(1, background, { ...settings, intensity: 20 })
-    ).not.toBe(filter)
-  }
+test("contrast sets the strength and textured backgrounds retain a blur at high contrast", () => {
+  const white = { color: "#ffffff", themed: false }
+  expect(iconEdgeEffect(1, white, "off")).toBeUndefined()
+  expect(iconEdgeEffect(1, white, "outline")?.filter).toContain("drop-shadow")
+  expect(iconEdgeEffect(0, white, "outline")).toBeUndefined()
+  expect(iconEdgeEffect(0, white, "blur")).toBeUndefined()
+  const texture = { ...white, textured: true }
+  const strong = iconEdgeEffect(1, texture, "blur")
+  const faint = iconEdgeEffect(0, texture, "blur")
+  expect(strong?.mode).toBe("blur")
+  expect(strong?.filter).toBeUndefined()
+  expect(faint?.light).toBeGreaterThan(0)
+  expect(strong?.light).toBeGreaterThan(faint!.light!)
 })

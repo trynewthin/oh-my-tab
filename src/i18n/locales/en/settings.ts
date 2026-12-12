@@ -574,12 +574,12 @@ export default {
   },
   tabs: {
     protection: {
-      title: "Icon contrast protection",
-      hint: "When an icon blends into its background, add an outline or a soft halo that fades out from the edges.",
-      effect: "Edge effect",
+      title: "Icon effects",
+      hint: "Progressive blur softens the background behind the icon and fades outward from the center. The strength adjusts automatically to the contrast between the icon and its background.",
+      effect: "Style",
+      off: "Off",
       outline: "Outline",
-      blur: "Soft fade",
-      intensity: "Strength",
+      blur: "Blur",
       preview: "Preview",
     },
     inheritance:

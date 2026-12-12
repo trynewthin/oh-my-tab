@@ -260,6 +260,7 @@ test("icon outline on matching surfaces", async ({ page }, testInfo) => {
       "omt.tab-grid": { items, layouts: {} },
       "omt.theme-mode": { theme: "system" },
       "omt.home-settings": {
+        iconProtection: "outline",
         tabEffectCoverage: 100,
         transitionsEnabled: false,
       },
@@ -328,6 +329,7 @@ test("neutral extraction keeps monochrome logos visible on the themed card", asy
       "omt.onboarding": { seen: true },
       "omt.tab-grid": { items, layouts: {} },
       "omt.theme-mode": { theme: "system" },
+      "omt.home-settings": { iconProtection: "outline" },
     }))
       localStorage.setItem(key, JSON.stringify({ state, version: 0 }))
   }, icons)
@@ -372,6 +374,7 @@ test("solid backgrounds protect matching edges and respect custom icon settings"
       "omt.onboarding": { seen: true },
       "omt.tab-grid": { items, layouts: {} },
       "omt.home-settings": {
+        iconProtection: "outline",
         tabAppearance: {
           backgroundMode: "solid",
           iconRadius: 25,
@@ -392,13 +395,13 @@ test("solid backgrounds protect matching edges and respect custom icon settings"
   )
   await expect(iconBox.last().locator("span")).toHaveCSS("filter", "none")
   await expect(iconBox.first()).toHaveCSS("width", "35px")
-  await expect(iconBox.first()).toHaveCSS("opacity", "0.78")
+  await expect(iconBox.first().locator("span")).toHaveCSS("opacity", "0.78")
   await expect(iconBox.first().locator("img")).toHaveCSS("border-radius", "25%")
   await expect(iconBox.first().locator("img")).toHaveCSS("object-fit", "cover")
   await grid.screenshot({ path: testInfo.outputPath("solid.png") })
 })
 
-test("icon protection can fade, turn off and restore the saved effect", async ({
+test("icon effects default to blur, switch by tab and remember off", async ({
   page,
 }, testInfo) => {
   const icon =
@@ -436,50 +439,44 @@ test("icon protection can fade, turn off and restore the saved effect", async ({
     }
   }, icon)
   await page.goto("/")
-  const filtered = (index: number) =>
-    page.locator(`[data-grid-item-id="icon-${index}"] [data-tab-icon] > span`)
-  await expect(filtered(1)).toHaveCSS("filter", /0\.75px/)
-  await expect(filtered(3)).toHaveCSS("filter", "none")
+  const iconBox = (index: number) =>
+    page.locator(`[data-grid-item-id="icon-${index}"] [data-tab-icon]`)
+  const blur = (index: number) => iconBox(index).locator("[data-icon-blur]")
+  await expect(blur(1)).toHaveCSS("backdrop-filter", /blur/)
+  await expect(blur(3)).toHaveCount(0)
+  await expect(iconBox(1).locator("img")).toHaveCSS("filter", "none")
+  const small = await blur(1).boundingBox()
+  const large = await blur(2).boundingBox()
+  expect(large!.width).toBeGreaterThan(small!.width)
   const dialog = page.getByRole("dialog", { name: "设置", exact: true })
-  const section = dialog.getByRole("region", {
-    name: "图标轮廓保护",
-    exact: true,
-  })
-  const toggle = section.getByRole("switch", { name: "图标轮廓保护" })
+  const section = dialog.getByRole("region", { name: "图标效果", exact: true })
+  const tab = (name: string) => section.getByRole("tab", { name, exact: true })
   const open = async () => {
     await page.getByRole("button", { name: "打开设置", exact: true }).click()
     await openCardStyle(dialog, "通用")
     await section.scrollIntoViewIfNeeded()
   }
   await open()
-  await expect(toggle).toBeChecked()
-  await section.screenshot({
-    path: testInfo.outputPath("outline.png"),
-    animations: "disabled",
-  })
-  await section.getByRole("tab", { name: "渐进模糊", exact: true }).click()
-  const current = () =>
-    filtered(1).evaluate((el) => getComputedStyle(el).filter)
-  await expect
-    .poll(async () => ((await current()).match(/drop-shadow/g) ?? []).length)
-    .toBe(3)
-  const blur = await current()
-  await expect(filtered(2)).not.toHaveCSS("filter", blur)
-  await expect(filtered(2)).not.toHaveCSS("filter", "none")
-  await expect(filtered(0)).toHaveCSS("filter", blur)
-  await expect(filtered(3)).toHaveCSS("filter", "none")
-  await expect(filtered(2).locator("img")).toHaveCSS("filter", "none")
+  await expect(section.getByRole("switch")).toHaveCount(0)
+  await expect(section.getByRole("slider")).toHaveCount(0)
+  await expect(section.getByRole("tab")).toHaveCount(3)
+  await expect(tab("渐进模糊")).toHaveAttribute("aria-selected", "true")
+  await expect(section.locator("[data-icon-blur]")).toHaveCount(3)
   await section.screenshot({
     path: testInfo.outputPath("blur.png"),
     animations: "disabled",
   })
-  const slider = section.getByRole("slider", { name: "强度", exact: true })
-  await slider.press("ArrowLeft")
-  await expect(filtered(1)).not.toHaveCSS("filter", blur)
-  const softened = await current()
-  await toggle.click()
-  await expect(filtered(1)).toHaveCSS("filter", "none")
-  await expect(slider).toHaveCount(0)
+  await tab("描边").click()
+  await expect(blur(1)).toHaveCount(0)
+  await expect(iconBox(1).locator("span")).toHaveCSS("filter", /drop-shadow/)
+  await expect(iconBox(3).locator("span")).toHaveCSS("filter", "none")
+  await section.screenshot({
+    path: testInfo.outputPath("outline.png"),
+    animations: "disabled",
+  })
+  await tab("关闭").click()
+  await expect(iconBox(1).locator("span")).toHaveCSS("filter", "none")
+  await expect(blur(1)).toHaveCount(0)
   await section.screenshot({
     path: testInfo.outputPath("off.png"),
     animations: "disabled",
@@ -491,18 +488,13 @@ test("icon protection can fade, turn off and restore the saved effect", async ({
         "omt.home-settings"
       )
     ).iconProtection
-  await expect
-    .poll(saved)
-    .toEqual({ enabled: false, effect: "blur", intensity: 99 })
+  await expect.poll(saved).toBe("off")
   await page.reload()
   await open()
-  await expect(toggle).not.toBeChecked()
-  await toggle.click()
-  await expect(slider).toHaveValue("99")
-  await expect(filtered(1)).toHaveCSS("filter", softened)
-  await expect
-    .poll(saved)
-    .toEqual({ enabled: true, effect: "blur", intensity: 99 })
+  await expect(tab("关闭")).toHaveAttribute("aria-selected", "true")
+  await tab("渐进模糊").click()
+  await expect.poll(saved).toBe("blur")
+  await expect(blur(0)).toHaveCSS("mask-image", /radial-gradient/)
   await page.setViewportSize({ width: 375, height: 740 })
   await section.scrollIntoViewIfNeeded()
   await section.screenshot({

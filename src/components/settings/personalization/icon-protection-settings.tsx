@@ -1,42 +1,45 @@
-import { CircleHalf, Heart, Lightning, Star } from "@phosphor-icons/react"
+import { CircleHalf } from "@phosphor-icons/react"
 import { useTranslation } from "react-i18next"
-import { Switch } from "@/components/ui/switch"
-import { colorLuminance } from "@/lib/appearance/icon-color"
-import {
-  iconEdgeFilter,
-  iconProtectionEffects,
-} from "@/lib/appearance/icon-protection"
+import TabIcon from "@/components/grid/shared/tab-icon"
+import { iconProtectionEffects } from "@/lib/appearance/icon-protection"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
 import SettingSection from "../shared/setting-section"
 import SettingItem from "../shared/setting-item"
-import SettingRange from "../shared/setting-range"
 import AppearanceTabs from "./appearance-tabs"
 
 const samples = [
-  { Icon: Star, color: "#ffffff", background: "#eef0f4" },
-  { Icon: Heart, color: "#fa536b", background: "#ff7d93" },
-  { Icon: Lightning, color: "#15161b", background: "#272930" },
-]
+  {
+    path: "M16 1 21 11 32 13 24 21 26 32 16 26 6 32 8 21 0 13 11 11Z",
+    color: "#fff",
+    background: "#dfe3ed",
+    accent: "#a3afcc",
+  },
+  {
+    path: "M16 30 3 17C-6 6 9 -3 16 7 23 -3 38 6 29 17Z",
+    color: "#ef3d66",
+    background: "#ff8b9f",
+    accent: "#ec466c",
+  },
+  {
+    path: "M19 0 3 18 14 18 11 32 29 12 18 12Z",
+    color: "#111622",
+    background: "#293244",
+    accent: "#536381",
+  },
+].map(({ path, color, ...sample }) => ({
+  ...sample,
+  src: `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 32 32"><path fill="${color}" d="${path}"/></svg>`)}`,
+}))
 
 export default function IconProtectionSettings() {
   const { t } = useTranslation()
-  const protection = useHomeSettingsStore((state) => state.iconProtection)
-  const update = useHomeSettingsStore((state) => state.setIconProtection)
-  const title = t("settings.tabs.protection.title")
-  const intensity = t("settings.tabs.protection.intensity")
+  const effect = useHomeSettingsStore((state) => state.iconProtection)
+  const setEffect = useHomeSettingsStore((state) => state.setIconProtection)
   return (
     <SettingSection
-      title={title}
+      title={t("settings.tabs.protection.title")}
       icon={<CircleHalf />}
       description={t("settings.tabs.protection.hint")}
-      actions={
-        <Switch
-          aria-label={title}
-          className="data-checked:bg-primary"
-          checked={protection.enabled}
-          onCheckedChange={(enabled) => update({ enabled })}
-        />
-      }
     >
       <SettingItem label={t("settings.tabs.protection.preview")}>
         <div
@@ -44,52 +47,38 @@ export default function IconProtectionSettings() {
           aria-hidden="true"
           data-icon-protection-preview
         >
-          {samples.map(({ Icon, color, background }) => (
+          {samples.map(({ src, background, accent }) => (
             <div
-              key={color}
-              className="flex h-12 min-w-0 flex-1 items-center justify-center rounded-(--ui-radius-control)"
-              style={{ background }}
+              key={background}
+              className="flex h-14 min-w-0 flex-1 items-center justify-center rounded-(--ui-radius-control) [clip-path:inset(0_round_var(--ui-radius-control))]"
+              style={{
+                background: `repeating-linear-gradient(125deg, ${background} 0 4px, ${accent} 4px 6px)`,
+              }}
             >
-              <span className="[container-type:size] size-7">
-                <Icon
-                  weight="fill"
+              <div className="[container-type:size] relative size-7">
+                <TabIcon
+                  url=""
                   className="size-full"
-                  style={{
-                    color,
-                    filter: iconEdgeFilter(
-                      colorLuminance(color),
-                      { color: background, themed: false },
-                      protection
-                    ),
+                  src={src}
+                  background={{
+                    color: background,
+                    endColor: accent,
+                    themed: false,
+                    textured: true,
                   }}
                 />
-              </span>
+              </div>
             </div>
           ))}
         </div>
       </SettingItem>
-      {protection.enabled && (
-        <>
-          <AppearanceTabs
-            label={t("settings.tabs.protection.effect")}
-            options={iconProtectionEffects}
-            value={protection.effect}
-            onChange={(effect) => update({ effect })}
-            getOptionLabel={(effect) => t(`settings.tabs.protection.${effect}`)}
-          />
-          <SettingItem label={intensity} htmlFor="icon-protection-intensity">
-            <SettingRange
-              id="icon-protection-intensity"
-              label={intensity}
-              min={1}
-              max={100}
-              unit="%"
-              value={protection.intensity}
-              onChange={(value) => update({ intensity: value })}
-            />
-          </SettingItem>
-        </>
-      )}
+      <AppearanceTabs
+        label={t("settings.tabs.protection.effect")}
+        options={iconProtectionEffects}
+        value={effect}
+        onChange={setEffect}
+        getOptionLabel={(value) => t(`settings.tabs.protection.${value}`)}
+      />
     </SettingSection>
   )
 }

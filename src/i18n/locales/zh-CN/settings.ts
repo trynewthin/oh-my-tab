@@ -556,12 +556,12 @@ export default {
   },
   tabs: {
     protection: {
-      title: "图标轮廓保护",
-      hint: "图标和背景颜色接近时，自动为图标增加对比度。描边勾勒轮廓，渐进模糊让衬色从边缘向外淡出。",
-      effect: "轮廓效果",
+      title: "图标效果",
+      hint: "渐进模糊从图标中心向外逐渐淡出。效果强度随图标与背景的对比度自动调整。",
+      effect: "效果样式",
+      off: "关闭",
       outline: "描边",
       blur: "渐进模糊",
-      intensity: "强度",
       preview: "效果预览",
     },
     inheritance:

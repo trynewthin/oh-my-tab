@@ -50,7 +50,7 @@ export const homeSchema = homeFields
       popupAppearance: home.popupAppearance ?? { ...defaultPopupAppearance },
       tabAppearance,
       tabSizeStyles: home.tabSizeStyles ?? {},
-      iconProtection: home.iconProtection ?? { ...defaultIconProtection },
+      iconProtection: home.iconProtection ?? defaultIconProtection,
       squareTabAppearance: syncTabRadius(
         sanitizeSquareTabAppearance(home.squareTabAppearance),
         tabAppearance.radius

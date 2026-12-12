@@ -34,20 +34,22 @@ export default function TabUI({
   const mode = appearance.backgroundMode
   const hasFill = mode !== "transparent" && appearance.backgroundOpacity > 0
   const hasMaterial = coverage > 0 && (item.texture ?? texture) !== "none"
-  const background =
-    hasFill || hasMaterial
-      ? {
-          color: hasFill ? (mode === "default" ? undefined : fill) : item.color,
-          endColor:
-            hasFill && mode === "gradient"
-              ? appearance.backgroundEndColor
-              : undefined,
-          themed:
-            !hasFill ||
-            mode === "default" ||
-            appearance.backgroundOpacity < 100,
-        }
-      : undefined
+  const background = {
+    textured: hasMaterial && (!hasFill || appearance.backgroundOpacity < 100),
+    color: hasFill
+      ? mode === "default"
+        ? undefined
+        : fill
+      : hasMaterial
+        ? item.color
+        : undefined,
+    endColor:
+      hasFill && mode === "gradient"
+        ? appearance.backgroundEndColor
+        : undefined,
+    themed:
+      !hasFill || mode === "default" || appearance.backgroundOpacity < 100,
+  }
   const content = (
     <TabContent
       name={item.name}
@@ -85,7 +87,7 @@ export default function TabUI({
       rel="noopener noreferrer"
       aria-label={item.name}
       title={item.name}
-      className="absolute inset-0 z-10 block overflow-hidden rounded-[inherit] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+      className="absolute inset-0 z-10 block rounded-[inherit] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
     >
       {content}
     </a>

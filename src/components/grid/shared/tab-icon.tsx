@@ -1,6 +1,7 @@
+import "./tab-icon.css"
 import { sampleIcon } from "@/lib/appearance/icon-sampling"
 import {
-  iconEdgeFilter,
+  iconEdgeEffect,
   type IconBackground,
 } from "@/lib/appearance/icon-protection"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
@@ -84,37 +85,49 @@ export default function TabIcon({
   }, [key, visible])
 
   const src = overrideSrc ?? (icon.key === key ? icon.src : null)
+  const effect =
+    background && protection && edge && edge.src === src && src !== failedSrc
+      ? iconEdgeEffect(edge.luminance, background, protection)
+      : undefined
   return (
-    <span
-      ref={element}
-      className={`${className} inline-flex shrink-0 items-center justify-center`}
-      aria-hidden="true"
-      style={{
-        filter:
-          background &&
-          protection &&
-          edge &&
-          edge.src === src &&
-          src !== failedSrc
-            ? iconEdgeFilter(edge.luminance, background, protection)
-            : undefined,
-      }}
-    >
-      {src && failedSrc !== src ? (
-        <img
-          src={src}
-          className="h-full w-full object-contain"
-          style={imageStyle}
-          alt=""
-          onLoad={(event) => {
-            const sample = sampleIcon(event.currentTarget)
-            if (sample) setEdge({ src, luminance: sample.edgeLuminance })
-          }}
-          onError={() => setFailedSrc(src)}
+    <>
+      {effect?.mode === "blur" && (
+        <div
+          aria-hidden="true"
+          data-icon-blur
+          style={
+            {
+              "--blur-light": effect.light,
+              "--blur-dark": effect.dark,
+              "--blur-tint": effect.tint,
+            } as CSSProperties
+          }
         />
-      ) : (
-        fallback
       )}
-    </span>
+      <span
+        ref={element}
+        className={`${className} relative inline-flex shrink-0 items-center justify-center`}
+        aria-hidden="true"
+        style={{
+          filter: effect?.mode === "outline" ? effect.filter : undefined,
+        }}
+      >
+        {src && failedSrc !== src ? (
+          <img
+            src={src}
+            className="h-full w-full object-contain"
+            style={imageStyle}
+            alt=""
+            onLoad={(event) => {
+              const sample = sampleIcon(event.currentTarget)
+              if (sample) setEdge({ src, luminance: sample.edgeLuminance })
+            }}
+            onError={() => setFailedSrc(src)}
+          />
+        ) : (
+          fallback
+        )}
+      </span>
+    </>
   )
 }

@@ -1,12 +1,8 @@
 version: 1.6.0
 notes:
   zh-CN:
-    - 在「个性化」下展开「卡片样式」，即可分别调整五种尺寸的标签和文件夹。未单独修改的选项继续跟随通用设置。可单独还原某一项，也可用标题右侧的按钮重置当前页面的样式。
-    - 4×4 标签新增海报排版，4×2 标签可在标题下显示域名。各尺寸可单独设置图标、背景材质和阴影，单个标签指定的材质仍优先使用。
-    - 新增「图标轮廓保护」设置。可以关闭保护，或在描边和渐进模糊之间切换并调整强度，实时预览不同底色上的效果。
-    - 拖动文件夹右下角或使用方向键调整大小时，宽度按整列（4 格）变化，高度按单格变化。内部标签随可用空间排列，切换到窄屏后仍保留原来的宽度设置。
+    - 标签图标默认使用渐进模糊。背景从图标中心向外逐渐恢复清晰，图标本身保持锐利。
+    - 在「卡片样式 → 通用 → 图标效果」中直接切换「关闭」「描边」「渐进模糊」。效果强度根据图标与背景的对比度自动调整。
   en:
-    - Expand Card styles under Personalization to customize each of the five tab sizes and folders. Options follow the general settings until you change them. Reset individual options or use the button next to the heading to reset the current page.
-    - Try the new poster layout for 4×4 tabs or show the domain below the title on 4×2 tabs. Customize icons, materials, and shadows by size. A material set on an individual tab still takes priority.
-    - Customize icon contrast protection. Choose an outline or a soft fade, adjust its strength, or turn it off. A live preview shows the effect on different backgrounds.
-    - Drag a folder’s lower-right corner or use the arrow keys to resize it by one column (4 cells) horizontally and one cell vertically. Bookmarks adapt to the available space, and folders retain their preferred width on narrower screens.
+    - Tab icons now use progressive blur by default. The background gradually sharpens away from the center of the icon while the icon itself stays crisp.
+    - Choose Off, Outline, or Blur under Card styles → General → Icon effects. Strength adjusts automatically to the contrast between the icon and its background.

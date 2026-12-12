@@ -41,13 +41,15 @@ export default function TabContent({
     <div
       key="icon"
       data-tab-icon
-      className="flex min-h-0 min-w-0 shrink-0 items-center justify-center"
-      style={{
-        width: `min(${iconSize}px, 100cqw, 100cqh)`,
-        height: `min(${iconSize}px, 100cqw, 100cqh)`,
-        opacity: appearance.iconOpacity / 100,
-        containerType: "size",
-      }}
+      className="relative flex min-h-0 min-w-0 shrink-0 items-center justify-center [&>span]:opacity-(--tab-icon-opacity) [&>svg]:opacity-(--tab-icon-opacity)"
+      style={
+        {
+          width: `min(${iconSize}px, 100cqw, 100cqh)`,
+          height: `min(${iconSize}px, 100cqw, 100cqh)`,
+          "--tab-icon-opacity": appearance.iconOpacity / 100,
+          containerType: "size",
+        } as CSSProperties
+      }
     >
       {iconContent}
     </div>
@@ -99,7 +101,7 @@ export default function TabContent({
     padding: `calc(${appearance.paddingY}px + var(--ui-tile-border-width)) calc(${appearance.paddingX}px + var(--ui-tile-border-width))`,
   }
   const className =
-    "absolute inset-0 z-10 block overflow-hidden rounded-[inherit] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+    "absolute inset-0 z-10 block rounded-[inherit] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
   return (
     <div className={className} style={style} title={name}>
       {content}

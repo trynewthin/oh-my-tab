@@ -34,8 +34,13 @@ export default function TabSurface({
       className="absolute inset-0 isolate rounded-(--ui-radius-tile)"
     >
       <div
-        className="absolute inset-0 overflow-hidden rounded-[inherit]"
-        style={{ contain: "size layout paint" }}
+        className="absolute inset-0 rounded-[inherit]"
+        // Clip both the material and content once. Nested rounded overflow
+        // clips can make Chromium apply a masked backdrop blur as a rectangle.
+        style={{
+          contain: "size layout",
+          clipPath: "inset(0 round var(--ui-radius-tile))",
+        }}
       >
         {children}
         <div

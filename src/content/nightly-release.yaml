@@ -1,14 +1,12 @@
 version: 1.6.0
 notes:
   zh-CN:
-    - 新增「像素燃烧 V2」「等高地貌」「水光焦散」三款主页材质，原「像素火焰」更名为「像素燃烧」，下线「浮游点阵」（旧配置与备份平滑迁移至等高地貌）；「水光焦散」升级 WebGL2 渲染并收紧动效调度，显著降低多卡片场景的性能开销。
-    - 新增文件夹与待办的「跟随标签联动」外壳样式（默认启用），并支持为单个标签、文件夹与待办独立指定材质；移入文件夹的标签统一跟随文件夹材质，移出后恢复原材质。
-    - 新建书签与工具栏弹窗现自动从网站图标提取柔和协调的主色，右键编辑面板新增吸管取色按钮；面对浅色、深色或近色背景时自动为图标添加轮廓保护，保持清晰辨识。
-    - 重构多设备与 2K / 4K 网格缩放机制：保持列数稳定并按屏幕可用宽度封顶防越界，解除传统布局 1280px 宽度上限，手机端自动封顶 1–2 列，并在「网格缩放」滑块下实时显示实际倍率与推荐列数切换。
-    - 高倍率缩放下材质画布按实际显示倍率高清渲染，展开文件夹与待办同步按主页尺度 1:1 放大（缩小与手机端保持 1× 单列），传统顶栏与极简快捷栏受限跟随主页尺度；同时修复拖出书签后弹窗重现及多项手机弹窗与设置预览裁切问题。
+    - 在「个性化」下展开「卡片样式」，即可分别调整五种尺寸的标签和文件夹。未单独修改的选项继续跟随通用设置。可单独还原某一项，也可用标题右侧的按钮重置当前页面的样式。
+    - 4×4 标签新增海报排版，4×2 标签可在标题下显示域名。各尺寸可单独设置图标、背景材质和阴影，单个标签指定的材质仍优先使用。
+    - 新增「图标轮廓保护」设置。可以关闭保护，或在描边和渐进模糊之间切换并调整强度，实时预览不同底色上的效果。
+    - 拖动文件夹右下角或使用方向键调整大小时，宽度按整列（4 格）变化，高度按单格变化。内部标签随可用空间排列，切换到窄屏后仍保留原来的宽度设置。
   en:
-    - Added Pixel burn V2, Topo Contour, and Sun Caustics home materials, renamed Pixel Flame to Pixel burn, and retired Particles (migrating saved configs to Topo Contour). Sun Caustics uses WebGL2 with tightened scheduling for smoother multi-card rendering.
-    - Added the Linked to tab shell style for folders and to-do cards (now the default) along with per-item material overrides for tabs, folders, and to-dos. Tabs inside folders follow the folder material and restore their own material when moved out.
-    - New bookmarks and the toolbar popup now extract a soft, balanced color directly from the site icon, and the edit popover adds an eyedropper button. Low-contrast icons receive automatic outline protection so they stay legible on light, dark, and matching cards.
-    - Refined multi-device and 2K/4K grid scaling to keep columns stable while capping scale to available width, lifted the 1280 px traditional-layout cap, limited phones to 1–2 columns, and added live effective-scale feedback with a quick column switch in Settings.
-    - Material canvases render sharply at high scales, expanded folders and to-dos scale 1:1 with enlarged grids while staying 1× single-column on phones, and home headers scale gently with the grid. Also fixed modal reappearance on tab drag-out and mobile dialog/preview clipping.
+    - Expand Card styles under Personalization to customize each of the five tab sizes and folders. Options follow the general settings until you change them. Reset individual options or use the button next to the heading to reset the current page.
+    - Try the new poster layout for 4×4 tabs or show the domain below the title on 4×2 tabs. Customize icons, materials, and shadows by size. A material set on an individual tab still takes priority.
+    - Customize icon contrast protection. Choose an outline or a soft fade, adjust its strength, or turn it off. A live preview shows the effect on different backgrounds.
+    - Drag a folder’s lower-right corner or use the arrow keys to resize it by one column (4 cells) horizontally and one cell vertically. Bookmarks adapt to the available space, and folders retain their preferred width on narrower screens.

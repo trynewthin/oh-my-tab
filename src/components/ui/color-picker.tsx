@@ -4,7 +4,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 import { Button } from "@/components/ui/button"
-import { useId } from "react"
+import { useId, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Check } from "@phosphor-icons/react"
 import { Input } from "@/components/ui/input"
@@ -28,6 +28,7 @@ export default function ColorPicker({
   disabled = false,
   popoverLayer,
   automatic,
+  onManualStart,
 }: {
   value: string
   onChange: (value: string) => void
@@ -35,6 +36,7 @@ export default function ColorPicker({
   className?: string
   disabled?: boolean
   popoverLayer?: number
+  onManualStart?: () => void
   automatic?: {
     label: string
     swatch: string
@@ -44,6 +46,7 @@ export default function ColorPicker({
 }) {
   const { t } = useTranslation()
   const id = useId()
+  const [draft, setDraft] = useState<string>()
   return (
     <Popover>
       <PopoverTrigger
@@ -123,23 +126,29 @@ export default function ColorPicker({
           <input
             id={id}
             type="color"
+            onClick={onManualStart}
             value={value}
             onChange={(event) => onChange(event.target.value)}
             className="size-8 shrink-0 cursor-pointer justify-self-center overflow-hidden rounded-full border border-black/10 bg-transparent p-0 [&::-moz-color-swatch]:border-0 [&::-webkit-color-swatch]:rounded-full [&::-webkit-color-swatch]:border-0 [&::-webkit-color-swatch-wrapper]:p-0"
           />
           <Input
-            key={value}
             aria-label={t("shell.colorPicker.hexValue", { label })}
-            defaultValue={value}
+            value={draft ?? value}
+            onChange={(event) => {
+              if (draft === undefined) onManualStart?.()
+              setDraft(event.target.value)
+            }}
             maxLength={7}
             spellCheck={false}
             className="col-span-3 font-mono text-sm"
             onBlur={(event) => {
+              if (draft === undefined) return
+              setDraft(undefined)
               const next = event.currentTarget.value.trim()
               if (/^#[0-9a-f]{6}$/i.test(next)) {
                 if (!automatic?.selected || next.toLowerCase() !== value)
                   onChange(next.toLowerCase())
-              } else event.currentTarget.value = value
+              }
             }}
             onKeyDown={(event) => {
               if (event.key === "Enter") {

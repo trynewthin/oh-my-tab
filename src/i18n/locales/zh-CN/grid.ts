@@ -122,6 +122,8 @@ const grid = {
     folderColor: "文件夹颜色",
     backgroundColor: "背景颜色",
     icon: "图标",
+    matchIcon: "跟随图标",
+    extractIconColor: "从图标取色",
     iconHint:
       "刷新会重新获取网站图标并替换自定义图标；也可创建单字文字图标，或上传不超过 2 MB 的 PNG、JPEG 或 WebP 图片并进行正方形裁剪。图标仅在本地处理。",
     refreshIcon: "刷新",

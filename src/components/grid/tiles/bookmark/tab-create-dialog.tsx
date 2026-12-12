@@ -1,3 +1,4 @@
+import { useBookmarkIcon } from "@/hooks/use-bookmark-icon"
 import type { HomeMaterial } from "@/lib/material/registry"
 import MaterialSelect from "@/components/grid/shared/material-select"
 import { toast } from "@/stores/toast-store"
@@ -38,8 +39,11 @@ export default function TabCreateDialog({
   const [url, setUrl] = useState("")
   const [size, setSize] = useState<GridItemSize>(definition.defaultSize)
   const [texture, setTexture] = useState<HomeMaterial>()
-  const [color, setColor] = useState(definition.defaultColor)
+  const [manualColor, setManualColor] = useState<string>()
   const [icon, setIcon] = useState<string | undefined>()
+  const sample = useBookmarkIcon(normalizeTabUrl(url) ?? "", icon, "preview")
+  const automaticColor = sample?.color ?? definition.defaultColor
+  const color = manualColor ?? automaticColor
   const sizeOptions = getComponentSizeOptions("tab", "editor")
   const current = getComponentSize("tab", size) ?? definition.sizes[0]
   const resolvedSize = (
@@ -50,11 +54,11 @@ export default function TabCreateDialog({
     id,
     kind: "tab",
     name: previewName,
-    url: normalizeTabUrl(url) ?? "https://example.com",
+    url: "",
     size: resolvedSize,
     texture,
     color,
-    icon,
+    icon: icon ?? sample?.src ?? undefined,
     dynamicEffect: false,
   }
 
@@ -125,7 +129,14 @@ export default function TabCreateDialog({
         <ColorPicker
           label={t("grid.editor.backgroundColor")}
           value={color}
-          onChange={setColor}
+          onChange={setManualColor}
+          onManualStart={() => setManualColor(color)}
+          automatic={{
+            label: t("grid.editor.matchIcon"),
+            selected: manualColor === undefined,
+            swatch: automaticColor,
+            onSelect: () => setManualColor(undefined),
+          }}
         />
       </SettingItem>
       <MaterialSelect value={texture} onChange={setTexture} />

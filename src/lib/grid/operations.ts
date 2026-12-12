@@ -199,7 +199,8 @@ export function upsertBookmark(
   items: GridItem[],
   name: string,
   url: string,
-  dynamicEffect = false
+  dynamicEffect = false,
+  newColor?: string
 ): { items: GridItem[]; result: UpsertBookmarkResult } {
   const address = normalizeTabUrl(url)
   if (!name.trim() || !address) return { items, result: { kind: "invalid" } }
@@ -242,6 +243,7 @@ export function upsertBookmark(
       createTabItem({
         name: name.trim(),
         url: address,
+        color: newColor,
         dynamicEffect,
       }) as GridItem
     ),

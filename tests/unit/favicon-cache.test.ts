@@ -63,6 +63,24 @@ describe("favicon-cache", () => {
     vi.stubGlobal("location", { protocol: "chrome-extension:" })
   })
 
+  it("cache-only reads share ready images and never fetch, even with permission", async () => {
+    state.consent = true
+    const fetch = vi.fn()
+    vi.stubGlobal("fetch", fetch)
+    const cache = await freshCache()
+    const address = "https://stored.example"
+    expect(await cache.readStoredFavicon(address)).toBeNull()
+    state.records.set("cache:favicon:" + cache.faviconKey(address), {
+      version: 5,
+      blob: new Blob(["icon"]),
+    })
+    const src = await cache.readStoredFavicon(address)
+    expect(src).toMatch(/^blob:/)
+    expect(cache.peekCachedFavicon(address)).toBe(src)
+    expect(await cache.getCachedFavicon(address + "/page")).toBe(src)
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
   it("persists downloads across page instances and coalesces requests", async () => {
     const requests: { url: string; options: RequestInit }[] = []
     vi.stubGlobal("fetch", async (url: string, options: RequestInit) => {

@@ -1,6 +1,7 @@
+import { Globe } from "@phosphor-icons/react"
 import type { TabItem } from "@/lib/grid/types"
 import type { TabAppearance } from "@/lib/appearance/tab-appearance"
-import { useTabAppearance } from "@/components/grid/shared/use-tab-style"
+import { useTabStyle } from "@/components/grid/shared/use-tab-style"
 import TabContent from "@/components/grid/shared/tab-content"
 import TabIcon from "@/components/grid/shared/tab-icon"
 
@@ -17,8 +18,33 @@ export default function TabUI({
   appearance?: TabAppearance
   iconBaseSize?: number
 }) {
-  const savedAppearance = useTabAppearance(item.size)
+  const {
+    appearance: savedAppearance,
+    coverage,
+    texture,
+  } = useTabStyle(item.size)
   const appearance = appearanceOverride ?? savedAppearance
+  const fill =
+    appearance.backgroundColor === "item"
+      ? item.color
+      : appearance.backgroundColor
+  const mode = appearance.backgroundMode
+  const hasFill = mode !== "transparent" && appearance.backgroundOpacity > 0
+  const hasMaterial = coverage > 0 && (item.texture ?? texture) !== "none"
+  const background =
+    hasFill || hasMaterial
+      ? {
+          color: hasFill ? (mode === "default" ? undefined : fill) : item.color,
+          endColor:
+            hasFill && mode === "gradient"
+              ? appearance.backgroundEndColor
+              : undefined,
+          themed:
+            !hasFill ||
+            mode === "default" ||
+            appearance.backgroundOpacity < 100,
+        }
+      : undefined
   const content = (
     <TabContent
       name={item.name}
@@ -28,7 +54,10 @@ export default function TabUI({
       iconBaseSize={iconBaseSize}
       icon={
         <TabIcon
-          key={item.url}
+          background={background}
+          fallback={
+            !item.url ? <Globe className="size-full opacity-50" /> : undefined
+          }
           url={item.url}
           src={item.icon}
           className="h-full w-full"

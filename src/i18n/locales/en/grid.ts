@@ -127,6 +127,8 @@ const grid = {
     folderColor: "Folder color",
     backgroundColor: "Background color",
     icon: "Icon",
+    matchIcon: "Match icon",
+    extractIconColor: "Extract from icon",
     iconHint:
       "Refresh fetches the website icon again and replaces a custom icon. You can also create a single-character icon, or upload and square-crop a PNG, JPEG, or WebP image up to 2 MB. Icons are processed locally.",
     refreshIcon: "Refresh",

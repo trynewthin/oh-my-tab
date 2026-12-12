@@ -1,7 +1,8 @@
+import { useBookmarkIcon } from "@/hooks/use-bookmark-icon"
 import MaterialSelect from "./shared/material-select"
 import { useId, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { Shuffle } from "@phosphor-icons/react"
+import { Eyedropper, Shuffle } from "@phosphor-icons/react"
 import SettingItem from "@/components/settings/shared/setting-item"
 import { settingsControlClassName } from "@/components/settings/shared/control-styles"
 import { Button } from "@/components/ui/button"
@@ -43,6 +44,10 @@ export default function ComponentEditPopover({
   const nameRef = useRef<HTMLInputElement>(null)
   const [name, setName] = useState(item.name)
   const [dialogOpen, setDialogOpen] = useState(false)
+  const iconColor = useBookmarkIcon(
+    item.kind === "tab" ? item.url : "",
+    item.kind === "tab" ? item.icon : undefined
+  )?.color
   const definition = getComponentDefinition(item.kind)
   const canResize =
     getItemResizeOptions(item).filter((size) => size.width <= columns).length >
@@ -91,13 +96,33 @@ export default function ComponentEditPopover({
         <SettingItem label={colorLabel}>
           <div className="flex min-w-0 items-center gap-2">
             <ColorPicker
-              className={`w-auto min-w-0 flex-1 shrink ${controlClassName}`}
+              className={`w-auto min-w-0 flex-1 shrink ${controlClassName} ${item.kind === "tab" ? "gap-1 px-2 [&>span:first-child]:w-4" : ""}`}
               label={colorLabel}
               value={item.color}
               onChange={(color) =>
                 updateGridItem(item.id, (current) => ({ ...current, color }))
               }
             />
+            {item.kind === "tab" && (
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                className={controlClassName}
+                aria-label={t("grid.editor.extractIconColor")}
+                title={t("grid.editor.extractIconColor")}
+                disabled={!iconColor}
+                onClick={() => {
+                  if (iconColor)
+                    updateGridItem(item.id, (current) => ({
+                      ...current,
+                      color: iconColor,
+                    }))
+                }}
+              >
+                <Eyedropper />
+              </Button>
+            )}
             <Button
               type="button"
               variant="outline"

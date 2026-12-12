@@ -1,3 +1,4 @@
+import { useBookmarkIcon } from "@/hooks/use-bookmark-icon"
 import { upsertBookmark } from "@/application/grid/items"
 import { flushStorageWrites } from "@/application/storage-management"
 import { rehydrateData } from "@/application/hydrate"
@@ -26,6 +27,9 @@ export default function Popup() {
   const [url, setUrl] = useState("")
   const items = useGridStore((state) => state.items)
   const existing = findBookmarkByUrl(items, url)
+  const iconColor = useBookmarkIcon(
+    existing ? "" : (normalizeTabUrl(url) ?? "")
+  )?.color
   const [unsupported, setUnsupported] = useState(false)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -82,7 +86,7 @@ export default function Popup() {
     setError("")
     try {
       await rehydrateData(["omt.tab-grid"])
-      upsertBookmark(name, address)
+      upsertBookmark(name, address, iconColor)
       await flushStorageWrites()
       setSuccess(true)
     } catch {

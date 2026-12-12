@@ -114,11 +114,41 @@ describe("grid actions", () => {
   it("upserts a bookmark by URL and normalizes the address", () => {
     const existing = tab({ url: "https://site.example/", name: "old" })
     reset([existing])
-    upsertBookmark("renamed", "site.example")
+    upsertBookmark("renamed", "site.example", "#ff0000")
     const items = useGridStore.getState().items
     expect(items).toHaveLength(1)
     expect(items[0].name).toBe("renamed")
+    expect(items[0].color).toBe(existing.color)
     expect((items[0] as TabItem).url).toBe("https://site.example/")
+  })
+
+  it("only applies a ready icon color to newly saved bookmarks", () => {
+    const child = tab({ color: "#123456" })
+    const folder: FolderItem = {
+      id: "folder",
+      kind: "folder",
+      name: "folder",
+      color: "#998877",
+      size: "large",
+      tabs: [child],
+    }
+    reset([folder])
+    upsertBookmark("edited", child.url, "#dd6051")
+    expect(useGridStore.getState().items[0]).toMatchObject({
+      ...folder,
+      tabs: [{ ...child, name: "edited" }],
+    })
+    upsertBookmark("new", "https://new.example/", "#dd6051")
+    expect(
+      useGridStore.getState().items.find((item) => item.name === "new")?.color
+    ).toBe("#dd6051")
+    importBookmarks([
+      { name: "import", url: "https://new.example/path", folder: "" },
+    ])
+    expect(
+      useGridStore.getState().items.find((item) => item.name === "import")
+        ?.color
+    ).toBe("#6c8bd4")
   })
 
   it("creates a bookmark when no URL match exists", () => {
@@ -127,6 +157,7 @@ describe("grid actions", () => {
     const items = useGridStore.getState().items
     expect(items).toHaveLength(1)
     expect(items[0].name).toBe("new")
+    expect(items[0].color).toBe("#6c8bd4")
   })
 
   it("applies the new-tab dynamic effect default across creation paths", () => {

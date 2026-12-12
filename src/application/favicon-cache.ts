@@ -1,3 +1,4 @@
+import { sampleIcon } from "@/lib/appearance/icon-sampling"
 import {
   readEntries,
   writeEntries,
@@ -28,7 +29,11 @@ const memory = new Map<string, MemoryEntry>()
 export function faviconKey(url: string): string | null {
   try {
     const parsed = new URL(url)
-    if (!["http:", "https:"].includes(parsed.protocol)) return null
+    if (
+      !["http:", "https:"].includes(parsed.protocol) ||
+      parsed.hostname.includes("%")
+    )
+      return null
     return new URL("/favicon.ico", parsed.origin).href
   } catch {
     return null
@@ -76,9 +81,10 @@ async function imageUrl(blob: Blob): Promise<string> {
           image.naturalWidth > 0 &&
           image.naturalWidth <= 2048 &&
           image.naturalHeight <= 2048
-        )
+        ) {
+          sampleIcon(image)
           resolve()
-        else reject(new Error("Invalid icon dimensions"))
+        } else reject(new Error("Invalid icon dimensions"))
       }
       image.onerror = () => {
         clearTimeout(timer)
@@ -220,6 +226,32 @@ export function getCachedFavicon(
       if (!src) entry.expires = Date.now() + RETRY_DELAY
       return src
     })
+  memory.set(key, entry)
+  return entry.promise
+}
+
+// Cache-only consumers must never start a download or install a negative entry.
+export async function readStoredFavicon(url: string): Promise<string | null> {
+  const key = faviconKey(url)
+  if (!key) return null
+  const cached = memory.get(key)
+  if (cached && cached.expires > Date.now()) return cached.promise
+  const record = await readIcon(key)
+  if (record?.version !== SOURCES_VERSION || !record.blob?.size) return null
+  const concurrent = memory.get(key)
+  if (concurrent && concurrent.expires > Date.now()) return concurrent.promise
+  const entry: MemoryEntry = {
+    expires: Infinity,
+    promise: imageUrl(record.blob)
+      .then((src) => {
+        entry.src = src
+        return src
+      })
+      .catch(() => {
+        if (memory.get(key) === entry) memory.delete(key)
+        return null
+      }),
+  }
   memory.set(key, entry)
   return entry.promise
 }

@@ -39,7 +39,7 @@ export default function TabContent({
     <div
       key="icon"
       data-tab-icon
-      className="flex min-h-0 min-w-0 items-center justify-center overflow-hidden"
+      className="flex min-h-0 min-w-0 items-center justify-center"
       style={{
         width: `min(${iconSize}px, 100cqw, 100cqh)`,
         height: `min(${iconSize}px, 100cqw, 100cqh)`,

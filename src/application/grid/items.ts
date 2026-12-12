@@ -73,12 +73,13 @@ export function importBookmarks(bookmarks: ImportedBookmark[]) {
   return { added: result.added, duplicates: result.duplicates }
 }
 
-export function upsertBookmark(name: string, url: string) {
+export function upsertBookmark(name: string, url: string, newColor?: string) {
   const { items, result } = upsertGridBookmark(
     useGridStore.getState().items,
     name,
     url,
-    defaultDynamicEffect()
+    defaultDynamicEffect(),
+    newColor
   )
   if (result.kind === "invalid")
     throw new Error(i18n.t("grid.notify.invalidBookmark"))

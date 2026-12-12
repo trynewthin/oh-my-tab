@@ -362,14 +362,33 @@ describe("button slots", () => {
     const target: ButtonSlotItem = {
       ...slot(),
       controls: [
-        { id: "site", kind: "site", name: "Old", url: "https://example.com/" },
+        {
+          id: "site",
+          kind: "site",
+          name: "Old",
+          url: "https://example.com/",
+          origin: { color: "#123456", size: "medium" },
+        },
       ],
     }
-    const next = upsertBookmark([target], "Edited", "https://example.com/")
+    const next = upsertBookmark(
+      [target],
+      "Edited",
+      "https://example.com/",
+      false,
+      "#dd6051"
+    )
     expect(next.result.kind).toBe("updated")
     expect(next.items).toHaveLength(1)
     expect(next.items[0]).toMatchObject({
-      controls: [{ name: "Edited", url: "https://example.com/" }],
+      color: target.color,
+      controls: [
+        {
+          name: "Edited",
+          url: "https://example.com/",
+          origin: { color: "#123456" },
+        },
+      ],
     })
   })
 

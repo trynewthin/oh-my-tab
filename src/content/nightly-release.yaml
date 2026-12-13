@@ -1,8 +1,8 @@
 version: 1.6.0
 notes:
   zh-CN:
-    - 「卡片样式」新增七种动态预览。通用页展示五种尺寸，切换尺寸后可以看到图标环绕、方卡扇形展开、横条交错滑动、横卡轮播和大方卡波纹。文件夹预览则展示书签在两组收藏之间飞过。
-    - 调整排版、材质和图标时，顶部预览会实时更新。开启系统的“减少动态效果”后，各页保留独立的静态构图。
+    - 卡片样式的通用预览以五种尺寸的卡片为主。1×1 图标依次抬起，4×1 横条分左右两列反向流动，4×4 方卡并排展示，方便查看标题和图标。
+    - 文件夹预览会翻开封面，展示双列书签。合上时只显示封面的圆角和阴影。系统开启“减少动态效果”时，预览保持静止。
   en:
-    - Card styles now has seven animated previews. See all five sizes together, then explore orbiting icons, a fan of square tiles, sliding bookmark strips, a carousel, and a large card framed by waves. The folder preview shows a bookmark flying between collections.
-    - The fixed preview updates as you adjust layouts, materials, and icons. With reduced motion enabled, each page keeps its own static composition.
+    - The general preview puts all five card sizes in focus. Icons lift in sequence, 4×1 tabs flow in two opposite directions, and 4×4 cards sit side by side so you can compare titles and icons.
+    - The folder preview opens like a book to show two columns of bookmarks. Only the cover’s rounded corners and shadow remain when closed. Previews stay still when reduced motion is enabled.

@@ -4,7 +4,6 @@
   --ink: var(--surface-accent, #4171ed);
   container-type: inline-size;
   --spread: 1;
-  --soft-ink: color-mix(in srgb, var(--ink) 32%, transparent);
   pointer-events: none;
 }
 [data-card-scene]::before {
@@ -30,78 +29,48 @@
   scale: var(--scale, 1);
   rotate: var(--angle, 0deg);
 }
-[data-card-scene] :is(.collection-trail, .poster-waves) {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  fill: none;
-  stroke: var(--soft-ink);
-  mask-image: linear-gradient(
-    to right,
-    transparent,
-    black 13% 87%,
-    transparent
-  );
-}
-
-/* The overview opens out from the center. */
+/* The five proportions unfold around a single, upright cover. */
 [data-card-scene="general"] [data-appearance-preview-size] {
   left: var(--left, 50%);
   top: var(--top, 50%);
 }
 .collection-cover {
-  --scale: calc(0.66 * max(0.82, var(--spread)));
-  --angle: -4deg;
+  --scale: calc(0.695 * max(0.84, var(--spread)));
   z-index: 2;
 }
 .collection-wide {
-  --left: 19%;
-  --top: 64%;
-  --scale: calc(0.72 * var(--spread));
-  --angle: -8deg;
+  --left: 20%;
+  --top: 60%;
+  --scale: calc(0.76 * var(--spread));
+  --angle: -7deg;
 }
 .collection-mini {
-  --left: 26%;
-  --top: 21%;
-  --scale: 1.05;
-  --angle: 12deg;
+  --left: 29%;
+  --top: 23%;
+  --scale: 1.07;
+  --angle: 10deg;
+  z-index: 3;
 }
 .collection-square {
-  --left: 77%;
-  --top: 31%;
-  --scale: calc(0.82 * max(0.86, var(--spread)));
-  --angle: 11deg;
+  --left: 75%;
+  --top: 36%;
+  --scale: calc(0.94 * max(0.83, var(--spread)));
+  --angle: 7deg;
 }
 .collection-strip {
-  --left: 80%;
-  --top: 75%;
-  --scale: calc(0.76 * var(--spread));
+  --left: 78%;
+  --top: 73%;
+  --scale: calc(0.78 * var(--spread));
+  --angle: -4deg;
   z-index: 3;
-  --angle: 6deg;
 }
 
-/* The icon samples travel along a single tilted ellipse. */
-.icon-orbit {
-  position: absolute;
-  inset: 0;
-  rotate: -5deg;
-}
-.icon-orbit svg {
-  width: 100%;
-  height: 100%;
-  stroke: var(--soft-ink);
-  stroke-width: 1.5;
-}
-.satellite {
-  position: absolute;
-  left: calc(50% + 37% * cos(var(--index) * 60deg));
-  top: calc(50% + 34% * sin(var(--index) * 60deg));
-  rotate: 5deg;
-  --scale: 0.86;
-}
-.orbit-center {
-  --scale: 1.48;
+/* A traveling crest of full-size icons. */
+[data-card-scene] .preview-icon {
+  --distance: abs(var(--index));
+  --scale: calc((1.32 - 0.11 * var(--distance)) * var(--spread));
+  left: calc(50% + var(--index) * 12.7%);
+  top: calc(48% + var(--distance) * 9px);
 }
 
 /* A five-card fan, ordered from the outer sleeves to the front. */
@@ -114,27 +83,17 @@
   z-index: calc(3 - var(--depth));
 }
 
-/* Staggered feeds behind one stable, readable strip. */
+/* Paired vertical streams keep a clear gutter between the two columns. */
 .bookmark-ribbon {
   position: absolute;
-  left: 0;
-  width: 100%;
-  height: 60px;
-  rotate: -2.8deg;
+  inset: 0 51.5% 0 1.5%;
 }
-.bookmark-ribbon.upper {
-  top: 19px;
-}
-.bookmark-ribbon.lower {
-  bottom: 19px;
+.bookmark-ribbon:nth-child(2) {
+  inset-inline: 51.5% 1.5%;
 }
 [data-card-scene] .bookmark-ribbon [data-appearance-preview-size] {
-  left: calc(50% + (var(--index) - 1) * 31%);
-  --scale: calc(0.71 * var(--spread));
-}
-.ribbon-center {
-  --scale: calc(1.12 * max(0.86, var(--spread)));
-  --angle: -2.8deg;
+  --scale: calc(1.075 * var(--spread));
+  top: calc(50% + (var(--index) - 0.5) * 84px);
 }
 
 /* Perspective carousel with a long pause in the front position. */
@@ -160,55 +119,117 @@
   z-index: 1;
 }
 
-.poster-waves {
-  stroke-width: 1.3px;
-  transform-origin: center;
+/* Keep all three covers facing the viewer while the focus moves across. */
+[data-card-scene] .preview-poster {
+  --scale: calc(0.68 * var(--spread));
+  left: calc(50% + var(--index) * 31%);
 }
-.poster-card {
-  --scale: 0.725;
-}
-
-/* Folder contents stay readable as a bookmark crosses between them. */
-[data-card-scene] .folder-source {
-  left: 19%;
-  top: 54%;
-  --scale: calc(0.6 * var(--spread));
-  --angle: -7deg;
-}
-[data-card-scene] .folder-destination {
-  left: 72%;
-  top: 51%;
-  --scale: calc(0.585 * var(--spread));
-  --angle: 4deg;
-}
-.folder-flight {
+.album-extras {
   position: absolute;
-  width: 188px;
-  left: 39%;
-  top: 12%;
-  translate: -50% 0;
-  scale: var(--spread);
-  height: 76px;
-  color: var(--ink);
+  top: 50%;
+  left: 10%;
+  --inward: 10cqw;
+  --tilt: -10deg;
 }
-.folder-flight > svg:first-child {
-  width: 100%;
-  height: 100%;
-  opacity: 0.5;
+.album-extras.album-end {
+  left: 90%;
+  --inward: -10cqw;
+  --tilt: 10deg;
 }
-.bookmark-route {
+[data-card-scene] .album-upper {
+  top: -48px;
+  --angle: var(--tilt);
+  --scale: calc(1.12 * var(--spread));
+}
+[data-card-scene] .album-lower {
+  top: 45px;
+  left: calc(var(--inward) * -0.22);
+  --angle: calc(-0.8 * var(--tilt));
+  --scale: calc(0.87 * var(--spread));
+}
+/* Each half of the spread uses the same folder, so the material and
+   bookmark positions line up when the cover turns. */
+.preview-album {
   position: absolute;
-  inset: 0 auto auto 0;
-  offset-distance: 50%;
-  offset-rotate: 0deg;
-}
-.flying-bookmark {
-  position: absolute;
-  width: 28px;
+  left: 50%;
+  top: 50%;
   translate: -50% -50%;
-  rotate: 10deg;
+  transform-style: preserve-3d;
+  width: 588px;
+  height: 286px;
+  --book-scale: calc(0.64 * max(0.9, var(--spread)));
+  --album-view: scale3d(var(--book-scale), var(--book-scale), var(--book-scale))
+    perspective(3000px);
+  transform: var(--album-view) rotateX(3deg);
+}
+.album-page {
+  position: absolute;
+  inset: 0 0 0 50%;
+  transform-origin: left center;
+  transform-style: preserve-3d;
+}
+.album-right {
+  transform: rotateY(-9deg);
+}
+.album-leaf {
+  transform: rotateY(-171deg);
+}
+[data-card-scene] :is(.album-recto, .album-verso) {
+  left: 0;
+}
+.album-recto {
+  clip-path: inset(-56px -56px -56px 50%);
+}
+.album-verso {
+  clip-path: inset(-56px 50% -56px -56px);
+  transform: rotateY(180deg) translateZ(1px);
+}
+.album-cover {
+  transform: translateZ(1px);
+}
+.preview-album [data-appearance-preview-size] {
+  backface-visibility: hidden;
+}
+/* Preserve the sheet itself while feathering only the part of its
+   shadow outside the cover, where the two page halves meet. */
+.album-recto .folder-glass,
+.album-verso .folder-glass {
+  mask-image:
+    linear-gradient(black, black),
+    linear-gradient(var(--outward), transparent 47%, black 53%);
+  mask-size:
+    100% 100%,
+    calc(100% + 112px) calc(100% + 112px);
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-clip: border-box, no-clip;
+}
+.album-recto {
+  --outward: to right;
+}
+.album-verso {
+  --outward: to left;
+}
+.album-recto::after,
+.album-verso::after {
+  content: "";
+  position: absolute;
+  z-index: 35;
+  inset: 0;
+  border-radius: var(--ui-radius-tile);
+  background: linear-gradient(
+    90deg,
+    transparent 38%,
+    rgb(20 23 58 / 14%) 50%,
+    transparent 62%
+  );
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .bookmark-ribbon [data-appearance-preview-size]:nth-child(n + 3) {
+    display: none;
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
   [data-card-scene="general"] [data-appearance-preview-size] {
     animation:
@@ -225,58 +246,42 @@
       0.04s,
       -4s;
   }
-  .satellite {
-    top: 0;
-    left: 0;
-    rotate: none;
-    offset-path: ellipse(37% 34% at 50% 50%);
-    offset-rotate: 5deg;
-    animation: preview-orbit 32s linear calc(-32s * var(--index) / 6) infinite;
-  }
-  .orbit-center {
-    animation: preview-pop 0.65s cubic-bezier(0.2, 0.9, 0.32, 1.28) both;
+  .preview-icon {
+    animation: preview-bounce 5.6s cubic-bezier(0.42, 0, 0.32, 1)
+      calc((var(--index) - 2) * 0.34s) infinite;
   }
   .fan-card {
     animation:
       preview-deal 0.75s cubic-bezier(0.15, 0.9, 0.26, 1.12) both,
       preview-lift 6.5s ease-in-out calc(1s + var(--index) * 0.28s) infinite;
   }
-  [data-card-scene="small"] {
-    mask-image: linear-gradient(90deg, transparent, black 14% 86%, transparent);
-  }
   [data-card-scene] .bookmark-ribbon [data-appearance-preview-size] {
-    left: 50%;
-    --scale: calc(0.83 * var(--spread));
-    animation: preview-feed 18s linear calc(var(--index) * -6s) infinite;
+    top: 50%;
+    animation: preview-stream 18s linear calc(-4.5s * var(--index) - 0.5s)
+      infinite;
   }
-  .bookmark-ribbon.lower [data-appearance-preview-size] {
+  .bookmark-ribbon:nth-child(2) [data-appearance-preview-size] {
     animation-direction: reverse;
   }
-  .ribbon-center {
-    animation: preview-pop 0.72s cubic-bezier(0.18, 0.86, 0.28, 1.12) both;
+  .preview-poster {
+    animation: preview-focus 9s ease-in-out calc(-3s * (var(--index) + 1))
+      infinite;
   }
   .gallery-card {
     animation: preview-gallery 12s cubic-bezier(0.65, 0, 0.28, 1)
       calc(-4s * var(--index)) infinite;
   }
-  .poster-card {
-    animation: preview-poster 7s ease-in-out infinite;
+  .album-extras {
+    animation: preview-accompany 8s cubic-bezier(0.55, 0, 0.2, 1) infinite;
   }
-  .poster-waves {
-    animation: preview-wave 9s ease-in-out infinite alternate;
+  .album-right {
+    animation: preview-inside 8s ease-in-out infinite;
   }
-  .folder-source,
-  .folder-destination {
-    animation: preview-pop 0.7s cubic-bezier(0.25, 0.95, 0.32, 1.09) both;
+  .preview-album {
+    animation: preview-album 8s cubic-bezier(0.55, 0, 0.2, 1) infinite;
   }
-  .folder-destination {
-    animation-delay: 0.1s;
-  }
-  .bookmark-route {
-    animation: preview-delivery 4.6s ease-in-out infinite;
-  }
-  .flying-bookmark {
-    animation: preview-bank 4.6s ease-in-out infinite;
+  .album-leaf {
+    animation: preview-page 8s cubic-bezier(0.55, 0, 0.2, 1) infinite;
   }
 }
 @keyframes preview-unfold {
@@ -297,18 +302,20 @@
     transform: translateY(-8px);
   }
 }
-@keyframes preview-orbit {
-  from {
-    offset-distance: 0%;
+@keyframes preview-bounce {
+  0%,
+  49%,
+  100% {
+    transform: translateY(0) scale(1);
   }
-  to {
-    offset-distance: 100%;
+  10% {
+    transform: translateY(8px) scale(0.94);
   }
-}
-@keyframes preview-pop {
-  from {
-    transform: translateY(36px) scale(0.75);
-    opacity: 0;
+  24% {
+    transform: translateY(-35px) scale(1.24);
+  }
+  38% {
+    transform: translateY(3px) scale(1.02);
   }
 }
 @keyframes preview-deal {
@@ -329,18 +336,32 @@
     transform: translateY(-13px);
   }
 }
-@keyframes preview-feed {
+@keyframes preview-stream {
   0% {
-    translate: calc(-50% - 60cqw) -50%;
+    translate: -50% calc(-50% - 160px);
+  }
+  0%,
+  23%,
+  77%,
+  100% {
     opacity: 0;
   }
-  9%,
-  91% {
+  32%,
+  68% {
     opacity: 1;
   }
   100% {
-    translate: calc(-50% + 60cqw) -50%;
-    opacity: 0;
+    translate: -50% calc(-50% + 160px);
+  }
+}
+@keyframes preview-focus {
+  0%,
+  100% {
+    transform: translateY(-6px) scale(1.065);
+  }
+  33%,
+  67% {
+    transform: translateY(5px) scale(0.94);
   }
 }
 @keyframes preview-gallery {
@@ -369,52 +390,50 @@
     z-index: 1;
   }
 }
-@keyframes preview-poster {
+/* The back page is a clipped spread. Hide it and its shadow completely
+   while the single rounded cover is closed. */
+@keyframes preview-inside {
   0%,
+  17%,
+  96%,
   100% {
-    transform: perspective(1100px) rotateY(-8deg) rotateX(3deg) rotateZ(-2deg);
-  }
-  50% {
-    transform: perspective(1100px) rotateY(8deg) rotateX(-3deg) rotateZ(2deg);
-  }
-}
-@keyframes preview-wave {
-  from {
-    transform: scaleY(0.72) rotate(-3deg);
-  }
-  to {
-    transform: scaleY(1.16) rotate(3deg);
-  }
-}
-@keyframes preview-delivery {
-  0%,
-  10% {
-    offset-distance: 0%;
     opacity: 0;
   }
-  25%,
-  75% {
+  23%,
+  88% {
     opacity: 1;
   }
-  90%,
+}
+@keyframes preview-accompany {
+  0%,
+  12%,
   100% {
-    offset-distance: 100%;
-    opacity: 0;
+    transform: translateX(var(--inward));
+  }
+  38%,
+  76% {
+    transform: translateX(0);
   }
 }
-@keyframes preview-bank {
+@keyframes preview-album {
   0%,
-  10% {
-    rotate: -40deg;
-    scale: 0.5;
-  }
-  50% {
-    rotate: 8deg;
-    scale: 1;
-  }
-  90%,
+  12%,
   100% {
-    rotate: 45deg;
-    scale: 0.5;
+    transform: var(--album-view) rotateX(3deg) rotateZ(-2deg) translateX(-144px);
+  }
+  38%,
+  76% {
+    transform: var(--album-view) rotateX(3deg) rotateZ(0deg) translateX(0);
+  }
+}
+@keyframes preview-page {
+  0%,
+  12%,
+  100% {
+    transform: rotateY(-13deg);
+  }
+  38%,
+  76% {
+    transform: rotateY(-171deg);
   }
 }

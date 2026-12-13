@@ -5,10 +5,10 @@ const scenes = [
   ["通用", "general", 5],
   ["1×1 标签", "square-small", 7],
   ["2×2 标签", "square-medium", 5],
-  ["4×1 标签", "small", 7],
+  ["4×1 标签", "small", 8],
   ["4×2 标签", "medium", 3],
-  ["4×4 标签", "square-large", 1],
-  ["文件夹", "folders", 2],
+  ["4×4 标签", "square-large", 3],
+  ["文件夹", "folders", 7],
 ] as const
 
 test("each card preview has its own motion and a static reduced-motion composition", async ({
@@ -50,14 +50,12 @@ test("each card preview has its own motion and a static reduced-motion compositi
           animation.currentTime = time
         }
       }
-      return [
-        ...el.querySelectorAll(
-          "[data-appearance-preview-size], .flying-bookmark"
-        ),
-      ].map((node) => {
-        const { x, y, width, height } = node.getBoundingClientRect()
-        return [x, y, width, height].map((n) => Math.round(n * 10) / 10)
-      })
+      return [...el.querySelectorAll("[data-appearance-preview-size]")].map(
+        (node) => {
+          const { x, y, width, height } = node.getBoundingClientRect()
+          return [x, y, width, height].map((n) => Math.round(n * 10) / 10)
+        }
+      )
     }, time)
   for (const [name, id, count] of scenes) {
     await openCardStyle(dialog, name)
@@ -66,6 +64,31 @@ test("each card preview has its own motion and a static reduced-motion compositi
       count
     )
     await expect.poll(getMotion).not.toHaveLength(0)
+    if (id === "small") {
+      const start = await sampleAt(800)
+      const next = await sampleAt(1300)
+      expect(next[1][1]).toBeGreaterThan(start[1][1])
+      expect(next[5][1]).toBeLessThan(start[5][1])
+    }
+    if (id === "folders") {
+      const inside = stage.locator(".album-right")
+      await dialog
+        .getByRole("tablist", { name: "阴影", exact: true })
+        .getByRole("tab", { name: "大", exact: true })
+        .click()
+      await sampleAt(0)
+      await expect(inside).toHaveCSS("opacity", "0")
+      await expect(stage.locator(".album-cover .folder-glass")).not.toHaveCSS(
+        "box-shadow",
+        "none"
+      )
+      await stage.screenshot({
+        path: testInfo.outputPath("folders-closed.png"),
+      })
+      await sampleAt(4100)
+      await expect(inside).toHaveCSS("opacity", "1")
+      await stage.screenshot({ path: testInfo.outputPath("folders-open.png") })
+    }
     const later = await sampleAt(4500)
     expect(await sampleAt(2100)).not.toEqual(later)
     await expect
@@ -82,6 +105,9 @@ test("each card preview has its own motion and a static reduced-motion compositi
     await expect.poll(getMotion).toHaveLength(0)
     await page.setViewportSize({ width: 375, height: 740 })
     await page.evaluate(() => document.documentElement.classList.add("dark"))
+    await expect(
+      stage.locator("[data-appearance-preview-size]:visible")
+    ).toHaveCount(id === "small" ? 4 : count)
     await expect
       .poll(() =>
         stage.evaluate((el) => {
@@ -89,17 +115,19 @@ test("each card preview has its own motion and a static reduced-motion compositi
           const cards = Array.from(
             el.querySelectorAll("[data-appearance-preview-size]")
           )
-          return cards.every((card) => {
-            const rect = card.getBoundingClientRect()
-            return (
-              rect.width > 0 &&
-              rect.height > 0 &&
-              rect.left >= frame.left - 1 &&
-              rect.right <= frame.right + 1 &&
-              rect.top >= frame.top - 1 &&
-              rect.bottom <= frame.bottom + 1
-            )
-          })
+          return cards
+            .filter((card) => card.getClientRects().length)
+            .every((card) => {
+              const rect = card.getBoundingClientRect()
+              return (
+                rect.width > 0 &&
+                rect.height > 0 &&
+                rect.left >= frame.left - 1 &&
+                rect.right <= frame.right + 1 &&
+                rect.top >= frame.top - 1 &&
+                rect.bottom <= frame.bottom + 1
+              )
+            })
         })
       )
       .toBe(true)

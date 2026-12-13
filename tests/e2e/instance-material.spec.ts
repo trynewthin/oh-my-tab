@@ -231,6 +231,6 @@ test("folder settings preview legacy styles and pause linked motion behind the p
     await page.getByRole("option", { name: label, exact: true }).click()
     await expect(
       settings.locator(`[data-appearance-preview] .folder-glass--${mode}`)
-    ).toHaveCount(2)
+    ).toHaveCount(3)
   }
 })

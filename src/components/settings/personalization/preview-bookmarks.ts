@@ -51,6 +51,14 @@ export const previewBookmarks = {
       '<path d="M24 0l5 10 12-3-3 12 10 5-10 5 3 12-12-3-5 10-5-10-12 3 3-12-10-5 10-5-3-12 12 3Z"/><path d="M17 24a7 7 0 0 0 14 0" fill="none" stroke="#8b430a" stroke-width="3" stroke-linecap="round"/>'
     ),
   },
+  studio: {
+    name: "Studio",
+    color: "#64748b",
+    icon: symbol(
+      "#384155",
+      '<rect x="2" y="2" width="44" height="44" rx="14"/><path d="M12 33 24 10 36 33H12Z" fill="#fffcf4"/><circle cx="24" cy="27" r="4" fill="#596981"/>'
+    ),
+  },
   palette: {
     name: "Palette",
     color: "#e35d9b",

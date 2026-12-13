@@ -55,7 +55,9 @@ test("card style submenu edits only the chosen size and resets individual option
   await page.keyboard.press("Escape")
   await expect(copy).toBeHidden()
   await openCardStyle(dialog, "4×4 标签")
-  await expect(pane.locator("[data-appearance-preview-size]")).toHaveCount(1)
+  await expect(
+    pane.locator('[data-appearance-preview-size="square-large"]')
+  ).toHaveCount(3)
   await pane.getByRole("tab", { name: "海报", exact: true }).click()
   const hero = page.locator('[data-grid-item-id="square-large"]')
   await expect(hero.locator("[data-tab-host]")).toHaveText("example.com")
@@ -150,7 +152,7 @@ test("a narrow screen opens card style children inside the category menu", async
   await openCardStyle(navigation, "4×4 标签")
   await expect(navigation).not.toBeVisible()
   await dialog.getByRole("tab", { name: "海报", exact: true }).click()
-  await expect(dialog.locator("[data-tab-host]")).toHaveCount(1)
+  await expect(dialog.locator("[data-tab-host]")).toHaveCount(3)
   await page.screenshot({
     path: testInfo.outputPath("mobile.png"),
     animations: "disabled",

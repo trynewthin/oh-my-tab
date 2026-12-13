@@ -300,13 +300,13 @@ test("appearance previews use full-size samples and keep settings navigation ava
   )
   await expect(folderSamples).toHaveCount(1)
   await expect(
-    preview.locator('[data-appearance-preview-size="wide"]')
+    preview.locator('[data-appearance-preview-size="wide"]').first()
   ).toHaveCSS("width", "588px")
   await expect(folderSamples.first()).toHaveCSS("width", "286px")
   await expect(folderSamples.first()).toHaveCSS("height", "286px")
   await expect(preview).toHaveCSS("overflow", "hidden")
   await expect(preview).toHaveAttribute("inert", "")
-  await expect(preview.getByText("收藏", { exact: true })).toBeAttached()
+  await expect(preview.getByText("收藏", { exact: true })).toHaveCount(3)
   await expect(
     preview.getByRole("button", { name: "收藏", exact: true })
   ).toHaveCount(0)

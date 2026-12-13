@@ -50,7 +50,7 @@ export default function FolderTabRow({
   }
   return (
     <div className="pointer-events-auto relative isolate h-full min-w-0 shrink-0">
-      <TabSurface>
+      <TabSurface size="small" showShadow>
         <TabBackground
           item={item}
           textureId={textureId}

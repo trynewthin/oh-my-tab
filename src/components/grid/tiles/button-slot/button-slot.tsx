@@ -146,7 +146,7 @@ export default function ButtonSlot({
     )
   }
   return (
-    <TabSurface size={size}>
+    <TabSurface>
       <TabBackground
         perSize={false}
         item={{ id: item.id, color: item.color, size }}

@@ -1,8 +1,8 @@
 version: 1.6.0
 notes:
   zh-CN:
-    - 卡片样式的通用预览以五种尺寸的卡片为主。1×1 图标依次抬起，4×1 横条分左右两列反向流动，4×4 方卡并排展示，方便查看标题和图标。
-    - 文件夹预览会翻开封面，展示双列书签。合上时只显示封面的圆角和阴影。系统开启“减少动态效果”时，预览保持静止。
+    - 在「卡片样式 → 通用」中设置标签和文件夹的默认圆角、边框和阴影。五种标签尺寸和文件夹均可单独调整，点击选项旁的还原按钮可恢复跟随。
+    - 「全局 UI 基础样式」管理窗口、菜单和控件等界面外观。升级时会沿用原来的圆角和边框作为卡片初始值，之后修改界面样式不会改变标签和文件夹。
   en:
-    - The general preview puts all five card sizes in focus. Icons lift in sequence, 4×1 tabs flow in two opposite directions, and 4×4 cards sit side by side so you can compare titles and icons.
-    - The folder preview opens like a book to show two columns of bookmarks. Only the cover’s rounded corners and shadow remain when closed. Previews stay still when reduced motion is enabled.
+    - Set default corners, borders, and shadows for tabs and folders under Card styles → General. Customize each tab size and folders separately, or reset individual options to follow the defaults again.
+    - Global UI styles control windows, menus, and other interface elements. Cards start with your previous corner and border settings and stay independent when you change the interface later.

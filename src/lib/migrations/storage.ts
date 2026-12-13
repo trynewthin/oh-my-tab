@@ -1,3 +1,4 @@
+import { legacyCardFrame } from "@/lib/appearance/card-frame"
 import { migrateWebdavSettings } from "./webdav-settings"
 import { STORAGE_VERSION } from "@/lib/data/version"
 import { appendMigrationReport } from "@/lib/migrations/report"
@@ -111,8 +112,26 @@ export async function migrateStoredData() {
             report.push({ key, reason: "newer-version", partial: true })
             continue
           }
-          if (version === STORAGE_VERSION) continue
           let state = record(rawState)
+          if (key === "omt.home-settings" && state.cardFrame === undefined) {
+            const theme = inspectEnvelope(
+              source["omt.theme-mode"],
+              STORAGE_VERSION,
+              { legacyUnversioned: true }
+            )
+            state = {
+              ...state,
+              cardFrame: legacyCardFrame(
+                theme.status === "ok" ? record(theme.state) : {}
+              ),
+            }
+          }
+          // A current home record only needs the new defaults. Don't run
+          // legacy onboarding, asset or garden conversions for this update.
+          if (version === STORAGE_VERSION) {
+            if (state !== rawState) updates[key] = encodeEnvelope(state)
+            continue
+          }
           if (key === "omt.home-settings")
             state = { ...sanitizeHomeSettings(migrateHomeState(state)) }
           if (key === "omt.tab-grid") state = migrateGridState(state)
@@ -141,6 +160,10 @@ export async function migrateStoredData() {
       // The marker covers legacy import, not later writes from older clients.
       if (completed && states.size === 0) {
         if (report.length) await appendMigrationReport(report)
+        if (Object.keys(updates).length) {
+          stage = "commit"
+          await writeEntries(updates, true, current)
+        }
         return
       }
       let grid = states.get("omt.tab-grid")

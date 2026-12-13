@@ -1,3 +1,4 @@
+import { defaultCardFrame } from "@/lib/appearance/card-frame"
 import { defaultIconProtection } from "@/lib/appearance/icon-protection"
 import { normalizeItemTextures } from "@/lib/grid/item-texture"
 import { z } from "zod"
@@ -49,6 +50,8 @@ export const homeSchema = homeFields
       ...home,
       popupAppearance: home.popupAppearance ?? { ...defaultPopupAppearance },
       tabAppearance,
+      cardFrame: home.cardFrame ?? { ...defaultCardFrame },
+      folderFrame: home.folderFrame ?? {},
       tabSizeStyles: home.tabSizeStyles ?? {},
       iconProtection: home.iconProtection ?? defaultIconProtection,
       squareTabAppearance: syncTabRadius(

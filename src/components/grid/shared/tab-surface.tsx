@@ -1,13 +1,13 @@
 import type { ReactNode } from "react"
-import { isSquareTabSize, type TabSize } from "@/lib/grid/types"
+import type { TabSize } from "@/lib/grid/types"
 import type { TabAppearance } from "@/lib/appearance/tab-appearance"
-import { useHomeSettingsStore } from "@/stores/home-settings-store"
+import { useCardFrame, cardFrameAttributes } from "./use-card-frame"
 import "./tab-surface.css"
 
 export default function TabSurface({
   children,
   appearance: appearanceOverride,
-  size = "small",
+  size,
   showShadow = false,
 }: {
   children: ReactNode
@@ -15,20 +15,14 @@ export default function TabSurface({
   size?: TabSize
   showShadow?: boolean
 }) {
-  const shadow = useHomeSettingsStore((state) => {
-    if (!showShadow) return undefined
-    const base = isSquareTabSize(size)
-      ? state.squareTabAppearance
-      : state.tabAppearance
-    return (
-      appearanceOverride?.shadow ??
-      state.tabSizeStyles[size]?.shadow ??
-      base.shadow
-    )
-  })
+  const frame = useCardFrame(size)
+  const shadow = showShadow
+    ? (appearanceOverride?.shadow ?? frame?.shadow)
+    : undefined
   return (
     <div
       data-tab-surface
+      {...cardFrameAttributes(frame)}
       data-tab-shadow={shadow}
       data-tab-shadow-size={showShadow ? size : undefined}
       className="absolute inset-0 isolate rounded-(--ui-radius-tile)"

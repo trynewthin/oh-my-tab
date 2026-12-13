@@ -1,9 +1,5 @@
 import PreviewSettings from "../shared/preview-settings"
-import {
-  ArrowCounterClockwise,
-  Cards,
-  SquaresFour,
-} from "@phosphor-icons/react"
+import { Cards, SquaresFour } from "@phosphor-icons/react"
 import { getItemGridDimensions, occupancyMark } from "@/lib/grid/registry"
 import { useTabStyle } from "@/components/grid/shared/use-tab-style"
 import {
@@ -37,12 +33,12 @@ import {
   tabIconShape,
   tabIconShapePatch,
   tabIconShapes,
-  tabShadowLevel,
   type TabDensityLevel,
   type TabDisplayMode,
   type TabIconShape,
 } from "@/lib/appearance/tab-appearance-tiers"
-import { tileAppearanceLevels } from "@/lib/appearance/tile-appearance"
+import CardFrameControls from "./card-frame-controls"
+import ResetOption from "./reset-option"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
 import SettingItem from "../shared/setting-item"
 import SettingRange from "../shared/setting-range"
@@ -135,24 +131,15 @@ export default function TabsPane({ size }: { size?: TabSize }) {
   const coverage = size
     ? tabCoverageLevel(effectiveCoverage, effectiveCoverage)
     : tabCoverageLevel(tabEffectCoverage, squareTabEffectCoverage)
-  const shadow = size
-    ? appearance.shadow
-    : tabShadowLevel(tabAppearance, squareTabAppearance)
   const material = size ? texture : tabTexture
 
   function resetAction(key: keyof TabSizeStyle, label: string) {
     if (!size || override?.[key] === undefined) return
-    const action = t("settings.tabs.resetOption", { label })
     return (
-      <button
-        type="button"
-        title={action}
-        aria-label={action}
-        onClick={() => setSizeStyle(size, { [key]: undefined })}
-        className="rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        <ArrowCounterClockwise className="size-3.5" />
-      </button>
+      <ResetOption
+        label={label}
+        onReset={() => setSizeStyle(size, { [key]: undefined })}
+      />
     )
   }
 
@@ -182,6 +169,7 @@ export default function TabsPane({ size }: { size?: TabSize }) {
         )}
         onReset={size ? () => setSizeStyle(size, null) : resetAllTabStyles}
       >
+        <CardFrameControls scope={size} />
         {!iconOnly && (
           <AppearanceTabs
             labelAction={resetAction(
@@ -348,17 +336,6 @@ export default function TabsPane({ size }: { size?: TabSize }) {
             }
           />
         )}
-        <AppearanceTabs
-          labelAction={resetAction("shadow", t("settings.uiAppearance.shadow"))}
-          label={t("settings.uiAppearance.shadow")}
-          options={tileAppearanceLevels}
-          value={shadow}
-          onChange={(next) =>
-            size
-              ? setSizeStyle(size, { shadow: next })
-              : applyBoth({ shadow: next })
-          }
-        />
       </CardStyleSection>
       {!size && <IconProtectionSettings />}
     </PreviewSettings>

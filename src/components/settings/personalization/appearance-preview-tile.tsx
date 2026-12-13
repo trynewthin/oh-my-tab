@@ -1,3 +1,5 @@
+import { useCardFrameAttributes } from "@/components/grid/shared/use-card-frame"
+import { cardScope } from "@/lib/appearance/card-frame"
 import type { CSSProperties } from "react"
 import { TileRenderer } from "@/components/grid/tile-renderer"
 import { gridTrackWidth } from "@/lib/grid/grid-layout"
@@ -15,10 +17,12 @@ export default function AppearancePreviewTile({
 }) {
   const { width, height } = getItemGridDimensions(item)
   const folder = item.kind === "folder"
+  const frame = useCardFrameAttributes(cardScope(item))
 
   return (
     <div
       data-appearance-preview-size={item.size}
+      {...frame}
       className={`absolute isolate ${folder ? "rounded-(--ui-radius-tile) border border-transparent" : ""} ${className}`}
       style={{
         ...style,

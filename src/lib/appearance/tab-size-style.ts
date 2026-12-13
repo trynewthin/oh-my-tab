@@ -1,3 +1,4 @@
+import { cardFrameOverridesSchema } from "@/lib/appearance/card-frame"
 import { z } from "zod"
 import { isSquareTabSize, type TabSize } from "@/lib/grid/types"
 import { homeMaterialSchema, type HomeMaterial } from "@/lib/material/registry"
@@ -24,7 +25,7 @@ export const tabLayouts = {
 } as const satisfies Record<TabSize, readonly string[]>
 export type TabLayout = (typeof tabLayouts)[TabSize][number]
 
-const tabSizeStyle = z.strictObject({
+const tabSizeStyle = cardFrameOverridesSchema.extend({
   display: z.enum(tabDisplayModes).optional(),
   layout: z.enum(["stack", "inline", "split", "headline", "poster"]).optional(),
   density: z.enum(tabDensityLevels).optional(),

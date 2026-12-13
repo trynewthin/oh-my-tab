@@ -1,3 +1,5 @@
+import { useCardFrameAttributes } from "@/components/grid/shared/use-card-frame"
+import { cardScope } from "@/lib/appearance/card-frame"
 import { MaterialScaleContext } from "@/components/effects/material-scale-context"
 import { Check } from "@phosphor-icons/react"
 import { useMemo, type ComponentType } from "react"
@@ -109,6 +111,13 @@ export default function GridDragOverlay({
     dragging && compactSize && fullHeight !== undefined
       ? compactSize.height + (fullHeight - compactSize.height) * releaseProgress
       : dragging?.height
+  const frame = useCardFrameAttributes(
+    dragging?.todoTask
+      ? undefined
+      : dragging?.sourceFolderId && releaseProgress < 1
+        ? "small"
+        : cardScope(overlayItem)
+  )
   const surface = dragging && getComponentDefinition(dragging.item.kind).surface
   const border = surface?.frameBorder ?? "none"
   const embeddedInput = surface?.preview === "embedded-input"
@@ -143,6 +152,7 @@ export default function GridDragOverlay({
         <div
           aria-hidden="true"
           data-tab-grid-overlay
+          {...frame}
           className="pointer-events-none relative cursor-grabbing"
           style={{ width: overlayWidth, height: overlayHeight }}
         >

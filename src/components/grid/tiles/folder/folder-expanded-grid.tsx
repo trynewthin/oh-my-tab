@@ -1,3 +1,4 @@
+import { useCardFrameAttributes } from "@/components/grid/shared/use-card-frame"
 import { useCollectionMaterial } from "@/components/grid/shared/use-tab-style"
 import type { ComponentType } from "react"
 import type { FolderTabRendererProps } from "./folder-tab-row"
@@ -22,6 +23,7 @@ export default function FolderExpandedGrid({
   const { t } = useTranslation()
   const material = useCollectionMaterial(folder)
   const visibleTabs = tabs ?? folder.tabs
+  const rowFrame = useCardFrameAttributes("small")
   return (
     <CollectionViewport
       expanded
@@ -30,6 +32,7 @@ export default function FolderExpandedGrid({
       label={t("grid.folder.tabsInside", { name: folder.name })}
     >
       <CollectionGrid
+        {...rowFrame}
         expanded
         data-expanded-folder-grid
         data-expanded-collection-grid

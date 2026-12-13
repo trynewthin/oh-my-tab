@@ -293,7 +293,9 @@ export default {
     sleepy: "困困 (-ω-)",
   },
   uiAppearance: {
-    globalBasicStyles: "全局基础样式",
+    globalBasicStyles: "全局 UI 基础样式",
+    globalScope:
+      "控制窗口、菜单、面板和按钮等界面元素的外观。标签和文件夹的圆角、边框与阴影在「卡片样式」中单独设置。",
     radius: "圆角",
     border: "边框",
     shadow: "阴影",
@@ -565,7 +567,7 @@ export default {
       blur: "渐进模糊",
     },
     inheritance:
-      "各尺寸默认跟随通用设置。带圆点的尺寸已自定义，只有单独改过的选项会保留自己的值。",
+      "各尺寸默认跟随通用设置。文件夹也会跟随这里的圆角、边框和阴影。带圆点的尺寸已自定义，只有单独改过的选项会保留自己的值。",
     restoreInheritance:
       "在对应尺寸下，点击选项旁的还原按钮可恢复跟随。点击「重置此尺寸」可一次还原全部选项。",
     materialPriority:

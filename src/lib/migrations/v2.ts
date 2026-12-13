@@ -1,3 +1,4 @@
+import { legacyCardFrame } from "@/lib/appearance/card-frame"
 import { i18n } from "@/i18n"
 import { CONFIG_VERSION } from "@/lib/data/version"
 import {
@@ -57,6 +58,13 @@ export function migrateConfig(value: unknown, now = Date.now()): unknown {
     const config = runConfigMigrations(value, {
       steps: createConfigMigrationSteps(now),
     })
+    const home = record(config.home)
+    if (config.home === home && home.cardFrame === undefined) {
+      config.home = {
+        ...home,
+        cardFrame: legacyCardFrame(record(config.theme)),
+      }
+    }
     // 保留旧入口在读当前版本时返回独立副本的约定。
     return record(value).version === CONFIG_VERSION
       ? structuredClone(config)

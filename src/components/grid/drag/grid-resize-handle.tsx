@@ -1,3 +1,5 @@
+import { useCardFrame } from "@/components/grid/shared/use-card-frame"
+import { cardScope } from "@/lib/appearance/card-frame"
 import { useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import type { GridItem } from "@/lib/grid/types"
@@ -49,7 +51,8 @@ export default function GridResizeHandle({
   const uiRadius = useThemeStore(
     (state) => state.uiRadius ?? defaultUiAppearance
   )
-  const radius = uiTileRadiusPx(uiRadius)
+  const cardFrame = useCardFrame(cardScope(item))
+  const radius = uiTileRadiusPx(cardFrame?.radius ?? uiRadius)
   const session = useRef<Session | null>(null)
   const frame = useRef<number | null>(null)
   const pointer = useRef<{ x: number; y: number } | null>(null)

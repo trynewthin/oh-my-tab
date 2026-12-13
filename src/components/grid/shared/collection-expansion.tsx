@@ -1,3 +1,4 @@
+import { useCardFrame, cardFrameAttributes } from "./use-card-frame"
 import { useCollectionMaterial } from "@/components/grid/shared/use-tab-style"
 import type { HomeMaterial } from "@/lib/material/registry"
 import {
@@ -19,6 +20,7 @@ import ComponentBackground from "./component-background"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
 
 export type ExpandedCollection = {
+  kind: "todo" | "folder"
   id: string
   name: string
   color: string
@@ -52,6 +54,9 @@ export default function CollectionExpansion({
   dragActive?: boolean
   bounds: ExpansionBounds
 }) {
+  const frame = useCardFrame(
+    collection.kind === "folder" ? "folder" : undefined
+  )
   const material = useCollectionMaterial(collection)
   const backgroundType = useHomeSettingsStore((state) => state.backgroundType)
   const panelRef = useRef<HTMLElement | null>(null)
@@ -124,8 +129,10 @@ export default function CollectionExpansion({
       aria-labelledby={titleId}
       tabIndex={-1}
       data-expanded-collection={collection.id}
+      {...cardFrameAttributes(frame)}
+      data-folder-shadow={frame?.shadow}
       data-detail-scale={bounds.detailScale}
-      className={`collection-expansion fixed isolate z-[60] origin-top-left overflow-hidden rounded-(--ui-radius-tile) border shadow-xl outline-none ${border ? "border-transparent" : ""} ${backgroundType === "solid" ? "bg-card" : "bg-transparent"}`}
+      className={`collection-expansion fixed isolate z-[60] origin-top-left overflow-hidden rounded-(--ui-radius-tile) border outline-none ${frame ? "" : "shadow-xl"} ${border ? "border-transparent" : ""} ${backgroundType === "solid" ? "bg-card" : "bg-transparent"}`}
     >
       {border}
       <ComponentBackground

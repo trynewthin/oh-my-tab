@@ -131,21 +131,18 @@
   --ui-radius-button: 0.5rem;
   --ui-radius-panel: 1rem;
   --ui-radius-window: 1.5rem;
-  --ui-radius-tile: 1rem;
 }
 
 [data-ui-radius="none"] {
   --ui-radius-control: 0px;
   --ui-radius-panel: 0px;
   --ui-radius-window: 0px;
-  --ui-radius-tile: 0px;
 }
 
 [data-ui-radius="small"] {
   --ui-radius-control: 0.375rem;
   --ui-radius-panel: 0.625rem;
   --ui-radius-window: 1rem;
-  --ui-radius-tile: 0.625rem;
 }
 
 [data-ui-radius="large"] {
@@ -153,6 +150,24 @@
   --ui-radius-button: var(--ui-radius-control);
   --ui-radius-panel: 1.5rem;
   --ui-radius-window: 2rem;
+}
+
+/* Cards only change the tile token, leaving nested controls and menus alone. */
+:root,
+[data-ui-radius],
+[data-card-radius] {
+  --ui-radius-tile: 1rem;
+}
+[data-ui-radius="none"],
+[data-card-radius="none"] {
+  --ui-radius-tile: 0px;
+}
+[data-ui-radius="small"],
+[data-card-radius="small"] {
+  --ui-radius-tile: 0.625rem;
+}
+[data-ui-radius="large"],
+[data-card-radius="large"] {
   --ui-radius-tile: 2rem;
 }
 
@@ -163,10 +178,15 @@
     --ui-radius-button: 0.875rem;
     --ui-radius-panel: 1.5rem;
     --ui-radius-window: 2.25rem;
+  }
+  :root:not([data-ui-radius]),
+  [data-ui-radius="medium"],
+  [data-card-radius="medium"] {
     --ui-radius-tile: 2rem;
   }
 
-  [data-ui-radius="small"] {
+  [data-ui-radius="small"],
+  [data-card-radius="small"] {
     --ui-radius-tile: 1rem;
   }
 
@@ -174,6 +194,9 @@
     --ui-radius-control: 1.125rem;
     --ui-radius-panel: 2.25rem;
     --ui-radius-window: 3rem;
+  }
+  [data-ui-radius="large"],
+  [data-card-radius="large"] {
     --ui-radius-tile: 3rem;
   }
 }
@@ -201,9 +224,10 @@
   --ui-border-window: color-mix(in oklab, var(--border), var(--foreground) 9%);
 }
 
-/* 磁贴与文件夹边框跟随全局 uiBorder（主页作用域的中档重置不覆盖磁贴令牌），保持不透明以免纹理渗色。 */
+/* 卡片可独立选用边框档位，边框保持不透明以免纹理渗色。 */
 :root,
-[data-ui-border]:not([data-surface="home"]) {
+[data-ui-border]:not([data-surface="home"]),
+[data-card-border] {
   --ui-border-tile: var(--tile-border);
   --ui-tile-border-width: 1px;
 }
@@ -241,7 +265,8 @@
   --ui-border-window: transparent;
 }
 
-[data-ui-border="none"]:not([data-surface="home"]) {
+[data-ui-border="none"]:not([data-surface="home"]),
+[data-card-border="none"] {
   --ui-border-tile: transparent;
   --ui-tile-border-width: 0px;
 }
@@ -252,7 +277,8 @@
   --ui-border-window: color-mix(in oklab, var(--border) 90%, transparent);
 }
 
-[data-ui-border="subtle"]:not([data-surface="home"]) {
+[data-ui-border="subtle"]:not([data-surface="home"]),
+[data-card-border="subtle"] {
   --ui-border-tile: color-mix(in oklab, var(--tile-border) 55%, var(--card));
 }
 
@@ -266,7 +292,8 @@
   --ui-border-window: color-mix(in oklab, var(--border), var(--foreground) 30%);
 }
 
-[data-ui-border="strong"]:not([data-surface="home"]) {
+[data-ui-border="strong"]:not([data-surface="home"]),
+[data-card-border="strong"] {
   --ui-border-tile: color-mix(
     in oklab,
     var(--tile-border),

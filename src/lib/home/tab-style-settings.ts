@@ -1,3 +1,4 @@
+import { cardFrameSchema, defaultCardFrame } from "@/lib/appearance/card-frame"
 import {
   defaultIconProtection,
   iconProtectionSchema,
@@ -29,6 +30,7 @@ const coverage = z
 const appearance = z.custom<TabAppearance>(validTabAppearance).optional()
 
 export const tabStyleFields = {
+  cardFrame: cardFrameSchema.optional(),
   tabSizeStyles: tabSizeStylesSchema.optional(),
   iconProtection: iconProtectionSchema.optional(),
   tabAppearance: appearance,
@@ -74,6 +76,9 @@ export function sanitizeTabStyleSettings(
   tabAppearance: TabAppearance
 ) {
   return {
+    cardFrame: cardFrameSchema.safeParse(saved?.cardFrame).data ?? {
+      ...defaultCardFrame,
+    },
     iconProtection:
       iconProtectionSchema.safeParse(saved?.iconProtection).data ??
       defaultIconProtection,
@@ -175,6 +180,7 @@ export function patchUnifiedTabAppearance(
 /** 原子重置条形与方形标签的全部样式、圆角与纹理。 */
 export function resetAllTabStyles() {
   return {
+    cardFrame: { ...defaultCardFrame },
     iconProtection: defaultIconProtection,
     tabAppearance: { ...DEFAULT_TAB_APPEARANCE },
     folderRadius: DEFAULT_TAB_APPEARANCE.radius,

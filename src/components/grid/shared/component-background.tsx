@@ -1,3 +1,4 @@
+import { resolveCardFrame } from "@/lib/appearance/card-frame"
 import type { HomeMaterial } from "@/lib/material/registry"
 import { subscribeThemeChange } from "@/components/effects/theme-observer"
 import { linkedShell } from "@/lib/appearance/linked-shell"
@@ -34,7 +35,7 @@ export default function ComponentBackground({
   const folderStyle =
     configuredStyle === "linked" && !coupledMaterial ? "noise" : configuredStyle
   const folderShadow = useHomeSettingsStore((state) =>
-    applyFolderShadow ? state.folderShadow : undefined
+    applyFolderShadow ? resolveCardFrame(state, "folder").shadow : undefined
   )
   const backgroundType = useHomeSettingsStore((state) => state.backgroundType)
   const glass = backgroundType !== "solid"

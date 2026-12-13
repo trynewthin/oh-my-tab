@@ -1,3 +1,4 @@
+import { useCardFrameAttributes } from "@/components/grid/shared/use-card-frame"
 import { GRID_UNITS_PER_COLUMN } from "@/lib/grid/registry"
 import { gridTrackWidth, GRID_GAP } from "@/lib/grid/grid-layout"
 import type { HomeMaterial } from "@/lib/material/registry"
@@ -71,6 +72,7 @@ export default function FolderTabStack({
   const draggable = !!DraggableTab
   const glass = backgroundType !== "solid"
   const visibleTabs = tabs ?? folder.tabs
+  const rowFrame = useCardFrameAttributes("small")
   const [innerColumns, setInnerColumns] = useState(1)
   const [rowHeight, setRowHeight] = useState(44)
   const [stackGap, setStackGap] = useState(8)
@@ -207,6 +209,7 @@ export default function FolderTabStack({
     >
       <div
         role="list"
+        {...rowFrame}
         className="relative grid"
         style={{
           gridTemplateColumns: `repeat(${innerColumns}, minmax(0, 1fr))`,

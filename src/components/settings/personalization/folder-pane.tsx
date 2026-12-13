@@ -18,8 +18,7 @@ import SettingItem from "../shared/setting-item"
 import AppearancePreviewStage from "./appearance-preview-stage"
 import AppearancePreviewTile from "./appearance-preview-tile"
 import CardStyleSection from "./card-style-section"
-import { tileAppearanceLevels } from "@/lib/appearance/tile-appearance"
-import AppearanceTabs from "./appearance-tabs"
+import CardFrameControls from "./card-frame-controls"
 
 function buildPreview(name: string) {
   const cover = createFolderItem({
@@ -56,19 +55,11 @@ export default function FolderPane() {
   const { t } = useTranslation()
   const folderStyle = useHomeSettingsStore((state) => state.folderStyle)
   const setFolderStyle = useHomeSettingsStore((state) => state.setFolderStyle)
-  const shadow = useHomeSettingsStore((state) => state.folderShadow)
-  const setShadow = useHomeSettingsStore((state) => state.setFolderShadow)
-  const solidBackground = useHomeSettingsStore(
-    (state) => state.backgroundType === "solid"
-  )
   const resetStyle = useHomeSettingsStore((state) => state.resetFolderStyle)
   const [single, wide] = useMemo(
     () => buildPreview(t("settings.previews.favorites")),
     [t]
   )
-  const materialShadow =
-    folderStyle === "none" && solidBackground ? "none" : "small"
-
   return (
     <PreviewSettings
       label={t("settings.tabs.configuration")}
@@ -116,6 +107,7 @@ export default function FolderPane() {
         resetLabel={t("settings.folders.resetStyle")}
         onReset={resetStyle}
       >
+        <CardFrameControls scope="folder" />
         <SettingItem
           label={t("settings.folders.texture")}
           htmlFor="folder-style"
@@ -138,12 +130,6 @@ export default function FolderPane() {
             </SelectContent>
           </Select>
         </SettingItem>
-        <AppearanceTabs
-          label={t("settings.uiAppearance.shadow")}
-          options={tileAppearanceLevels}
-          value={shadow === "auto" ? materialShadow : shadow}
-          onChange={setShadow}
-        />
       </CardStyleSection>
     </PreviewSettings>
   )

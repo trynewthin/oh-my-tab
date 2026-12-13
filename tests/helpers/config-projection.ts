@@ -27,6 +27,8 @@ export function snapshot(): Config {
       backgroundPalette: home.backgroundPalette,
       searchBoxStyle: home.searchBoxStyle,
       searchShortcuts: home.searchShortcuts,
+      cardFrame: home.cardFrame,
+      folderFrame: home.folderFrame,
       folderStyle: home.folderStyle,
       folderRadius: home.folderRadius,
       folderBorder: home.folderBorder,

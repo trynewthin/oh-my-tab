@@ -1,3 +1,5 @@
+import { useCardFrameAttributes } from "@/components/grid/shared/use-card-frame"
+import { cardScope } from "@/lib/appearance/card-frame"
 import {
   useLayoutEffect,
   useState,
@@ -77,7 +79,8 @@ export default function ComponentCreateFrame({
 }) {
   const { t } = useTranslation()
   const { surface } = getComponentDefinition(kind)
-  const previewClip = surface.preview !== "unclipped"
+  const frame = useCardFrameAttributes(cardScope({ kind, size }))
+  const previewClip = surface.preview !== "unclipped" && kind !== "folder"
   const geometry = useHomeGridGeometry()
   const [dialog, setDialog] = useState<HTMLDivElement | null>(null)
   const [panel, setPanel] = useState<HTMLFormElement | null>(null)
@@ -195,8 +198,9 @@ export default function ComponentCreateFrame({
             >
               <div
                 data-component-editor-preview
+                {...frame}
                 inert={previewInteractive ? undefined : true}
-                className={`absolute top-0 left-0 isolate origin-top-left ${previewClip ? "overflow-hidden rounded-(--ui-radius-tile)" : ""} ${surface.frameBorder === "none" ? "" : "border"}`}
+                className={`absolute top-0 left-0 isolate origin-top-left ${previewClip ? "overflow-hidden rounded-(--ui-radius-tile)" : kind === "folder" ? "rounded-(--ui-radius-tile)" : ""} ${surface.frameBorder === "none" ? "" : "border"}`}
                 style={{
                   borderColor:
                     surface.frameBorder === "inset" ? "transparent" : undefined,

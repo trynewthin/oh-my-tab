@@ -135,8 +135,10 @@ test("personalization persists theme color and home settings filter unsupported 
   await globalRadius.getByRole("tab", { name: "大", exact: true }).click()
   await openStripTabSettings(dialog)
   await expect(
-    dialog.getByRole("tablist", { name: "圆角", exact: true })
-  ).toHaveCount(0)
+    dialog
+      .getByRole("tablist", { name: "圆角", exact: true })
+      .getByRole("tab", { name: "中", exact: true })
+  ).toHaveAttribute("aria-selected", "true")
   await dialog.getByRole("button", { name: "主页", exact: true }).click()
   await expect(
     dialog.getByRole("slider", { name: "主页组件圆角", exact: true })
@@ -482,7 +484,7 @@ test("sidebar active indicator stays aligned with active route on dialog reopen"
   expect(Math.abs(indicator.height - current.height)).toBeLessThanOrEqual(1)
 })
 
-test("global radius governs tabs, folders, and widgets while ignoring legacy saved radius", async ({
+test("UI settings remain independent of card defaults and per-size overrides", async ({
   page,
 }) => {
   await page.addInitScript(() => {
@@ -561,7 +563,7 @@ test("global radius governs tabs, folders, and widgets while ignoring legacy sav
       }
     })
 
-  // Default global uiRadius ("medium") overrides legacy 4px radius.
+  // Obsolete pixel preferences do not replace the visible radius level.
   const medium = await readRadii()
   expect(medium.tab).not.toBeNull()
   expect(medium.tab).not.toBe("4px")
@@ -579,22 +581,99 @@ test("global radius governs tabs, folders, and widgets while ignoring legacy sav
     exact: true,
   })
 
+  await expect(
+    dialog.getByRole("heading", { name: "全局 UI 基础样式" })
+  ).toBeVisible()
+  const choose = async (label: string, value: string) => {
+    await dialog
+      .getByRole("tablist", { name: label, exact: true })
+      .getByRole("tab", { name: value, exact: true })
+      .click()
+  }
+  const tab = page.locator('[data-grid-item-id="tab-1"] [data-tab-surface]')
+  const folder = page.locator('[data-grid-item-id="folder-1"]')
+  const tabBorder = tab.locator("[data-tab-border]")
+  const folderBorder = folder.locator("[data-folder-border]")
   await globalRadius.getByRole("tab", { name: "无", exact: true }).click()
-  await expect.poll(readRadii).toEqual({
-    tab: "0px",
-    folder: "0px",
-    todo: "0px",
-  })
-
-  await globalRadius.getByRole("tab", { name: "大", exact: true }).click()
+  await choose("边框", "无")
+  await choose("阴影", "无")
+  await expect.poll(readRadii).toEqual({ ...medium, todo: "0px" })
+  await expect(tabBorder).toHaveCSS("border-top-width", "1px")
+  await expect(folderBorder).toHaveCSS("border-top-width", "1px")
+  await openStripTabSettings(dialog)
+  await choose("圆角", "大")
+  await choose("边框", "强")
+  await choose("阴影", "中")
+  const large = await readRadii()
+  expect(large.tab).toBe(large.folder)
+  expect(large.tab).not.toBe(medium.tab)
+  expect(large.todo).toBe("0px")
+  const inheritedColor = await tabBorder.evaluate(
+    (el) => getComputedStyle(el).borderTopColor
+  )
+  await expect(folderBorder).toHaveCSS("border-top-color", inheritedColor)
+  await expect(tab).not.toHaveCSS("box-shadow", "none")
+  await expect(folder.locator(".folder-glass")).not.toHaveCSS(
+    "box-shadow",
+    "none"
+  )
+  await openCardStyle(dialog, "4×1 标签")
+  await choose("圆角", "无")
+  await choose("边框", "无")
+  await choose("阴影", "无")
+  await expect(tab).toHaveCSS("border-radius", "0px")
+  await expect(tabBorder).toHaveCSS("border-top-width", "0px")
+  await expect(tab).toHaveCSS("box-shadow", "none")
+  await expect(folderBorder).toHaveCSS("border-radius", large.folder!)
+  await openFolderSettings(dialog)
+  await choose("圆角", "小")
+  await choose("边框", "淡")
+  await choose("阴影", "大")
+  const custom = await readRadii()
+  expect(custom.folder).not.toBe(large.folder)
+  await expect(folderBorder).not.toHaveCSS("border-top-color", inheritedColor)
+  await expect(folder.locator(".folder-glass")).toHaveAttribute(
+    "data-folder-shadow",
+    "large"
+  )
+  await openStripTabSettings(dialog)
+  await choose("圆角", "中")
+  await choose("边框", "中")
+  await choose("阴影", "小")
+  await expect.poll(readRadii).toEqual(custom)
+  await expect(page.locator("html")).toHaveAttribute("data-ui-radius", "none")
+  await expect(page.locator("html")).toHaveAttribute("data-ui-border", "none")
+  await expect(page.locator("html")).toHaveAttribute("data-ui-shadow", "none")
+  await openFolderSettings(dialog)
+  await dialog
+    .getByRole("button", { name: "重置「边框」", exact: true })
+    .click()
+  await expect(folderBorder).toHaveCSS(
+    "border-top-color",
+    await dialog
+      .locator('[data-appearance-preview-size="large"] [data-folder-border]')
+      .evaluate((el) => getComputedStyle(el).borderTopColor)
+  )
   await expect
-    .poll(async () => {
-      const next = await readRadii()
-      return (
-        next.tab === next.folder &&
-        next.tab === next.todo &&
-        Number.parseFloat(next.tab ?? "0") >= 32
-      )
-    })
-    .toBe(true)
+    .poll(
+      async () =>
+        (
+          await readStoredState<{ folderFrame: unknown }>(
+            page,
+            "omt.home-settings"
+          )
+        ).folderFrame
+    )
+    .toEqual({ radius: "small" })
+  await page.reload()
+  await expect.poll(readRadii).toEqual(custom)
+  await expect(tabBorder).toHaveCSS("border-top-width", "0px")
+  await expect(folder.locator(".folder-glass")).toHaveAttribute(
+    "data-folder-shadow",
+    "large"
+  )
+  await folder.getByRole("button", { name: "示例文件夹", exact: true }).click()
+  const expanded = page.locator('[data-expanded-collection="folder-1"]')
+  await expect(expanded).toHaveCSS("border-radius", custom.folder!)
+  await expect(expanded).toHaveAttribute("data-folder-shadow", "large")
 })

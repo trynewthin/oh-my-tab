@@ -1,10 +1,13 @@
-.folder-glass {
+.folder-glass,
+.collection-expansion[data-folder-shadow] {
   --folder-soft-shadow: 0 6px 20px rgb(0 0 0 / 3%);
+}
+.folder-glass {
   overflow: hidden;
   isolation: isolate;
 }
 
-.dark .folder-glass {
+.dark :is(.folder-glass, .collection-expansion[data-folder-shadow]) {
   --folder-soft-shadow: 0 6px 20px rgb(0 0 0 / 16%);
 }
 
@@ -174,20 +177,20 @@
   background: color-mix(in srgb, var(--card) 55%, transparent);
 }
 
-.folder-glass[data-folder-shadow="none"] {
+:is(.folder-glass, .collection-expansion)[data-folder-shadow="none"] {
   box-shadow: none;
 }
 
-.folder-glass[data-folder-shadow="small"] {
+:is(.folder-glass, .collection-expansion)[data-folder-shadow="small"] {
   box-shadow: var(--folder-soft-shadow);
 }
 
-.folder-glass[data-folder-shadow="medium"] {
+:is(.folder-glass, .collection-expansion)[data-folder-shadow="medium"] {
   box-shadow: 0 8px 24px
     color-mix(in srgb, var(--ui-shadow-ink) 38%, transparent);
 }
 
-.folder-glass[data-folder-shadow="large"] {
+:is(.folder-glass, .collection-expansion)[data-folder-shadow="large"] {
   box-shadow: 0 12px 32px
     color-mix(in srgb, var(--ui-shadow-ink) 52%, transparent);
 }

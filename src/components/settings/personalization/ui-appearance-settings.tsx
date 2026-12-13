@@ -26,6 +26,7 @@ export default function UiAppearanceSettings() {
       <SettingSection
         title={t("settings.uiAppearance.globalBasicStyles")}
         icon={<GlobeSimple />}
+        description={t("settings.uiAppearance.globalScope")}
       >
         <UiAppearanceControls
           appearance={{ radius, border, shadow }}

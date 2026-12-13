@@ -1,3 +1,5 @@
+import { useCardFrameAttributes } from "@/components/grid/shared/use-card-frame"
+import { cardScope } from "@/lib/appearance/card-frame"
 import { useDraggable } from "@dnd-kit/core"
 import { useCallback, type ComponentType } from "react"
 import type { GridPlacement } from "@/lib/grid/grid-layout"
@@ -57,6 +59,7 @@ export default function DraggableGridItem({
 
   const { surface } = getComponentDefinition(item.kind)
   const border = surface.frameBorder
+  const frame = useCardFrameAttributes(cardScope(item))
 
   const setAnchor = useCallback(
     (element: HTMLElement | null) => {
@@ -82,6 +85,7 @@ export default function DraggableGridItem({
     <article
       ref={motionRef}
       data-grid-item-id={item.id}
+      {...frame}
       data-grid-editing={resize ? "" : undefined}
       {...attributes}
       role="group"

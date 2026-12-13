@@ -1,4 +1,9 @@
 import {
+  cardFrameSchema,
+  cardFrameOverridesSchema,
+  type CardFrame,
+} from "@/lib/appearance/card-frame"
+import {
   iconProtectionSchema,
   type IconEffect,
 } from "@/lib/appearance/icon-protection"
@@ -38,6 +43,20 @@ export function createTabStyleSlice(set: SetHomeSettings) {
 
   return {
     setTabAppearance,
+    setCardFrame: (patch: Partial<CardFrame>) =>
+      set((state) => ({
+        cardFrame: cardFrameSchema.parse({ ...state.cardFrame, ...patch }),
+      })),
+    setFolderFrame: (patch: Partial<CardFrame>) =>
+      set((state) => {
+        const folderFrame = cardFrameOverridesSchema.parse({
+          ...state.folderFrame,
+          ...patch,
+        })
+        if (folderFrame.radius === undefined) delete folderFrame.radius
+        if (folderFrame.border === undefined) delete folderFrame.border
+        return { folderFrame }
+      }),
     setIconProtection: (effect: IconEffect) =>
       set({ iconProtection: iconProtectionSchema.parse(effect) }),
     setTabSizeStyle: (size: TabSize, patch: TabSizeStyle | null) =>

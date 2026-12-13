@@ -254,6 +254,38 @@ describe("committed local migrations", () => {
       expect(snapshot().grid.layouts[40]).toEqual({})
     }
   )
+  it("seeds missing card defaults once on a current home record without migrating other sections", async () => {
+    const home = { text: "KEEP", folderShadow: "large" }
+    await storage.writeEntries({
+      "omt.migrations": STORAGE_VERSION,
+      "omt.home-settings": saved(home, STORAGE_VERSION),
+      "omt.theme-mode": saved(
+        { uiRadius: "none", uiBorder: "strong" },
+        STORAGE_VERSION
+      ),
+    })
+    await migrateStoredData()
+    const migrated = await envelope("omt.home-settings")
+    expect(migrated.state).toEqual({
+      ...home,
+      cardFrame: { radius: "none", border: "strong" },
+    })
+    expect(await storage.readEntries(["omt.garden", "omt.onboarding"])).toEqual(
+      {
+        "omt.garden": undefined,
+        "omt.onboarding": undefined,
+      }
+    )
+    await storage.writeEntries({
+      "omt.theme-mode": saved(
+        { uiRadius: "large", uiBorder: "none" },
+        STORAGE_VERSION
+      ),
+    })
+    const before = await storage.allEntries()
+    await migrateStoredData()
+    expect(await storage.allEntries()).toEqual(before)
+  })
   it("reads current data without calling historical converters", async () => {
     const config = validateConfig(JSON.parse(JSON.stringify(snapshot())))
     await importConfig(config, await storage.storageRevision())

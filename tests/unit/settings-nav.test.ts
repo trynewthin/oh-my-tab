@@ -77,6 +77,36 @@ describe("settings nav routes", () => {
     ])
   })
 
+  test("materials groups all tunable base materials in its submenu", () => {
+    const personalization = settingsNav.find(
+      (node) => node.id === "personalization"
+    )
+    const materialNode = personalization?.children?.find(
+      (node) => node.id === "personalization-material"
+    )
+    expect(materialNode).toMatchObject({
+      id: "personalization-material",
+      labelKey: "settings.nav.personalizationMaterial",
+      icon: "stack",
+    })
+    expect(materialNode?.submenu?.map((route) => route.id)).toEqual([
+      "personalization-material",
+      "personalization-material-burning-v2",
+      "personalization-material-topo-contour",
+      "personalization-material-sun-caustics",
+      "personalization-material-liquid-glass",
+      "personalization-material-fair-isle",
+    ])
+    expect(materialNode?.submenu?.map((route) => route.materialStyle)).toEqual([
+      "burning",
+      "burning-v2",
+      "topo-contour",
+      "sun-caustics",
+      "liquid-glass",
+      "fair-isle",
+    ])
+  })
+
   test("nav icons are registered", () => {
     const visit = (node: (typeof settingsNav)[number]) => {
       if (node.icon) expect(node.icon in settingsIcons).toBe(true)

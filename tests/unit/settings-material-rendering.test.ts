@@ -1,10 +1,7 @@
 import { createElement, type ReactNode } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { beforeEach, expect, test, vi } from "vitest"
-import MaterialPlacementPreview from "@/components/settings/personalization/material/material-placement-preview"
 import SettingsApplication from "@/components/settings/settings-application"
-import { resolveMaterials } from "@/lib/material/config"
-import { materialPreviewPresets } from "@/lib/material/preview"
 import type { SurfaceOverrides } from "@/lib/appearance/surface-scope"
 import { useSystemOverlayStore } from "@/stores/system-overlay-store"
 
@@ -59,6 +56,11 @@ vi.mock("@/components/effects/material-surface", () => ({
     createElement("div", { "data-texture": textureId }),
 }))
 
+vi.mock("@/components/effects/burning-v2-surface", () => ({
+  default: ({ textureId }: { textureId: string }) =>
+    createElement("div", { "data-texture": textureId }),
+}))
+
 vi.mock("@/components/settings/settings-views", async () => {
   const { default: MaterialPane } =
     await import("@/components/settings/personalization/material/material-pane")
@@ -66,7 +68,10 @@ vi.mock("@/components/settings/settings-views", async () => {
     settingsViews: {
       "search-engines": () => null,
       "personalization-appearance": () => null,
-      "personalization-material": MaterialPane,
+      "personalization-material": () =>
+        createElement(MaterialPane, { style: "burning" }),
+      "personalization-material-burning-v2": () =>
+        createElement(MaterialPane, { style: "burning-v2" }),
     },
   }
 })
@@ -81,17 +86,32 @@ beforeEach(() => {
 
 const props = { onClose: () => {} }
 
-test("renders the material preset with customization collapsed", () => {
-  useSystemOverlayStore.getState().openSettings()
+test("renders the burning 4x1 ribbon stage isolated from the settings shell", () => {
+  useSystemOverlayStore.getState().openSettings("personalization-material")
   const html = renderToStaticMarkup(createElement(SettingsApplication, props))
 
   expect(html).toContain('<div data-shell-background="true"></div>')
+  expect(html).toContain('data-material-stage="burning"')
   expect(html).toContain("data-material-preview-stage")
-  expect(html).toContain('data-texture="settings-material-preview-background"')
-  expect(html).not.toContain('data-texture="settings-material-preview-card"')
-  expect(html).not.toContain('data-texture="settings-material-preview-control"')
-  expect(html).toContain('aria-label="settings.material.customizePreview"')
-  expect(html).not.toContain("data-material-placement=")
+  expect(html).toContain('data-card-scene="small"')
+  expect(html).toContain("bookmark-ribbon")
+  expect(html).toMatch(
+    /data-surface="preview" data-surface-isolated=""[^>]*style="[^"]*--surface-control-image:none(?:;|")/
+  )
+  expect(html).not.toContain("bg-none")
+  expect(html).not.toContain("data-material-custom-section")
+})
+
+test("renders multi-parameter materials with custom parameters collapsed by default", () => {
+  useSystemOverlayStore
+    .getState()
+    .openSettings("personalization-material-burning-v2")
+  const html = renderToStaticMarkup(createElement(SettingsApplication, props))
+
+  expect(html).toContain('data-material-stage="burning-v2"')
+  expect(html).toContain("data-material-custom-section")
+  expect(html).toContain('aria-expanded="false"')
+  expect(html).toContain('data-texture="burning-v2-preset-pixel-hearth"')
 })
 
 test("does not mount a material when another settings page is open", () => {
@@ -101,56 +121,4 @@ test("does not mount a material when another settings page is open", () => {
   expect(html).toMatch(/data-surface="window" style="--surface-accent:[^"]+"/)
   expect(html).not.toMatch(/data-ui-(radius|border|shadow)=/)
   expect(html).not.toContain("data-texture")
-})
-
-test("MaterialPlacementPreview keeps control glass outside dt and material previews isolate the control image", () => {
-  const previewHtml = renderToStaticMarkup(
-    createElement(MaterialPlacementPreview, {
-      scene: materialPreviewPresets["liquid-glass"],
-      materials: resolveMaterials({
-        scope: "preview",
-        placement: "background",
-      }),
-      color: "#3b82f6",
-      fairIsle: {
-        texture: {
-          backgroundImage: "",
-          svg: "",
-          rows: 1,
-          columns: 1,
-          featureRow: 0,
-        },
-      },
-      backgroundRef: { current: null },
-      cardRef: { current: null },
-      onPan: () => {},
-      catalog: null,
-      catalogId: "catalog",
-      catalogExpanded: true,
-      onToggleCatalog: () => {},
-      customizationExpanded: true,
-      onToggleCustomization: () => {},
-      onAssign: () => {},
-      onEdit: () => {},
-      onReset: () => {},
-    })
-  )
-  expect(previewHtml).toContain(
-    '<div data-texture="settings-material-preview-toolbar"></div><dt class="relative shrink-0 text-muted-foreground">'
-  )
-  expect(previewHtml).not.toMatch(
-    /<dt[^>]*><div data-texture="settings-material-preview-toolbar">/
-  )
-
-  useSystemOverlayStore.getState().openSettings()
-  const paneHtml = renderToStaticMarkup(
-    createElement(SettingsApplication, props)
-  )
-  // 预览舞台与材质目录都是隔离作用域，不再依赖手写的 bg-none 或变量豁免。
-  expect(
-    paneHtml.match(
-      /data-surface="preview" data-surface-isolated="" style="[^"]*--surface-control-image:none(?:;|")/g
-    )
-  ).toHaveLength(2)
-  expect(paneHtml).not.toContain("bg-none")
 })

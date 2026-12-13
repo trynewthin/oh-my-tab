@@ -1,4 +1,5 @@
 import type { TabSize } from "@/lib/grid/types"
+import type { TunableMaterialStyle } from "@/lib/material/registry"
 
 type SettingsNavEntry<Id extends string = string> = {
   id: Id
@@ -7,6 +8,7 @@ type SettingsNavEntry<Id extends string = string> = {
   requires?: "toolbarPopup"
   children?: never
   tabSize?: TabSize
+  materialStyle?: TunableMaterialStyle
   submenu?: readonly SettingsNavEntry<Id>[]
 }
 
@@ -95,6 +97,44 @@ const navigation = [
         id: "personalization-material",
         labelKey: "settings.nav.personalizationMaterial",
         icon: "stack",
+        submenu: [
+          {
+            id: "personalization-material",
+            labelKey: "settings.effects.burning",
+            icon: "stack",
+            materialStyle: "burning",
+          },
+          {
+            id: "personalization-material-burning-v2",
+            labelKey: "settings.effects.burningV2",
+            icon: "stack",
+            materialStyle: "burning-v2",
+          },
+          {
+            id: "personalization-material-topo-contour",
+            labelKey: "settings.effects.topoContour",
+            icon: "stack",
+            materialStyle: "topo-contour",
+          },
+          {
+            id: "personalization-material-sun-caustics",
+            labelKey: "settings.effects.sunCaustics",
+            icon: "stack",
+            materialStyle: "sun-caustics",
+          },
+          {
+            id: "personalization-material-liquid-glass",
+            labelKey: "settings.effects.liquidGlass",
+            icon: "stack",
+            materialStyle: "liquid-glass",
+          },
+          {
+            id: "personalization-material-fair-isle",
+            labelKey: "settings.effects.fairIsle",
+            icon: "stack",
+            materialStyle: "fair-isle",
+          },
+        ],
       },
     ],
   },

@@ -1,4 +1,4 @@
-import { openStripTabSettings } from "../helpers/settings"
+import { openMaterialStyle, openStripTabSettings } from "../helpers/settings"
 import { expect, test, type Locator } from "@playwright/test"
 import { readStoredState } from "../helpers/storage"
 
@@ -75,208 +75,114 @@ test("toast disposal follows the exit lifecycle", async ({ page }) => {
   await expect(dialog).toBeVisible()
 })
 
-test("material cards configure independent preview surfaces and enforce placement support", async ({
+test("material submenu opens bespoke stages, keeps stages fixed while scrolling, and toggles custom disclosures", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" })
-  await page.setViewportSize({ width: 900, height: 410 })
+  await page.setViewportSize({ width: 960, height: 540 })
   await page.getByRole("button", { name: "打开设置", exact: true }).click()
   const dialog = page.getByRole("dialog", { name: "设置", exact: true })
-  await openStripTabSettings(dialog)
-  await dialog.getByRole("button", { name: "材质", exact: true }).click()
-  const preview = dialog.getByRole("group", { name: "材质预览" })
-  const stage = preview.locator("[data-material-preview-stage]")
-  const controls = stage.locator(":scope > [data-material-preview-controls]")
-  const backgroundMaterial = controls.locator(
-    '[data-material-placement="background"] dd'
-  )
-  const catalog = dialog.getByRole("group", { name: "材质列表" })
-  const materials = stage.locator(
-    ":scope > :not([data-material-preview-controls]) [data-effect-style]"
-  )
-  const customize = controls.getByRole("button", {
-    name: "自定义",
-    exact: true,
-  })
-  const viewport = catalog.locator("[data-material-carousel-viewport]")
+  const nav = dialog.locator("aside nav")
+  await nav.getByRole("button", { name: "材质", exact: true }).click()
+
+  for (const label of [
+    "像素燃烧",
+    "像素燃烧 V2",
+    "等高地貌",
+    "水光焦散",
+    "折光玻璃",
+    "费尔岛针织",
+  ]) {
+    await expect(
+      nav.getByRole("button", { name: label, exact: true })
+    ).toBeVisible()
+  }
+  await expect(
+    nav.getByRole("button", { name: "无", exact: true })
+  ).toHaveCount(0)
+  await expect(
+    nav.getByRole("button", { name: "星轨唱片", exact: true })
+  ).toHaveCount(0)
+
   const configuration = dialog.getByRole("region", { name: "材质配置" })
-  const configurationScroll = () =>
-    configuration.evaluate((element) => element.scrollTop)
-  const none = catalog.getByRole("button", { name: "无", exact: true })
-  const burningV2Card = catalog.getByRole("button", {
-    name: "像素燃烧 V2",
-    exact: true,
+  const stage = dialog.locator("[data-material-stage]")
+
+  // 像素燃烧：复用 4×1 书签流舞台 + 快捷档位，无多余折叠抽屉
+  await nav.getByRole("button", { name: "像素燃烧", exact: true }).click()
+  await expect(stage).toHaveAttribute("data-material-stage", "burning")
+  await expect(stage.locator('[data-card-scene="small"]')).toHaveCount(1)
+  await expect(stage.locator(".bookmark-ribbon")).toHaveCount(2)
+  await expect(stage.locator('[data-effect-style="burning"]')).toHaveCount(8)
+  await expect(dialog.locator("[data-material-custom-section]")).toHaveCount(0)
+  await dialog.getByRole("tab", { name: "炽烈", exact: true }).click()
+  await expect(dialog.getByRole("slider", { name: "燃烧幅度" })).toHaveValue(
+    "1.5"
+  )
+  await dialog.getByRole("button", { name: "恢复像素燃烧默认值" }).click()
+  await expect(dialog.getByRole("slider", { name: "燃烧幅度" })).toHaveValue(
+    "1"
+  )
+
+  // 等高地貌：纯地形画布（无冗余取样卡）、默认折叠自定义参数，以及滚动参数时舞台固定在顶部
+  await nav.getByRole("button", { name: "等高地貌", exact: true }).click()
+  await expect(stage).toHaveAttribute("data-material-stage", "topo-contour")
+  await expect(stage.getByRole("button", { name: /取样卡片/ })).toHaveCount(0)
+
+  const customToggle = dialog.getByRole("button", { name: /自定义参数/ })
+  await expect(customToggle).toHaveAttribute("aria-expanded", "false")
+  await customToggle.click()
+  await expect(customToggle).toHaveAttribute("aria-expanded", "true")
+  await expect(dialog.getByRole("slider", { name: "等高线密度" })).toBeVisible()
+
+  const stageTop = () =>
+    stage.evaluate((element) => element.getBoundingClientRect().top)
+  const fixedTop = await stageTop()
+  const panelBleed = await configuration.evaluate((scroller) => {
+    const panel = scroller.querySelector<HTMLElement>("[data-settings-panel]")!
+    const content = scroller.closest<HTMLElement>("[data-application-content]")!
+    const s = scroller.getBoundingClientRect()
+    const p = panel.getBoundingClientRect()
+    return {
+      leftBleed: Math.round(p.left - s.left),
+      rightBleed: Math.round(s.right - p.right),
+      horizontalOverflow: content.scrollWidth - content.clientWidth,
+    }
   })
-  const topoCard = catalog.getByRole("button", { name: "等高地貌" })
-  const starTrailsCard = catalog.getByRole("button", { name: "星轨唱片" })
-  const previous = catalog.getByRole("button", { name: "上一个材质" })
-  const next = catalog.getByRole("button", { name: "下一个材质" })
-  const leadingOffset = async (card: Locator) => {
-    const cardBox = await card.boundingBox()
-    const viewportBox = await viewport.boundingBox()
-    if (!cardBox || !viewportBox) return Infinity
-    return Math.abs(cardBox.y - viewportBox.y)
-  }
-
-  await expect(
-    catalog.getByRole("button", { name: "像素燃烧", exact: true })
-  ).toHaveAttribute("aria-pressed", "true")
-  await expect(customize).toHaveAttribute("aria-expanded", "false")
-  await expect(controls.getByRole("combobox")).toHaveCount(0)
-  await expect(stage.locator('[data-effect-style="burning"]')).toHaveCount(1)
-  const frameBox = await preview
-    .locator("[data-appearance-preview]")
-    .boundingBox()
-  const stageBox = await stage.boundingBox()
-  const catalogBox = await catalog.boundingBox()
-  const controlsBox = await controls.boundingBox()
-  expect(
-    Math.abs(
-      controlsBox!.y + controlsBox!.height - (stageBox!.y + stageBox!.height)
-    )
-  ).toBeLessThanOrEqual(2)
-  expect(catalogBox!.x).toBeGreaterThanOrEqual(frameBox!.x + frameBox!.width)
-  expect(catalogBox!.y).toBeCloseTo(frameBox!.y, 0)
-  expect(catalogBox!.height).toBeCloseTo(frameBox!.height, 0)
-
-  await previous.click()
-  await expect.poll(() => leadingOffset(none)).toBeLessThan(2)
-
-  await next.click()
-  await next.click()
-  await expect.poll(() => leadingOffset(burningV2Card)).toBeLessThan(2)
-  await viewport.hover()
-  const scrollTopBeforeWheel = await configurationScroll()
-  await page.mouse.wheel(0, 100)
-  await expect.poll(() => leadingOffset(topoCard)).toBeLessThan(2)
-  expect(await configurationScroll()).toBe(scrollTopBeforeWheel)
-  await topoCard.click()
-  await expect(topoCard).toHaveAttribute("aria-pressed", "true")
-  await expect(stage.locator('[data-effect-style="topo-contour"]')).toHaveCount(
-    1
-  )
-  await customize.click()
-  await expect(controls.getByRole("combobox")).toHaveCount(3)
-
-  const chooseMaterial = (placement: string) =>
-    controls
-      .getByRole("combobox", { name: `选择${placement}材质`, exact: true })
-      .click()
-  const materialOption = (name: string) =>
-    page.getByRole("option", { name, exact: true })
-
-  await chooseMaterial("背景")
-  await expect(materialOption("折光玻璃")).toHaveCount(0)
-  await expect(materialOption("玻璃预览背景")).toBeVisible()
-  await expect(materialOption("等高地貌")).toHaveAttribute(
-    "aria-selected",
-    "true"
-  )
-  await materialOption("星轨唱片").click()
-
-  for (const placement of ["控件", "卡片背景"]) {
-    await chooseMaterial(placement)
-    await expect(page.getByRole("option")).toHaveCount(2)
-    await expect(materialOption("无")).toHaveAttribute("aria-selected", "true")
-    await materialOption("折光玻璃").click()
-  }
-  const starTrailsName = backgroundMaterial.getByRole("button", {
-    name: "星轨唱片",
-    exact: true,
+  expect(panelBleed.leftBleed).toBeGreaterThanOrEqual(16)
+  expect(panelBleed.rightBleed).toBeGreaterThanOrEqual(16)
+  expect(panelBleed.horizontalOverflow).toBeLessThanOrEqual(0)
+  await configuration.evaluate((element) => {
+    element.scrollTop = element.scrollHeight
   })
-  await expect(starTrailsName).toBeVisible()
-  await expect(topoCard).toHaveAttribute("aria-pressed", "true")
-  await expect.poll(() => leadingOffset(topoCard)).toBeLessThan(2)
-
-  await starTrailsName.click()
-  await expect(starTrailsCard).toHaveAttribute("aria-pressed", "true")
-  await expect.poll(() => leadingOffset(starTrailsCard)).toBeLessThan(2)
-  const starTrails = dialog.getByRole("region", { name: "星轨唱片" })
-  await expect(
-    starTrails.getByRole("slider", { name: "运行速度" })
-  ).toBeVisible()
-  await expect(backgroundMaterial).toHaveText("星轨唱片")
-  await expect(
-    preview.locator('[data-material-placement="card"] dd')
-  ).toHaveText("折光玻璃")
-  await expect(
-    preview.locator('[data-material-placement="control"] dd')
-  ).toHaveText("折光玻璃")
-  await expect(stage.locator('[data-effect-style="star-trails"]')).toHaveCount(
-    1
-  )
-  const controlSurfaces = controls.locator(
-    '[data-material-placement], button[data-slot="button"]'
-  )
-  await expect(controlSurfaces).toHaveCount(6)
-  await expect(
-    controls.locator('[data-effect-style="liquid-glass"]')
-  ).toHaveCount(6)
-
-  const previewTop = () =>
-    preview.evaluate((element) => element.getBoundingClientRect().top)
-  const catalogTop = () =>
-    catalog.evaluate((element) => element.getBoundingClientRect().top)
-  await configuration.focus()
-  await configuration.press("Home")
-  await expect.poll(configurationScroll).toBe(0)
-  const fixedPreviewTop = await previewTop()
-  const fixedCatalogTop = await catalogTop()
-  await configuration.press("End")
-  await expect.poll(configurationScroll).toBeGreaterThan(0)
-  expect(await previewTop()).toBeCloseTo(fixedPreviewTop, 0)
-  expect(await catalogTop()).toBeCloseTo(fixedCatalogTop, 0)
-
-  await controls.getByRole("button", { name: "收起材质列表" }).click()
-  await expect(catalog).toBeHidden()
-  const expandCatalog = controls.getByRole("button", { name: "展开材质列表" })
-  await expect(expandCatalog).toHaveAttribute("aria-expanded", "false")
-  await expect(starTrails).toBeVisible()
-  await expandCatalog.click()
-  await expect(catalog).toBeVisible()
-  await expect(starTrailsCard).toHaveAttribute("aria-pressed", "true")
-
-  await expect(materials).toHaveCount(3)
-
-  const scrollable = preview.getByRole("region", { name: "可滚动的材质预览" })
-  await scrollable.focus()
-  const surfacePositions = () =>
-    materials.evaluateAll((surfaces) =>
-      surfaces.map((surface) => {
-        const stage = surface.closest("[data-material-placement-preview]")!
-        return (
-          surface.getBoundingClientRect().top -
-          stage.getBoundingClientRect().top
-        )
-      })
-    )
-  const [backgroundTop, cardTop, controlTop] = await surfacePositions()
-  const controlsTop = (await controls.boundingBox())!.y
-  await scrollable.press("ArrowDown")
   await expect
-    .poll(() => scrollable.evaluate((node) => node.scrollTop))
+    .poll(() => configuration.evaluate((element) => element.scrollTop))
     .toBeGreaterThan(0)
-  const [scrolledBackgroundTop, scrolledCardTop, scrolledControlTop] =
-    await surfacePositions()
-  expect(scrolledBackgroundTop).toBeLessThan(backgroundTop)
-  expect(scrolledCardTop).toBeCloseTo(cardTop, 0)
-  expect(scrolledControlTop).toBeCloseTo(controlTop, 0)
-  expect((await controls.boundingBox())!.y).toBeCloseTo(controlsTop, 0)
-  await controls.getByRole("button", { name: "重置材质预览" }).click()
-  await expect(backgroundMaterial).toHaveText("等高地貌")
-  await expect(
-    preview.locator('[data-material-placement="card"] dd')
-  ).toHaveText("无")
-  await expect(
-    preview.locator('[data-material-placement="control"] dd')
-  ).toHaveText("无")
-  await expect(topoCard).toHaveAttribute("aria-pressed", "true")
-  await controls.getByRole("button", { name: "收起自定义" }).click()
-  await expect(customize).toHaveAttribute("aria-expanded", "false")
-  await expect(controls.getByRole("combobox")).toHaveCount(0)
-  await expect(stage.locator('[data-effect-style="topo-contour"]')).toHaveCount(
-    1
+  expect(await stageTop()).toBeCloseTo(fixedTop, 0)
+
+  // 水光焦散：纯水光画布（无冗余取样卡）
+  await nav.getByRole("button", { name: "水光焦散", exact: true }).click()
+  await expect(stage).toHaveAttribute("data-material-stage", "sun-caustics")
+  await expect(stage.getByRole("button", { name: /取样卡片/ })).toHaveCount(0)
+
+  // 折光玻璃：专用色彩背景 + 卡片与控件双活体样本
+  await nav.getByRole("button", { name: "折光玻璃", exact: true }).click()
+  await expect(stage).toHaveAttribute("data-material-stage", "liquid-glass")
+  await expect(stage.locator(".glass-preview-backdrop")).toHaveCount(1)
+  await expect(stage.locator('[data-effect-style="liquid-glass"]')).toHaveCount(
+    2
   )
+  await expect(
+    dialog.getByRole("button", { name: /自定义参数/ })
+  ).toHaveAttribute("aria-expanded", "false")
+
+  // 费尔岛针织：纯粹的可拖拽织布画布，不含多余的单元/参考线/导出按钮
+  await nav.getByRole("button", { name: "费尔岛针织", exact: true }).click()
+  await expect(stage).toHaveAttribute("data-material-stage", "fair-isle")
+  await expect(stage.getByRole("button")).toHaveCount(0)
+  await expect(dialog.getByRole("button", { name: "导出纹样" })).toHaveCount(0)
+  await expect(
+    dialog.getByRole("button", { name: /自定义参数/ })
+  ).toHaveAttribute("aria-expanded", "false")
 })
 
 test("new materials render on tab previews and persist their parameters independently", async ({
@@ -285,7 +191,6 @@ test("new materials render on tab previews and persist their parameters independ
   await page.emulateMedia({ reducedMotion: "reduce" })
   await page.getByRole("button", { name: "打开设置", exact: true }).click()
   const dialog = page.getByRole("dialog", { name: "设置", exact: true })
-  const catalog = dialog.getByRole("group", { name: "材质列表" })
   const styleButton = dialog.getByRole("button", { name: "选择背景样式" })
   const preview = dialog.locator("[data-appearance-preview]")
   const selectStyle = async (name: string) => {
@@ -316,30 +221,40 @@ test("new materials render on tab previews and persist their parameters independ
     await expect
       .poll(() => hasPaint(surfaces.first().locator(`[data-${id}-canvas]`)))
       .toBe(true)
-    await dialog.getByRole("button", { name: "材质", exact: true }).click()
-    const option = catalog.getByRole("button", { name, exact: true })
-    await option.click()
-    const stage = dialog.locator(
+
+    await openMaterialStyle(dialog, name)
+    const stageCanvas = dialog.locator(
       `[data-material-preview-stage] [data-${id}-canvas]`
     )
-    await expect.poll(() => hasPaint(stage)).toBe(true)
-    await expect(option.locator(`[data-${id}-canvas]`)).toHaveCount(1)
-    const dark = await stage.evaluate((node: HTMLCanvasElement) =>
+    await expect.poll(() => hasPaint(stageCanvas)).toBe(true)
+    const dark = await stageCanvas.evaluate((node: HTMLCanvasElement) =>
       node.toDataURL()
     )
     await page.evaluate(() => document.documentElement.classList.toggle("dark"))
     await expect
-      .poll(() => stage.evaluate((node: HTMLCanvasElement) => node.toDataURL()))
+      .poll(() =>
+        stageCanvas.evaluate((node: HTMLCanvasElement) => node.toDataURL())
+      )
       .not.toBe(dark)
-    const preset = dialog.getByRole("combobox", { name: "预设", exact: true })
-    await preset.click()
-    await page.getByRole("option", { name: presetName, exact: true }).click()
+
+    const presetCard = dialog.getByRole("button", {
+      name: presetName,
+      exact: true,
+    })
+    await expect(presetCard.locator(`[data-${id}-canvas]`)).toHaveCount(1)
+    await presetCard.click()
+    await expect(presetCard).toHaveAttribute("aria-pressed", "true")
+
+    const customToggle = dialog.getByRole("button", { name: /自定义参数/ })
+    await customToggle.click()
     const slider = dialog.getByRole("slider", { name: sliderName })
     await expect(slider).toHaveValue(value)
     await slider.press("End")
-    await expect(preset).toContainText("自定义")
+    await expect(presetCard).toHaveAttribute("aria-pressed", "false")
+    await expect(customToggle).toContainText("已微调")
     await slider.press("ArrowLeft")
   }
+
   await expect
     .poll(async () => {
       const state = await readStoredState<{
@@ -361,8 +276,8 @@ test("new materials render on tab previews and persist their parameters independ
   await page.getByRole("button", { name: "打开设置", exact: true }).click()
   await openStripTabSettings(dialog)
   await expect(styleButton).toContainText("水光焦散")
-  await dialog.getByRole("button", { name: "材质", exact: true }).click()
-  await catalog.getByRole("button", { name: "水光焦散", exact: true }).click()
+  await openMaterialStyle(dialog, "水光焦散")
+  await dialog.getByRole("button", { name: /自定义参数/ }).click()
   await expect(dialog.getByRole("slider", { name: "光纹锐度" })).toHaveValue(
     "1.55"
   )
@@ -372,8 +287,8 @@ test("new materials render on tab previews and persist their parameters independ
   await expect(dialog.getByRole("slider", { name: "光纹锐度" })).toHaveValue(
     "1"
   )
-  await catalog.getByRole("button", { name: "上一个材质", exact: true }).click()
-  await catalog.getByRole("button", { name: "等高地貌", exact: true }).click()
+  await openMaterialStyle(dialog, "等高地貌")
+  await dialog.getByRole("button", { name: /自定义参数/ }).click()
   await expect(dialog.getByRole("slider", { name: "等高线密度" })).toHaveValue(
     "10"
   )
@@ -385,18 +300,23 @@ test("Pixel burn V2 paints a still canvas, saves presets and resets its own para
   await page.emulateMedia({ reducedMotion: "reduce" })
   await page.getByRole("button", { name: "打开设置", exact: true }).click()
   const dialog = page.getByRole("dialog", { name: "设置", exact: true })
-  await openStripTabSettings(dialog)
-  await dialog.getByRole("button", { name: "材质", exact: true }).click()
-  const catalog = dialog.getByRole("group", { name: "材质列表" })
-  const option = catalog.getByRole("button", {
-    name: "像素燃烧 V2",
-    exact: true,
-  })
-  await option.click()
-  const thumbnail = option.locator("[data-burning-v2-canvas]")
+  await openMaterialStyle(dialog, "像素燃烧 V2")
+  await expect(
+    dialog.getByRole("tab", { name: "底部升腾", exact: true })
+  ).toHaveCount(0)
   const canvas = dialog.locator(
     "[data-material-preview-stage] [data-burning-v2-canvas]"
   )
+  await expect(canvas).toHaveCount(1)
+  const presetCard = dialog.getByRole("button", {
+    name: "魔法双焰",
+    exact: true,
+  })
+  const defaultPresetCard = dialog.getByRole("button", {
+    name: "炽焰像素",
+    exact: true,
+  })
+  const thumbnail = presetCard.locator("[data-burning-v2-canvas]")
   const pixels = (element: Locator) =>
     element.evaluate((node: HTMLCanvasElement) => node.toDataURL())
   const hasPaint = () =>
@@ -409,18 +329,13 @@ test("Pixel burn V2 paints a still canvas, saves presets and resets its own para
   await expect(thumbnail).toHaveCount(1)
   await expect.poll(hasPaint).toBe(true)
   const light = await pixels(canvas)
-  const stillThumbnail = await pixels(thumbnail)
-  const tab = dialog.getByRole("tab", { name: "底部升腾", exact: true })
-  await tab.click()
-  const preset = dialog.getByRole("combobox", { name: "风格预设" })
-  await preset.click()
-  await page.getByRole("option", { name: "魔法双焰", exact: true }).click()
-  await expect(tab).toHaveAttribute("aria-selected", "true")
+  await presetCard.click()
+  await expect(presetCard).toHaveAttribute("aria-pressed", "true")
+  await dialog.getByRole("button", { name: /自定义参数/ }).click()
   await expect(dialog.getByRole("slider", { name: "火势活力" })).toHaveValue(
     "76"
   )
   await expect.poll(() => pixels(canvas)).not.toBe(light)
-  await expect.poll(() => pixels(thumbnail)).not.toBe(stillThumbnail)
   const custom = await pixels(canvas)
   await page.evaluate(() => document.documentElement.classList.toggle("dark"))
   await expect.poll(() => pixels(canvas)).not.toBe(custom)
@@ -428,17 +343,13 @@ test("Pixel burn V2 paints a still canvas, saves presets and resets its own para
     .poll(async () => {
       const state = await readStoredState<{
         burningAmplitude: number
-        burningV2: { preset: string; direction: string }
+        burningV2: { preset: string }
       }>(page, "omt.home-settings")
-      return [
-        state.burningAmplitude,
-        state.burningV2?.preset,
-        state.burningV2?.direction,
-      ]
+      return [state.burningAmplitude, state.burningV2?.preset]
     })
-    .toEqual([1, "arcane-dual", "bottom-up"])
+    .toEqual([1, "arcane-dual"])
   await dialog.getByRole("button", { name: "恢复像素燃烧 V2 默认值" }).click()
-  await expect(preset).toContainText("炽焰像素")
+  await expect(defaultPresetCard).toHaveAttribute("aria-pressed", "true")
   await expect(dialog.getByRole("slider", { name: "火势活力" })).toHaveValue(
     "70"
   )

@@ -1,6 +1,7 @@
 import {
   openCardStyle,
   openFolderSettings,
+  openMaterialStyle,
   openStripTabSettings,
 } from "../helpers/settings"
 import { expect, test } from "@playwright/test"
@@ -184,12 +185,13 @@ test("personalization persists global burning controls", async ({ page }) => {
   await page.goto("/")
   await page.getByRole("button", { name: "打开设置", exact: true }).click()
   const dialog = page.getByRole("dialog", { name: "设置", exact: true })
-  await dialog.getByRole("button", { name: "材质", exact: true }).click()
+  await openMaterialStyle(dialog, "像素燃烧")
   const amplitude = dialog.getByRole("slider", { name: "燃烧幅度" })
   await expect(amplitude).toHaveValue("1")
   await amplitude.focus()
   await amplitude.press("End")
   await expect(amplitude).toHaveValue("2")
+  await openStripTabSettings(dialog)
   const entrance = dialog.getByRole("switch", { name: "过渡效果" })
   await expect(entrance).not.toBeChecked()
   await entrance.click()
@@ -205,8 +207,9 @@ test("personalization persists global burning controls", async ({ page }) => {
     .toEqual([2, true])
   await page.reload()
   await page.getByRole("button", { name: "打开设置", exact: true }).click()
-  await dialog.getByRole("button", { name: "材质", exact: true }).click()
+  await openMaterialStyle(dialog, "像素燃烧")
   await expect(amplitude).toHaveValue("2")
+  await openStripTabSettings(dialog)
   await expect(entrance).toBeChecked()
 })
 
@@ -458,7 +461,7 @@ test("sidebar active indicator stays aligned with active route on dialog reopen"
   await page.goto("/")
   await page.getByRole("button", { name: "打开设置", exact: true }).click()
   const dialog = page.getByRole("dialog", { name: "设置", exact: true })
-  await dialog.getByRole("button", { name: "材质", exact: true }).click()
+  await openMaterialStyle(dialog, "像素燃烧")
 
   await dialog.getByRole("button", { name: "关闭", exact: true }).click()
   await expect(dialog).not.toBeVisible()

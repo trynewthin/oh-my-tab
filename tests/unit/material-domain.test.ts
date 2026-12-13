@@ -1,52 +1,90 @@
 import { expect, test } from "vitest"
 import { themeSchema } from "@/lib/data/config"
-import { materialOverride, resolveMaterials } from "@/lib/material/config"
 import {
-  applyPreviewChoice,
-  materialPreviewPresets,
-  previewChoice,
-  previewChoices,
-} from "@/lib/material/preview"
+  isMaterialCustomized,
+  materialOverride,
+  resolveMaterials,
+} from "@/lib/material/config"
 import {
   editableGlassFields,
-  materialPlacements,
   materialRegistry,
   materialStyles,
   supportsMaterial,
+  tunableMaterialStyles,
 } from "@/lib/material/registry"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
 
-test("all material presets use supported preview choices", () => {
+test("all material defaults pass their schemas and tunable list excludes none", () => {
   for (const id of materialStyles) {
-    const scene = materialPreviewPresets[id]
-    for (const placement of materialPlacements) {
-      expect(previewChoices(placement)).toContain(
-        previewChoice(scene, placement)
-      )
-    }
     expect(
       materialRegistry[id].schema.safeParse(materialRegistry[id].defaults)
         .success
     ).toBe(true)
   }
 
-  const glass = materialPreviewPresets["liquid-glass"]
-  expect(glass.background).toEqual({
-    kind: "wallpaper",
-    asset: "glass-backdrop",
-  })
-  expect(applyPreviewChoice(glass, "control", "glass-backdrop")).toBe(glass)
-  expect(applyPreviewChoice(glass, "card", "fair-isle")).toBe(glass)
-  expect(applyPreviewChoice(glass, "background", "none").background).toEqual({
-    kind: "material",
-    material: "none",
-  })
+  expect(tunableMaterialStyles).not.toContain("none")
+  expect(tunableMaterialStyles).toHaveLength(materialStyles.length - 1)
+  expect(
+    themeSchema.parse({
+      theme: "dark",
+      settingsAppearance: { backgroundMaterial: "star-trails" },
+    }).settingsAppearance?.backgroundMaterial
+  ).toBe("none")
   expect(
     themeSchema.safeParse({
       theme: "dark",
       settingsAppearance: { backgroundMaterial: "glass-backdrop" },
     }).success
   ).toBe(false)
+})
+
+test("isMaterialCustomized detects overrides for every tunable base material", () => {
+  const defaults = {
+    burningAmplitude: materialRegistry.burning.defaults.amplitude,
+    burningV2: materialRegistry["burning-v2"].defaults,
+    topoContour: materialRegistry["topo-contour"].defaults,
+    sunCaustics: materialRegistry["sun-caustics"].defaults,
+    fairIsle: materialRegistry["fair-isle"].defaults,
+    liquidGlass: materialRegistry["liquid-glass"].defaults,
+  }
+
+  for (const style of tunableMaterialStyles) {
+    expect(isMaterialCustomized(style, defaults)).toBe(false)
+  }
+
+  expect(
+    isMaterialCustomized("burning", { ...defaults, burningAmplitude: 1.5 })
+  ).toBe(true)
+  expect(
+    isMaterialCustomized("burning-v2", {
+      ...defaults,
+      burningV2: { ...defaults.burningV2, intensity: 88 },
+    })
+  ).toBe(true)
+  expect(
+    isMaterialCustomized("topo-contour", {
+      ...defaults,
+      topoContour: { ...defaults.topoContour, shading: "lines" },
+    })
+  ).toBe(true)
+  expect(
+    isMaterialCustomized("sun-caustics", {
+      ...defaults,
+      sunCaustics: { ...defaults.sunCaustics, speed: 60 },
+    })
+  ).toBe(true)
+  expect(
+    isMaterialCustomized("liquid-glass", {
+      ...defaults,
+      liquidGlass: { ...defaults.liquidGlass, clarity: 75 },
+    })
+  ).toBe(true)
+  expect(
+    isMaterialCustomized("fair-isle", {
+      ...defaults,
+      fairIsle: { ...defaults.fairIsle, stitchSize: 12 },
+    })
+  ).toBe(true)
 })
 
 test("material resolution preserves legacy overrides, inherited values and zero intensity", () => {
@@ -103,16 +141,9 @@ test("material resolution preserves legacy overrides, inherited values and zero 
   expect(control["liquid-glass"].params.clarity).toBe(91)
   expect(materialOverride(control.burning)).toEqual({ burning: 0 })
 
-  const displayed = resolveMaterials(preview, inherited, {
-    "star-trails": { speed: 0, mode: "static" },
-  })
+  const displayed = resolveMaterials(preview, inherited)
   expect(displayed.burning.params.amplitude).toBe(1.5)
   expect(displayed["fair-isle"].params.stitchSize).toBe(12)
-  expect(materialOverride(displayed["star-trails"])).toEqual({
-    "star-trails": { speed: 0, mode: "static" },
-  })
-  expect(resolveMaterials(preview)["star-trails"].params.mode).toBe("dynamic")
-  expect(resolveMaterials(target)["star-trails"].params.mode).toBe("static")
   expect(editableGlassFields(target)).not.toContain("refraction")
   expect(editableGlassFields(preview)).toContain("refraction")
   expect(

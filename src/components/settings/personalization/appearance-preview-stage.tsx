@@ -33,11 +33,13 @@ export default function AppearancePreviewStage({
   children,
   scene,
   isolated = false,
+  materialStage = false,
   appearance,
 }: {
   children: ReactNode
   scene?: TabSize | "general" | "folders"
   isolated?: boolean
+  materialStage?: boolean
   appearance?: UiAppearanceOverrides
 }) {
   const samples = useRef<HTMLDivElement>(null)
@@ -68,6 +70,7 @@ export default function AppearancePreviewStage({
       <SurfaceScope
         surface="preview"
         isolated={isolated}
+        data-material-preview-stage={materialStage ? "" : undefined}
         {...appearance}
         className={cn(
           "relative mx-auto text-xs",

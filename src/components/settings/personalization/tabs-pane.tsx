@@ -48,6 +48,8 @@ import CardStyleSection from "./card-style-section"
 import AppearanceTabs from "./appearance-tabs"
 import EffectStylePicker from "./effect-style-picker"
 import TabPlaybackSetting from "./tab-playback-setting"
+import { Switch } from "@/components/ui/switch"
+import { settingsControlSurface } from "../shared/control-styles"
 
 const displayLabelKeys: Record<TabDisplayMode, string> = {
   both: "settings.tabs.appearance.displayBoth",
@@ -99,6 +101,12 @@ export default function TabsPane({ size }: { size?: TabSize }) {
   )
   const resetAllTabStyles = useHomeSettingsStore(
     (state) => state.resetAllTabStyles
+  )
+  const transitionsEnabled = useHomeSettingsStore(
+    (state) => state.transitionsEnabled
+  )
+  const setTransitionsEnabled = useHomeSettingsStore(
+    (state) => state.setTransitionsEnabled
   )
 
   const { appearance, texture, coverage: effectiveCoverage } = useTabStyle(size)
@@ -305,6 +313,19 @@ export default function TabsPane({ size }: { size?: TabSize }) {
           />
         )}
         {!size && <TabPlaybackSetting />}
+        {!size && (
+          <SettingItem label={t("settings.material.transition")}>
+            <Switch
+              aria-label={t("settings.material.transition")}
+              checked={transitionsEnabled}
+              className={`justify-self-end ${settingsControlSurface} focus-visible:border-ring`}
+              style={{
+                backgroundColor: transitionsEnabled ? color : undefined,
+              }}
+              onCheckedChange={setTransitionsEnabled}
+            />
+          </SettingItem>
+        )}
         <SettingItem
           label={t("settings.tabs.texture")}
           labelAction={resetAction("texture", t("settings.tabs.texture"))}

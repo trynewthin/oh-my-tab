@@ -19,11 +19,6 @@ import {
   defaultLiquidGlass,
   liquidGlassSchema,
 } from "@/lib/material/liquid-glass"
-import {
-  DEFAULT_STAR_TRAIL_SPEED,
-  MAX_STAR_TRAIL_SPEED,
-  MIN_STAR_TRAIL_SPEED,
-} from "@/lib/material/star-trails"
 
 export const materialPlacements = ["background", "card", "control"] as const
 export type MaterialPlacement = (typeof materialPlacements)[number]
@@ -46,18 +41,6 @@ export function clampMaterialAmplitude(value: number) {
 }
 const amplitudeParams = z.object({ amplitude: materialAmplitudeSchema })
 const amplitudeDefaults = { amplitude: 1 }
-
-export const starTrailModes = ["dynamic", "static"] as const
-export const starTrailSpeedRange = {
-  min: MIN_STAR_TRAIL_SPEED,
-  max: MAX_STAR_TRAIL_SPEED,
-  step: 0.1,
-}
-const starTrailParams = z.object({
-  speed: z.number().min(starTrailSpeedRange.min).max(starTrailSpeedRange.max),
-  mode: z.enum(starTrailModes),
-})
-export type StarTrailSettings = z.output<typeof starTrailParams>
 
 const background = ["background"] as const
 const backgroundAndCard = ["background", "card"] as const
@@ -90,17 +73,6 @@ export const materialRegistry = {
     schema: sunCausticsSettingsSchema,
     defaults: DEFAULT_SUN_CAUSTICS,
   },
-  "star-trails": {
-    labelKey: "settings.effects.starTrails",
-    placements: { settings: backgroundAndCard, preview: background },
-    schema: starTrailParams,
-    defaults: {
-      mode: "static",
-      speed: DEFAULT_STAR_TRAIL_SPEED,
-    } satisfies StarTrailSettings,
-    range: starTrailSpeedRange,
-    rangeLabelKey: "settings.material.runningSpeed",
-  },
   "fair-isle": {
     labelKey: "settings.effects.fairIsle",
     placements: { settings: backgroundAndCard, preview: background },
@@ -130,6 +102,15 @@ export const materialRegistry = {
 
 export type MaterialStyle = keyof typeof materialRegistry
 export const materialStyles = Object.keys(materialRegistry) as MaterialStyle[]
+export const tunableMaterialStyles = [
+  "burning",
+  "burning-v2",
+  "topo-contour",
+  "sun-caustics",
+  "liquid-glass",
+  "fair-isle",
+] as const satisfies readonly Exclude<MaterialStyle, "none">[]
+export type TunableMaterialStyle = (typeof tunableMaterialStyles)[number]
 export const homeMaterialStyles = [
   "burning",
   "burning-v2",
@@ -138,7 +119,9 @@ export const homeMaterialStyles = [
   "none",
 ] as const satisfies readonly MaterialStyle[]
 export function normalizeMaterialStyle(value: unknown) {
-  return value === "particles" ? "topo-contour" : value
+  if (value === "particles") return "topo-contour"
+  if (value === "star-trails") return "none"
+  return value
 }
 
 export const homeMaterialSchema = z.preprocess(

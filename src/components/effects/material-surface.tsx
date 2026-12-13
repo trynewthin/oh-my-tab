@@ -9,15 +9,12 @@ import type { MaterialConfig, MaterialParams } from "@/lib/material/registry"
 import BurningV2Surface from "./burning-v2-surface"
 import EffectSurface from "./effect-surface"
 import LiquidGlassSurface from "./liquid-glass-surface"
-import StarTrailsSurface from "./star-trails-surface"
 import SunCausticsSurface from "./sun-caustics-surface"
 import TopoContourSurface from "./topo-contour-surface"
 
 export type FairIslePreview = {
   texture: FairIsleTexture
   offset?: { x: number; y: number }
-  guides?: boolean
-  fit?: boolean
 }
 
 function FairIsleSurface({
@@ -37,23 +34,15 @@ function FairIsleSurface({
   const stitch = thumbnail ? Math.min(params.stitchSize, 4) : params.stitchSize
   const tile = fairIsleTileGeometry(texture, stitch)
   const { x, y } = preview?.offset ?? { x: 0, y: 0 }
-  const image = texture.backgroundImage
-  const guides =
-    "linear-gradient(to right, #fff9 1px, transparent 1px), linear-gradient(to bottom, #fff9 1px, transparent 1px)"
   return (
     <div
       aria-hidden="true"
       data-effect-style="fair-isle"
       className="pointer-events-none absolute inset-0 z-0 rounded-[inherit] bg-repeat"
       style={{
-        backgroundImage: preview?.guides ? `${guides}, ${image}` : image,
-        backgroundSize: preview?.fit
-          ? "contain"
-          : `${tile.width}px ${tile.height}px`,
-        backgroundPosition: preview?.fit
-          ? "center"
-          : `calc(50% + ${x}px) ${tile.top + y}px`,
-        backgroundRepeat: preview?.fit ? "no-repeat" : undefined,
+        backgroundImage: texture.backgroundImage,
+        backgroundSize: `${tile.width}px ${tile.height}px`,
+        backgroundPosition: `calc(50% + ${x}px) ${tile.top + y}px`,
       }}
     />
   )
@@ -119,14 +108,7 @@ export default function MaterialSurface({
       />
     )
   }
-  return material.id === "star-trails" ? (
-    <StarTrailsSurface
-      {...props}
-      speed={material.params.speed}
-      animated={!thumbnail && material.params.mode === "dynamic"}
-      staticFrame={thumbnail || material.params.mode === "static"}
-    />
-  ) : (
+  return (
     <EffectSurface
       {...props}
       effectStyle={material.id}

@@ -25,7 +25,24 @@ export const settingsViews: Record<SettingsSection, () => ReactElement> = {
   "personalization-appearance": () => (
     <PersonalizationSettings pane="appearance" />
   ),
-  "personalization-material": () => <MaterialPane />,
+  "personalization-material": () => (
+    <MaterialPane key="burning" style="burning" />
+  ),
+  "personalization-material-burning-v2": () => (
+    <MaterialPane key="burning-v2" style="burning-v2" />
+  ),
+  "personalization-material-topo-contour": () => (
+    <MaterialPane key="topo-contour" style="topo-contour" />
+  ),
+  "personalization-material-sun-caustics": () => (
+    <MaterialPane key="sun-caustics" style="sun-caustics" />
+  ),
+  "personalization-material-liquid-glass": () => (
+    <MaterialPane key="liquid-glass" style="liquid-glass" />
+  ),
+  "personalization-material-fair-isle": () => (
+    <MaterialPane key="fair-isle" style="fair-isle" />
+  ),
   "personalization-tabs": () => <PersonalizationSettings pane="tabs" />,
   "personalization-tabs-square-small": () => (
     <PersonalizationSettings pane="tabs" size="square-small" />

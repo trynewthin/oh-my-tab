@@ -94,7 +94,7 @@ export default function GardenAlbum({
           </div>
         )}
         <div
-          className="min-h-0 overflow-y-auto overscroll-contain pr-2"
+          className="-mx-(--ui-padding-window) -mb-(--ui-padding-window) min-h-0 overflow-y-auto overscroll-contain px-(--ui-padding-window) pt-1 pb-(--ui-padding-window)"
           data-album-scroll
         >
           {!album.length ? (

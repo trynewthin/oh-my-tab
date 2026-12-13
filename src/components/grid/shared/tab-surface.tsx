@@ -29,25 +29,25 @@ export default function TabSurface({
     >
       <div
         className="absolute inset-0 rounded-[inherit]"
-        // Clip both the material and content once. Nested rounded overflow
-        // clips can make Chromium apply a masked backdrop blur as a rectangle.
+        // Clip material and content via border-box so Chromium preserves both
+        // corner-shape: squircle and masked backdrop-filter icon blur.
         style={{
           contain: "size layout",
-          clipPath: "inset(0 round var(--ui-radius-tile))",
+          clipPath: "border-box",
         }}
       >
         {children}
-        <div
-          aria-hidden="true"
-          data-tab-border
-          className="pointer-events-none absolute inset-0 z-20 rounded-[inherit]"
-          style={{
-            borderStyle: "solid",
-            borderWidth: "var(--ui-tile-border-width)",
-            borderColor: "var(--ui-border-tile)",
-          }}
-        />
       </div>
+      <div
+        aria-hidden="true"
+        data-tab-border
+        className="pointer-events-none absolute inset-0 z-20 rounded-[inherit]"
+        style={{
+          borderStyle: "solid",
+          borderWidth: "var(--ui-tile-border-width)",
+          borderColor: "var(--ui-border-tile)",
+        }}
+      />
     </div>
   )
 }

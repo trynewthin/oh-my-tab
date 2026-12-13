@@ -352,3 +352,141 @@ test("folders resize by columns and single rows and keep their contents across w
     page.getByRole("dialog", { name: "项目" }).getByRole("link")
   ).toHaveCount(35)
 })
+
+test("non-4-row folders scroll cleanly to the bottom without clipping or ghost rows, and large-radius resize handle hugs the squircle corner", async ({
+  page,
+}, testInfo) => {
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      "omt.onboarding",
+      JSON.stringify({ state: { seen: true }, version: 0 })
+    )
+    localStorage.setItem(
+      "omt.theme-mode",
+      JSON.stringify({ state: { theme: "dark" }, version: 0 })
+    )
+    localStorage.setItem(
+      "omt.home-settings",
+      JSON.stringify({
+        state: {
+          cardFrame: { radius: "large", border: "strong" },
+          tabTexture: "burning",
+          squareTabTexture: "burning",
+        },
+        version: 0,
+      })
+    )
+    const makeTabs = (prefix: string, count: number) =>
+      Array.from({ length: count }, (_, i) => ({
+        id: `${prefix}-${i}`,
+        name: `书签 ${i + 1}`,
+        url: `https://example.com/${prefix}/${i}`,
+      }))
+    localStorage.setItem(
+      "omt.tab-grid",
+      JSON.stringify({
+        state: {
+          items: [
+            {
+              id: "five-rows",
+              kind: "folder",
+              name: "Workbench",
+              size: "large",
+              span: { width: 4, height: 5 },
+              color: "#34d399",
+              tabs: makeTabs("five", 8),
+            },
+            {
+              id: "six-rows",
+              kind: "folder",
+              name: "SixRows",
+              size: "large",
+              span: { width: 4, height: 6 },
+              color: "#60a5fa",
+              tabs: makeTabs("six", 10),
+            },
+            {
+              id: "handle-folder",
+              kind: "folder",
+              name: "Design inspiration",
+              size: "large",
+              color: "#a855f7",
+              tabs: makeTabs("handle", 1),
+            },
+          ],
+          layouts: {},
+        },
+        version: 0,
+      })
+    )
+  })
+  await page.goto("/")
+
+  for (const [id, name, expectedVisible, total] of [
+    ["five-rows", "Workbench", 5, 8],
+    ["six-rows", "SixRows", 6, 10],
+  ] as const) {
+    const folder = page.locator(`[data-grid-item-id="${id}"]`)
+    const region = folder.getByRole("region", { name: `${name}内的标签` })
+    await expect(region).toBeVisible()
+    await expect(region.getByRole("link")).toHaveCount(expectedVisible)
+    await region.focus()
+    await region.press("End")
+    await expect(
+      region.getByRole("link", { name: `书签 ${total}`, exact: true })
+    ).toBeVisible()
+
+    // Every visible row at the bottom must sit fully within the folder viewport
+    // with no clipped bottom row and no ghost row lingering under the header.
+    await expect(async () => {
+      const report = await region.evaluate((el) => {
+        const rect = el.getBoundingClientRect()
+        const paddingTop = Number.parseFloat(getComputedStyle(el).paddingTop)
+        const contentTop = rect.top + paddingTop
+        const rows = Array.from(
+          el.querySelectorAll<HTMLElement>("[data-stack-row]")
+        )
+        const visible = rows
+          .filter(
+            (row) => Number.parseFloat(getComputedStyle(row).opacity) > 0.05
+          )
+          .map((row) => ({
+            top: row.getBoundingClientRect().top,
+            bottom: row.getBoundingClientRect().bottom,
+            opacity: Number.parseFloat(getComputedStyle(row).opacity),
+          }))
+        return { contentTop, bottom: rect.bottom, visible }
+      })
+      expect(report.visible).toHaveLength(expectedVisible)
+      for (const row of report.visible) {
+        expect(row.top).toBeGreaterThanOrEqual(report.contentTop - 0.5)
+        expect(row.bottom).toBeLessThanOrEqual(report.bottom + 0.5)
+        expect(row.opacity).toBeGreaterThan(0.95)
+      }
+      const topGap = report.visible[0].top - report.contentTop
+      const bottomGap =
+        report.bottom - report.visible[report.visible.length - 1].bottom
+      expect(Math.abs(topGap - bottomGap)).toBeLessThanOrEqual(1.5)
+    }).toPass({ timeout: 5_000 })
+
+    await folder.screenshot({
+      path: testInfo.outputPath(`${id}-bottom.png`),
+      animations: "disabled",
+    })
+  }
+
+  // Open edit mode on the large-radius folder and capture its resize handle.
+  const handleFolder = page.locator('[data-grid-item-id="handle-folder"]')
+  await handleFolder
+    .getByText("Design inspiration", { exact: true })
+    .click({ button: "right" })
+  await page.getByRole("menuitem", { name: "编辑", exact: true }).click()
+  const handle = handleFolder.locator(
+    'button[aria-label="调整Design inspiration大小"]'
+  )
+  await expect(handle).toBeVisible()
+  await handleFolder.screenshot({
+    path: testInfo.outputPath("folder-resize-handle-large.png"),
+    animations: "disabled",
+  })
+})

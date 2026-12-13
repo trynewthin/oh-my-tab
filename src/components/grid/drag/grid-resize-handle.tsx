@@ -11,11 +11,13 @@ import {
 } from "@/lib/grid/registry"
 import {
   currentResizeSize,
+  resizeHandleGeometry,
   resolveResizeSize,
   type ResizeSize,
 } from "@/lib/grid/resize"
 import {
   defaultUiAppearance,
+  supportsSquircle,
   uiTileRadiusPx,
 } from "@/lib/appearance/ui-appearance"
 import { useThemeStore } from "@/stores/theme-store"
@@ -52,7 +54,8 @@ export default function GridResizeHandle({
     (state) => state.uiRadius ?? defaultUiAppearance
   )
   const cardFrame = useCardFrame(cardScope(item))
-  const radius = uiTileRadiusPx(cardFrame?.radius ?? uiRadius)
+  const squircle = supportsSquircle()
+  const radius = uiTileRadiusPx(cardFrame?.radius ?? uiRadius, squircle)
   const session = useRef<Session | null>(null)
   const frame = useRef<number | null>(null)
   const pointer = useRef<{ x: number; y: number } | null>(null)
@@ -99,9 +102,10 @@ export default function GridResizeHandle({
     (placement.height * (GRID_CELL_SIZE + GRID_GAP) - GRID_GAP) / 2,
     (placement.width * (GRID_CELL_SIZE + GRID_GAP) - GRID_GAP) / 2
   )
-  const handleSize = Math.max(28, corner + 14)
-  const bend = Math.max(0, corner - 6)
-  const edge = handleSize - 6
+  const { size: handleSize, path: handlePath } = resizeHandleGeometry(
+    corner,
+    squircle
+  )
   if (!resizable) return null
   return (
     <button
@@ -182,7 +186,7 @@ export default function GridResizeHandle({
         fill="none"
       >
         <path
-          d={`M ${edge} 6 V ${edge - bend} ${bend > 0 ? `A ${bend} ${bend} 0 0 1 ${edge - bend} ${edge}` : ""} H 6`}
+          d={handlePath}
           stroke="currentColor"
           strokeWidth="3"
           strokeLinecap="round"

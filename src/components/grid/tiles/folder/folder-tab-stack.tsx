@@ -49,6 +49,22 @@ function fixedRowLayout(availableHeight: number, visibleRows: number) {
   return { height, gap, inset }
 }
 
+function chooseRowLayout(availableHeight: number) {
+  const baseRows = Math.max(
+    2,
+    Math.floor(
+      (availableHeight + MIN_ROW_GAP) / (PREVIEW_ROW_HEIGHT + MIN_ROW_GAP)
+    )
+  )
+  const base = fixedRowLayout(availableHeight, baseRows)
+  const next = fixedRowLayout(availableHeight, baseRows + 1)
+  return (next.height === PREVIEW_ROW_HEIGHT ||
+    base.inset > PREVIEW_ROW_HEIGHT / 3) &&
+    next.inset < base.inset
+    ? next
+    : base
+}
+
 export default function FolderTabStack({
   folder,
   material,
@@ -129,16 +145,7 @@ export default function FolderTabStack({
         setStackGap(ROW_GAP)
         setStackInset(Math.max(0, (availableHeight - height) / 2))
       } else {
-        const visibleRows = Math.max(
-          2,
-          Math.round(
-            (availableHeight + ROW_GAP) / (PREVIEW_ROW_HEIGHT + ROW_GAP)
-          )
-        )
-        const { height, gap, inset } = fixedRowLayout(
-          availableHeight,
-          visibleRows
-        )
+        const { height, gap, inset } = chooseRowLayout(availableHeight)
         setRowHeight(height)
         setStackGap(gap)
         setStackInset(inset)
@@ -154,6 +161,7 @@ export default function FolderTabStack({
     revision: visibleTabs,
     singleRow: surface === "preview" && folder.size === "small",
     topBleed,
+    topInset: stackInset,
     rowStep,
     rowHeight,
     innerColumns,
@@ -184,7 +192,10 @@ export default function FolderTabStack({
         event.preventDefault()
         event.stopPropagation()
         const viewport = event.currentTarget
-        const visibleHeight = viewport.clientHeight - topBleed
+        const visibleHeight = Math.max(
+          rowHeight,
+          viewport.clientHeight - topBleed - 2 * stackInset
+        )
         const lines = Math.ceil(visibleTabs.length / innerColumns)
         const visibleLines = Math.max(
           1,
@@ -214,6 +225,7 @@ export default function FolderTabStack({
         style={{
           gridTemplateColumns: `repeat(${innerColumns}, minmax(0, 1fr))`,
           columnGap: ROW_GAP,
+          rowGap: stackGap,
           marginTop: stackInset,
           paddingBottom: "var(--stack-bottom, 0px)",
         }}
@@ -234,7 +246,6 @@ export default function FolderTabStack({
             }`}
             style={{
               height: rowHeight,
-              marginBottom: index < visibleTabs.length - 1 ? stackGap : 0,
             }}
           >
             {tab.id === FOLDER_GAP_ID ? null : DraggableTab ? (

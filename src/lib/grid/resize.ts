@@ -99,3 +99,77 @@ export function resolveResizeSize(
   }
   return result
 }
+
+const HANDLE_INSET = 6
+const HANDLE_SEGMENTS = 24
+
+/**
+ * Generates an SVG path for the bottom-right resize handle that stays parallel
+ * to the tile's actual corner curve (superellipse(2) / n=4 when squircle is
+ * supported, circular arc / n=2 otherwise) at a fixed inset from the outer edge.
+ */
+export function resizeHandleGeometry(
+  corner: number,
+  squircle: boolean
+): { size: number; path: string } {
+  const inset = HANDLE_INSET
+  const arm = squircle
+    ? Math.max(16, Math.min(24, corner * 0.55))
+    : Math.max(16, Math.min(28, corner + 6))
+  const size = Math.max(28, Math.ceil(arm + inset + 6))
+  const edge = size - inset
+  const start = edge - arm
+
+  if (corner <= inset) {
+    return {
+      size,
+      path: `M ${edge} ${start} V ${edge} H ${start}`,
+    }
+  }
+
+  const n = squircle ? 4 : 2
+  const cx = size - corner
+  const cy = size - corner
+  const point = (t: number): [number, number] => {
+    const c = Math.cos(t)
+    const s = Math.sin(t)
+    const u = c ** (2 / n)
+    const v = s ** (2 / n)
+    const gx = c ** ((2 * (n - 1)) / n)
+    const gy = s ** ((2 * (n - 1)) / n)
+    const len = Math.hypot(gx, gy) || 1
+    return [
+      cx + corner * u - (inset * gx) / len,
+      cy + corner * v - (inset * gy) / len,
+    ]
+  }
+
+  let t0 = 0
+  if (cy < start) {
+    let lo = 0
+    let hi = Math.PI / 4
+    for (let i = 0; i < 16; i++) {
+      const mid = (lo + hi) / 2
+      if (point(mid)[1] < start) lo = mid
+      else hi = mid
+    }
+    t0 = hi
+  }
+  const t1 = Math.PI / 2 - t0
+
+  const commands: string[] = []
+  if (cy > start + 0.1) {
+    commands.push(`M ${edge.toFixed(2)} ${start.toFixed(2)}`)
+  }
+  for (let i = 0; i <= HANDLE_SEGMENTS; i++) {
+    const [x, y] = point(t0 + ((t1 - t0) * i) / HANDLE_SEGMENTS)
+    commands.push(
+      `${commands.length === 0 ? "M" : "L"} ${x.toFixed(2)} ${y.toFixed(2)}`
+    )
+  }
+  if (cx > start + 0.1) {
+    commands.push(`L ${start.toFixed(2)} ${edge.toFixed(2)}`)
+  }
+
+  return { size, path: commands.join(" ") }
+}

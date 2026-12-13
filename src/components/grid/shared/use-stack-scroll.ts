@@ -2,6 +2,10 @@ import { setStackRowHidden } from "@/components/effects/stack-visibility"
 import { useLayoutEffect, type RefObject } from "react"
 import gsap from "gsap"
 
+function smoothstep(progress: number) {
+  return progress * progress * (3 - 2 * progress)
+}
+
 export function useStackScroll(
   viewportRef: RefObject<HTMLDivElement | null>,
   {
@@ -9,6 +13,7 @@ export function useStackScroll(
     revision,
     singleRow = false,
     topBleed = 0,
+    topInset = 0,
     rowHeight = 44,
     rowStep = 52,
     innerColumns = 1,
@@ -17,6 +22,7 @@ export function useStackScroll(
     revision: unknown
     singleRow?: boolean
     topBleed?: number
+    topInset?: number
     rowHeight?: number
     rowStep?: number
     innerColumns?: number
@@ -33,28 +39,50 @@ export function useStackScroll(
     let animationFrame = 0
     let wheelTarget = viewport.scrollTop
 
-    function draw() {
-      if (!viewport) return
-      const height = singleRow ? rowHeight : viewport.clientHeight - topBleed
+    function metrics() {
+      if (!viewport) {
+        return {
+          availableHeight: rowHeight,
+          height: rowHeight,
+          lines: 0,
+          visibleLines: 1,
+          maxScroll: 0,
+        }
+      }
+      const availableHeight = singleRow
+        ? rowHeight
+        : Math.max(rowHeight, viewport.clientHeight - topBleed)
+      const height = singleRow
+        ? rowHeight
+        : Math.max(rowHeight, availableHeight - 2 * topInset)
       const lines = Math.ceil(rows.length / innerColumns)
-      const lastLine = Math.max(0, lines - 1)
       const visibleLines = Math.max(
         1,
         Math.floor((height - rowHeight) / rowStep + 1e-6) + 1
       )
       const maxScroll = Math.max(0, (lines - visibleLines) * rowStep)
+      return { availableHeight, height, lines, visibleLines, maxScroll }
+    }
+
+    function draw() {
+      if (!viewport) return
+      const { height, maxScroll } = metrics()
       const compact = maxScroll <= 0
-      const progress = compact
+      const scrollTop = Math.max(0, Math.min(viewport.scrollTop, maxScroll))
+      const startProgress = compact
         ? 0
-        : Math.min(1, viewport.scrollTop / Math.max(rowStep, 1))
-      const folding = progress * progress * (3 - 2 * progress)
-      const atEnd = maxScroll > 0 && viewport.scrollTop >= maxScroll - 0.5
+        : Math.min(1, scrollTop / Math.max(rowStep, 1))
+      const endProgress = compact
+        ? 0
+        : Math.min(1, Math.max(0, maxScroll - scrollTop) / Math.max(rowStep, 1))
+      const startFolding = smoothstep(startProgress)
+      const folding = smoothstep(Math.min(startProgress, endProgress))
+      const atEnd = maxScroll > 0 && scrollTop >= maxScroll - 0.5
       const focusLine = Math.max(0, height - 64)
       const spread = Math.max(12, height - rowHeight - focusLine)
       rows.forEach((row, index) => {
         const line = Math.floor(index / innerColumns)
-        const position = line * rowStep - viewport.scrollTop
-        const settled = height - rowHeight - 1 - (lastLine - line) * rowStep
+        const position = line * rowStep - scrollTop
         const depth = Math.max(0, (position - focusLine) / rowStep)
         const projected =
           position <= focusLine
@@ -68,19 +96,16 @@ export function useStackScroll(
           position + (projected - position) * folding,
           bottomLimit
         )
-        const boundedPosition = compact
-          ? position
-          : atEnd
-            ? settled
-            : stackedPosition
-        const initiallyBelow = line * rowStep + rowHeight > height
-        const reveal = initiallyBelow ? folding : 1
+        const boundedPosition = compact || atEnd ? position : stackedPosition
+        const initiallyBelow = line * rowStep + rowHeight > height + 0.5
+        const reveal = initiallyBelow ? startFolding : 1
         const opacity =
           (boundedPosition < 0
             ? Math.max(0, 1 + boundedPosition / rowHeight)
             : Math.max(0, 1 - (folding * Math.max(0, depth - 2)) / 3)) * reveal
         const hidden = motion.matches
-          ? boundedPosition + rowHeight <= 0 || boundedPosition >= height
+          ? boundedPosition + rowHeight <= 0.5 ||
+            boundedPosition >= height - 0.5
           : opacity <= 0.02
         setStackRowHidden(row, hidden)
         gsap.set(row, {
@@ -104,26 +129,21 @@ export function useStackScroll(
       cancelAnimationFrame(animationFrame)
       animationFrame = requestAnimationFrame(draw)
     }
-    function maxScrollTop() {
-      if (!viewport) return 0
-      const height = singleRow ? rowHeight : viewport.clientHeight - topBleed
-      const lines = Math.ceil(rows.length / innerColumns)
-      const visibleLines = Math.max(
-        1,
-        Math.floor((height - rowHeight) / rowStep + 1e-6) + 1
-      )
-      return Math.max(0, (lines - visibleLines) * rowStep)
-    }
     function resize() {
       if (!viewport) return
-      const maxScroll = maxScrollTop()
-      viewport.style.setProperty(
-        "--stack-bottom",
+      const { availableHeight, lines, maxScroll } = metrics()
+      const contentHeight = lines > 0 ? (lines - 1) * rowStep + rowHeight : 0
+      const bottomPad =
         maxScroll > 0
-          ? `${Math.max(0, viewport.clientHeight - topBleed - rowHeight)}px`
-          : "0px"
-      )
-      viewport.scrollTop = Math.min(viewport.scrollTop, maxScroll)
+          ? Math.ceil(
+              Math.max(
+                topInset,
+                maxScroll + availableHeight - topInset - contentHeight
+              )
+            )
+          : 0
+      viewport.style.setProperty("--stack-bottom", `${bottomPad}px`)
+      if (viewport.scrollTop > maxScroll) viewport.scrollTop = maxScroll
       wheelTarget = viewport.scrollTop
       draw()
     }
@@ -134,7 +154,7 @@ export function useStackScroll(
         Math.abs(event.deltaX) > Math.abs(event.deltaY)
       )
         return
-      const max = maxScrollTop()
+      const { maxScroll: max } = metrics()
       if (max <= 0) return
       event.preventDefault()
       event.stopPropagation()
@@ -192,6 +212,7 @@ export function useStackScroll(
     revision,
     singleRow,
     topBleed,
+    topInset,
     rowStep,
     rowHeight,
     innerColumns,

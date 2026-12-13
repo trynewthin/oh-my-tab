@@ -15,13 +15,17 @@ export type UiDepth = (typeof uiDepthOptions)[number]
 
 export const defaultUiAppearance = "medium"
 
+export function supportsSquircle(): boolean {
+  return (
+    typeof CSS !== "undefined" &&
+    typeof CSS.supports === "function" &&
+    CSS.supports("corner-shape", "squircle")
+  )
+}
+
 /** 与 src/index.css 中 --ui-radius-tile 令牌保持一致的像素值，供 SVG 等需要数值圆角的渲染使用。 */
 export function uiTileRadiusPx(radius: UiRadius, squircle?: boolean): number {
-  const usesSquircle =
-    squircle ??
-    (typeof CSS !== "undefined" &&
-      typeof CSS.supports === "function" &&
-      CSS.supports("corner-shape", "squircle"))
+  const usesSquircle = squircle ?? supportsSquircle()
   if (usesSquircle) {
     switch (radius) {
       case "none":

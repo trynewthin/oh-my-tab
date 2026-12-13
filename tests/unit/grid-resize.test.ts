@@ -1,7 +1,7 @@
 import { createCatalogComponent } from "@/application/grid/catalog"
 import { expect, test } from "vitest"
 import { createFolderItem, createTabItem } from "@/lib/grid/factory"
-import { resolveResizeSize } from "@/lib/grid/resize"
+import { resizeHandleGeometry, resolveResizeSize } from "@/lib/grid/resize"
 import { resizeItem } from "@/lib/grid/operations"
 import { placeItems, positionsOnly } from "@/lib/grid/grid-layout"
 import { validGridItem } from "@/lib/grid/validation"
@@ -183,4 +183,33 @@ test("folder width snaps to whole columns without changing vertical precision", 
     width: 12,
     height: 5,
   })
+})
+
+test("resize handle geometry hugs both squircle and circular corners at a fixed 6px inset", () => {
+  expect(resizeHandleGeometry(0, true)).toEqual({
+    size: 28,
+    path: "M 22 6 V 22 H 6",
+  })
+  expect(resizeHandleGeometry(0, false)).toEqual({
+    size: 28,
+    path: "M 22 6 V 22 H 6",
+  })
+
+  for (const [squircle, radii] of [
+    [true, [16, 32, 48]],
+    [false, [10, 16, 32]],
+  ] as const) {
+    const n = squircle ? 4 : 2
+    for (const r of radii) {
+      const { size, path } = resizeHandleGeometry(r, squircle)
+      const pairs = [...path.matchAll(/[ML]\s+([\d.]+)\s+([\d.]+)/g)].map(
+        (m) => [Number(m[1]), Number(m[2])]
+      )
+      expect(pairs.length).toBeGreaterThan(20)
+      const mid = pairs[Math.floor(pairs.length / 2)]
+      const outerCornerDiag = r * (1 - 2 ** (-1 / n)) * Math.SQRT2
+      const handleDiag = Math.hypot(size - mid[0], size - mid[1])
+      expect(handleDiag - outerCornerDiag).toBeCloseTo(6, 1)
+    }
+  }
 })

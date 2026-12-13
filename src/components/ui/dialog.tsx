@@ -66,14 +66,13 @@ function DialogContent({
       className={cn(
         "fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-6 rounded-(--ui-radius-window) border border-ui-border-window bg-popover p-(--ui-padding-window) text-sm text-popover-foreground shadow-(--ui-shadow-window) duration-240 outline-none [animation-timing-function:cubic-bezier(0.22,1,0.36,1)] motion-reduce:animate-none sm:max-w-md data-open:animate-in data-open:fade-in-0 data-open:zoom-in-[0.98] data-closed:animate-out data-closed:duration-160 data-closed:fade-out-0 data-closed:[animation-timing-function:cubic-bezier(0.4,0,1,1)] data-closed:zoom-out-[0.98]",
         internalScroll
-          ? scrollClass.replace("overflow-y-auto", "overflow-hidden") +
-              " flex flex-col"
+          ? `${scrollClass.replace("overflow-y-auto", "overflow-hidden")} flex flex-col p-0`
           : className
       )}
       {...props}
     >
       {internalScroll ? (
-        <div className="grid min-h-0 gap-6 overflow-x-hidden overflow-y-auto overscroll-contain pr-1">
+        <div className="grid min-h-0 flex-1 gap-6 overflow-x-hidden overflow-y-auto overscroll-contain p-(--ui-padding-window)">
           {children}
         </div>
       ) : (

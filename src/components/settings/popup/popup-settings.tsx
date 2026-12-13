@@ -72,7 +72,7 @@ export default function PopupSettings() {
         role="region"
         aria-label={t("settings.popup.controls")}
         tabIndex={0}
-        className="-mr-4 min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain pr-4 pb-1 focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-inset sm:-mr-(--ui-padding-window) sm:pr-(--ui-padding-window)"
+        className="-mx-4 min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 pb-5 focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-inset sm:-mx-(--ui-padding-window) sm:px-(--ui-padding-window)"
       >
         {sizeFields.map((field) => {
           const fieldId = `${id}-${field}`

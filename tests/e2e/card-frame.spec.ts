@@ -121,3 +121,62 @@ test("a previous UI radius and border are copied once and stay independent after
   await page.getByRole("button", { name: "确认重置", exact: true }).click()
   await expect(folder).toHaveCSS("border-radius", "0px")
 })
+
+test("large card radius keeps shadow, border and surface clipped to the same corner curve", async ({
+  page,
+}, testInfo) => {
+  await page.addInitScript(() => {
+    for (const [key, state] of Object.entries({
+      "omt.onboarding": { seen: true },
+      "omt.theme-mode": { theme: "light" },
+      "omt.home-settings": {
+        cardFrame: { radius: "large", border: "strong" },
+        tabAppearance: { shadow: "large" },
+        squareTabAppearance: { shadow: "large" },
+        tabTexture: "burning",
+        squareTabTexture: "burning",
+      },
+    }))
+      localStorage.setItem(key, JSON.stringify({ state, version: 0 }))
+  })
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await page.goto("/")
+  await page.getByRole("button", { name: "打开设置", exact: true }).click()
+  const dialog = page.getByRole("dialog", { name: "设置", exact: true })
+  await openCardStyle(dialog, "通用")
+
+  const preview = dialog.locator("[data-appearance-preview]")
+  const largeTile = preview.locator(
+    '[data-appearance-preview-size="square-large"]'
+  )
+  await expect(largeTile).toBeVisible()
+  await preview.screenshot({
+    path: testInfo.outputPath("large-frame-preview.png"),
+    animations: "disabled",
+  })
+
+  const frame = await largeTile.evaluate((tile) => {
+    const surface = tile.querySelector<HTMLElement>("[data-tab-surface]")!
+    const border = tile.querySelector<HTMLElement>("[data-tab-border]")!
+    const clip = surface.firstElementChild as HTMLElement
+    const surfaceStyle = getComputedStyle(surface)
+    const borderStyle = getComputedStyle(border)
+    const clipStyle = getComputedStyle(clip)
+    return {
+      surfaceRadius: surfaceStyle.borderTopLeftRadius,
+      borderRadius: borderStyle.borderTopLeftRadius,
+      clipRadius: clipStyle.borderTopLeftRadius,
+      clipPath: clipStyle.clipPath,
+      borderParentIsSurface: border.parentElement === surface,
+      surfaceShadow: surfaceStyle.boxShadow,
+      borderWidth: borderStyle.borderTopWidth,
+    }
+  })
+
+  expect(frame.clipPath).toBe("border-box")
+  expect(frame.borderParentIsSurface).toBe(true)
+  expect(frame.borderRadius).toBe(frame.surfaceRadius)
+  expect(frame.clipRadius).toBe(frame.surfaceRadius)
+  expect(frame.surfaceShadow).not.toBe("none")
+  expect(frame.borderWidth).toBe("1px")
+})

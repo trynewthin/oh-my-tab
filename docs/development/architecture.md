@@ -22,7 +22,7 @@
 
 ## 网格
 
-组件元数据、尺寸与类型级 `surface` 表面契约（外框边框、背景模式与预览边界）以 `src/lib/grid/registry.ts` 为准，新增组件见[组件开发](widgets.md)。
+组件元数据、尺寸与类型级表面契约统一定义在 `src/lib/grid/registry.ts`，详见[扩展组件库](widgets.md)。
 
 `grid-layout.ts` 计算布局，`grouping.ts` 处理成组，`tab-transfer.ts` 处理主页与文件夹间移动；拖拽层只编排这些操作。删除撤销只恢复本次删除的内容，不覆盖之后的修改。
 
@@ -50,7 +50,7 @@
 
 ## 动效
 
-`src/lib/visibility-motion.ts` 提供共享的页面可见性与减少动态效果订阅。共享的显示时钟与过渡 hooks 归 `src/hooks/`。视觉效果组件负责离屏暂停、测量与卸载时释放图形资源。`effects/` 中的 `burning-texture.ts` 和 `particle-texture.ts` 提供数值纹理采样。
+`src/lib/visibility-motion.ts` 提供共享的页面可见性与减少动态效果订阅。共享的显示时钟与过渡 hooks 归 `src/hooks/`。视觉效果组件负责离屏暂停、测量与卸载时释放图形资源。`effects/burning-texture.ts` 提供数值纹理采样。
 
 标签样式与纹理几何独立：纹理使用固定尺寸的正方形像素，顶部从完整一行开始，向下铺满容器；末行超出底边的部分裁切，不额外留白，也不拉伸像素。文件夹跨行连续性通过纹理行序号表达，不能用局部高度反算像素步长或裁切首行；边框限定纹理区域，圆角负责轮廓裁切。DOM 与 Canvas 渲染器遵循同一几何规则。
 

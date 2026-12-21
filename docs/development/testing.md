@@ -4,7 +4,7 @@
 
 ## 分层与产物
 
-- `tests/unit/`：存储、备份、导入、领域计算和缓存的纯逻辑测试（Vitest，`*.test.ts`）。
+- `tests/unit/`：存储、备份、导入、领域计算和缓存的纯逻辑测试（Vitest，`*.test.ts`），直接导入源码模块，`tests/unit/setup.ts` 提供浏览器存储桩。
 - `tests/e2e/`：新标签页、设置、搜索、组件和拖拽的浏览器交互测试（Playwright，`*.spec.ts`）。
 - `tests/helpers/`：测试共用的模块加载与存储辅助代码。
 - `tests/fixtures/`：版本迁移黄金样本等固定测试数据。

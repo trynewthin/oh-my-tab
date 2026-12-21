@@ -4,14 +4,26 @@
 
 审核状态以 Chrome Web Store 开发者后台为准，版本更新内容以对应 GitHub Release 为准。
 
+## 版本号规则
+
+扩展版本采用三段式 `X.Y.Z`（以 `1.6.0` 为例）：
+
+| 位次       | 含义     | 更新条件与授权                                                                                                                                    |
+| ---------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 第一位 `X` | 项目版本 | 按年度更新，或经维护者明确授权后更新。                                                                                                            |
+| 第二位 `Y` | 特别更新 | 发生重大变更时，经维护者明确授权后更新。                                                                                                          |
+| 第三位 `Z` | 常规更新 | 常规项目更新、需求调整与问题修复，无需维护者授权即可推进；不存在十进制进位限制（如 `1.6.9999` 亦可），仅受 Chrome 清单单段整数上限 `65535` 约束。 |
+
 ## 发布渠道
 
-| 渠道    | 触发方式                                             | 版本与分发                                                                                                                      |
-| ------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Nightly | 推送到 `nightly`，或在该分支手动运行 Build extension | 生成 `vX.Y.Z-nightly.YYYYMMDD.构建序号` GitHub 预发布，包含 ZIP 和 CRX；不提交 Chrome 商店，不替代 Latest 正式版。              |
-| Stable  | 将版本提交合入 `stable`，再推送对应的 `vX.Y.Z` 标签  | 生成无后缀的正式 Release 和安装包，并按现有凭据及 `chrome-web-store` 环境规则提交 Chrome 商店。单独推送 `stable` 只构建和检查。 |
+常规推送默认不发版：推送到 `nightly`、`stable` 或发起 PR 时，工作流仅执行检查、构建、E2E 并上传安装包产物（仅修改 `**/*.md`、`docs/**`、`.agents/**` 会被 `paths-ignore` 跳过）；标签推送不受 `paths-ignore` 限制。
 
-标签版本必须与 `package.json`、`public/manifest.json` 一致。也支持推送 `vX.Y.Z-nightly.<标识>` 标签生成预发布；其他后缀不会触发商店发布。Nightly 的展示版本写入构建产物的 `version_name`，清单的数字 `version` 保持 Chrome 支持的格式。
+| 渠道    | 触发发版方式                                                                                    | 版本与分发                                                                                                                             |
+| ------- | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Nightly | 在 `nightly` 分支手动运行 Build extension 并勾选 `publish`，或推送 `vX.Y.Z-nightly.<标识>` 标签 | 生成 `vX.Y.Z-nightly.YYYYMMDD.构建序号`（手动）或对应标签的 GitHub 预发布，包含 ZIP 和 CRX；不提交 Chrome 商店，不替代 Latest 正式版。 |
+| Stable  | 将版本提交合入 `stable`，再推送对应的 `vX.Y.Z` 标签                                             | 生成无后缀的正式 Release 和安装包，并按现有凭据及 `chrome-web-store` 环境规则提交 Chrome 商店。                                        |
+
+发版标签的版本号必须与 `package.json`、`public/manifest.json` 一致；其他后缀标签不会触发商店发布。Nightly 的展示版本写入构建产物的 `version_name`，清单的数字 `version` 保持 Chrome 支持的格式。
 
 ## 更新日志
 
@@ -21,13 +33,13 @@
 
 ## 材料位置
 
-- `docs/store-assets/description.txt`：完整商品说明，唯一维护位置。
-- `docs/store-assets/`：五张 1280×800 功能截图，以及 440×280、1400×560 两张宣传图。
-- `docs/brand/oh-my-tab-icon.svg`：可编辑图标源文件；`npm run icons` 生成深浅色底板图标、透明标识，以及扩展各尺寸 PNG。
-- `website/src/i18n/locales/{zh-CN,en}.ts`：隐私政策正文，发布到 https://ohmytab.vercel.app/privacy。
+- `docs/store-assets/description.txt`：完整商品说明原文。
+- `docs/store-assets/`：商店功能截图与宣传图（规格与生成步骤见下文）。
+- `docs/brand/oh-my-tab-icon.svg`：可编辑图标源文件（生成与用途见下文）。
+- [oh-my-tab-website](https://github.com/trynewthin/oh-my-tab-website) 仓库的 `src/i18n/locales/{zh-CN,en}.ts`：隐私政策正文，发布到 https://ohmytab.vercel.app/privacy。
 - `public/manifest.json`：清单与权限的唯一来源。
-- `packages/`：待上传的 Chrome Store ZIP，已忽略；`scripts/release/verify-packages.py` 校验包结构与密钥残留。
-- `materials/`：按平台分类的本地准备区，已忽略；只有确认随仓库维护的成品才复制到 `docs/store-assets/`。
+- `packages/`：待上传的 Chrome Store ZIP（已忽略）；`scripts/release/verify-packages.py` 校验包根目录含 `manifest.json` 且无 `.pem` / `.key` 残留。
+- `materials/`：按平台分类的本地准备区（已忽略）；确认随仓库维护的成品再复制到 `docs/store-assets/`。
 
 ## 图标素材
 
@@ -64,9 +76,9 @@
 ## 送审前检查
 
 1. 运行 `npm run check`、`npm run build`、`npm test` 和 `npm run test:extension`。
-2. 确认扩展 ZIP 根目录直接包含 `manifest.json`，包内无 `.pem` 或 `.key`。
-3. 确认 `https://ohmytab.vercel.app/privacy` 已发布当前政策，后台数据声明与之一致。
-4. 上传商品说明、五张功能截图和两张宣传图。
+2. 运行 `scripts/release/verify-packages.py` 确认打包结构与密钥检查通过。
+3. 确认 https://ohmytab.vercel.app/privacy 已发布当前政策，后台数据声明与之一致。
+4. 上传 `docs/store-assets/` 中的商品说明、功能截图和宣传图。
 5. 逐条对照 `public/manifest.json` 填写权限理由，不沿用旧版本的权限列表。
-6. 写好本次正式版的中英文更新日志，确认其基础版本号与 `package.json`、`public/manifest.json` 一致。
+6. 按「更新日志」写好本次正式版中英文条目，确认基础版本与清单一致。
 7. 在后台完成账号验证、两步验证和隐私声明后提交审核。

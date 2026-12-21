@@ -47,19 +47,17 @@ for (const [theme, effectStyle] of [
     await expect(
       page.locator(`[data-effect-style="${effectStyle}"]`)
     ).toBeVisible()
-    if (effectStyle !== "burning") {
-      const canvas = page.locator(`[data-${effectStyle}-canvas]`)
-      await expect
-        .poll(() =>
-          canvas.evaluate((node: HTMLCanvasElement) =>
-            node
-              .getContext("2d")!
-              .getImageData(0, 0, node.width, node.height)
-              .data.some((value, index) => index % 4 === 3 && value > 0)
-          )
+    const canvas = page.locator(`[data-${effectStyle}-canvas]`)
+    await expect
+      .poll(() =>
+        canvas.evaluate((node: HTMLCanvasElement) =>
+          node
+            .getContext("2d")!
+            .getImageData(0, 0, node.width, node.height)
+            .data.some((value, index) => index % 4 === 3 && value > 0)
         )
-        .toBe(true)
-    }
+      )
+      .toBe(true)
     for (const name of ["名称", "链接"]) {
       const appearance = await page
         .getByLabel(name, { exact: true })

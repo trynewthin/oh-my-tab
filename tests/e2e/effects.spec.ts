@@ -51,14 +51,14 @@ test("settings flame mounts with its pane and stops when hidden", async ({
     .locator("[data-appearance-preview] [data-effect-phase]")
     .first()
   await expect(flame).toHaveAttribute("data-effect-phase", "visible")
-  await expect(flame.locator("[data-burn-cell]").first()).toBeAttached()
+  await expect(flame.locator("[data-burning-canvas]")).toBeAttached()
   await dialog.getByRole("button", { name: "主页", exact: true }).click()
   await expect(
     dialog.locator("[data-appearance-preview] [data-effect-phase]")
   ).toHaveCount(0)
   await openStripTabSettings(dialog)
   await expect(flame).toHaveAttribute("data-effect-phase", "visible")
-  await expect(flame.locator("[data-burn-cell]").first()).toBeAttached()
+  await expect(flame.locator("[data-burning-canvas]")).toBeAttached()
 })
 
 test("toast disposal follows the exit lifecycle", async ({ page }) => {

@@ -78,10 +78,7 @@ for (const effectStyle of [
     const last = page.locator(
       '[data-grid-item-id="perf-59"] [data-effect-style]'
     )
-    const texture =
-      effectStyle === "burning"
-        ? "[data-burn-cell]"
-        : `[data-${effectStyle}-canvas]`
+    const texture = `[data-${effectStyle}-canvas]`
     await expect(first.locator(texture).first()).toBeAttached()
     await expect(last.locator(texture).first()).toBeAttached()
     await expect.poll(() => changes(first)).toBeGreaterThan(0)
@@ -131,7 +128,12 @@ for (const effectStyle of [
   })
 }
 
-for (const tabTexture of ["sun-caustics", "burning-v2", "topo-contour"]) {
+for (const tabTexture of [
+  "burning",
+  "sun-caustics",
+  "burning-v2",
+  "topo-contour",
+]) {
   test(`${tabTexture} pauses inert folder rows inside the intersection margin`, async ({
     page,
   }) => {

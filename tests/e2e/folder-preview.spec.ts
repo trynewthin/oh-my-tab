@@ -122,10 +122,12 @@ for (const [size, expectedRows] of [
         expandedGrid.locator("[data-stack-row]").evaluateAll((rows) =>
           rows.slice(0, 4).map((row) => {
             const effect = row.querySelector<HTMLElement>("[data-effect-style]")
-            const cell = effect?.querySelector<HTMLElement>("[data-burn-cell]")
-            if (!effect || !cell) return null
+            const canvas = effect?.querySelector<HTMLCanvasElement>(
+              "[data-burning-canvas]"
+            )
+            if (!effect || !canvas) return null
             return (
-              cell.getBoundingClientRect().top -
+              canvas.getBoundingClientRect().top -
               effect.getBoundingClientRect().top
             )
           })

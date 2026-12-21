@@ -443,16 +443,19 @@ test("bookmark entrance settles into its saved static background", async ({
   await expect(tile.locator('[data-burning-entrance="running"]')).toHaveCount(1)
   await page.clock.runFor(1800)
   await expect(tile.locator('[data-burning-entrance="running"]')).toHaveCount(0)
-  const pixels = () =>
-    tile
-      .locator("[data-burn-cell]")
-      .evaluateAll((nodes) =>
-        nodes.map((node) => (node as HTMLElement).style.backgroundColor)
-      )
-  const still = await pixels()
-  expect(still.some((value) => value !== "transparent")).toBe(true)
+  const canvas = tile.locator("canvas[data-burning-canvas]")
+  const frame = () =>
+    canvas.evaluate((node: HTMLCanvasElement) => ({
+      dataUrl: node.toDataURL(),
+      painted: node
+        .getContext("2d")!
+        .getImageData(0, 0, node.width, node.height)
+        .data.some((value, index) => index % 4 === 3 && value > 0),
+    }))
+  const still = await frame()
+  expect(still.painted).toBe(true)
   await page.clock.runFor(1000)
-  expect(await pixels()).toEqual(still)
+  expect((await frame()).dataUrl).toBe(still.dataUrl)
 })
 
 test("sidebar active indicator stays aligned with active route on dialog reopen", async ({

@@ -1,4 +1,4 @@
-import { expect, test, type Locator } from "@playwright/test"
+import { expect, test } from "@playwright/test"
 import sharp from "sharp"
 
 const SURFACE = '[data-grid-item-id="flame"] [data-effect-style]'
@@ -38,45 +38,6 @@ function inkCoverage(layer: Layer) {
   return coverage / (layer.width * layer.height)
 }
 
-// Sample cell centres: Canvas and CSS round fractional edges differently.
-function maxCentreDelta(
-  canvas: Layer,
-  reference: Layer,
-  centres: [number, number][],
-  scale: number
-) {
-  let max = 0
-  for (const [cx, cy] of centres) {
-    const x = Math.round(cx * scale)
-    const y = Math.round(cy * scale)
-    if (x < 0 || y < 0 || x >= canvas.width || y >= canvas.height) continue
-    const i = (y * canvas.width + x) * canvas.channels
-    const delta = Math.max(
-      Math.abs(canvas.data[i] - reference.data[i]),
-      Math.abs(canvas.data[i + 1] - reference.data[i + 1]),
-      Math.abs(canvas.data[i + 2] - reference.data[i + 2])
-    )
-    if (delta > max) max = delta
-  }
-  return max
-}
-
-async function cellCentres(surface: Locator): Promise<[number, number][]> {
-  return surface.evaluate((element: HTMLElement) => {
-    const box = element.getBoundingClientRect()
-    return Array.from(
-      element.querySelectorAll<HTMLElement>("[data-burn-cell]"),
-      (cell): [number, number] => {
-        const rect = cell.getBoundingClientRect()
-        return [
-          rect.left + rect.width / 2 - box.left,
-          rect.top + rect.height / 2 - box.top,
-        ]
-      }
-    )
-  })
-}
-
 for (const width of [390, 1440]) {
   for (const deviceScaleFactor of [1, 2]) {
     test.describe(`${width}px at ${deviceScaleFactor}x`, () => {
@@ -85,7 +46,7 @@ for (const width of [390, 1440]) {
         deviceScaleFactor,
         reducedMotion: "reduce",
       })
-      test("burning canvas renders the DOM texture and resizes while motion is reduced", async ({
+      test("burning canvas renders on 2d canvas, honors reduced motion, and resizes", async ({
         page,
       }) => {
         await page.route("https://**/*", (route) => route.abort())
@@ -133,62 +94,38 @@ for (const width of [390, 1440]) {
         await page.goto("/")
         const surface = page.locator(SURFACE)
         const canvas = surface.locator("canvas[data-burning-canvas]")
-        const reference = surface.locator("[data-burn-cell]").first()
 
-        const hideCanvas = () =>
-          surface.evaluate((element) => {
-            const layer = element.querySelector("canvas")!
-            layer.style.visibility = "hidden"
-            ;(layer.previousElementSibling as HTMLElement).style.visibility =
-              "visible"
-          })
-        const showCanvas = () =>
-          surface.evaluate((element) => {
-            const layer = element.querySelector("canvas")!
-            layer.style.visibility = "visible"
-            ;(layer.previousElementSibling as HTMLElement).style.visibility =
-              "hidden"
-          })
-
-        // Resizing replaces the canvas, so poll until its backing store settles.
         const rasterBox = () =>
           surface.evaluate((element) => {
-            const layer = element.querySelector("canvas")
+            const layer = element.querySelector<HTMLCanvasElement>(
+              "canvas[data-burning-canvas]"
+            )
             const region = element.firstElementChild as HTMLElement | null
             if (!layer || !region) return null
-            const scale = window.devicePixelRatio || 1
+            const scale = Math.min(2, window.devicePixelRatio || 1)
             return {
               width: layer.width,
               height: layer.height,
-              expectedWidth: Math.ceil(region.clientWidth * scale),
-              expectedHeight: Math.ceil(region.clientHeight * scale),
-              scale,
+              expectedWidth: Math.round(region.clientWidth * scale),
+              expectedHeight: Math.round(region.clientHeight * scale),
             }
           })
 
         await expect(canvas).toBeVisible()
-        await expect(reference).toBeAttached()
-        let centres = await cellCentres(surface)
-        expect(centres.length).toBeGreaterThan(0)
+        await expect(surface.locator("[data-burn-cell]")).toHaveCount(0)
+        await expect
+          .poll(async () => {
+            const box = await rasterBox()
+            return (
+              !!box &&
+              box.width === box.expectedWidth &&
+              box.height === box.expectedHeight
+            )
+          })
+          .toBe(true)
 
         const rendered = await decode(await surface.screenshot())
-        await hideCanvas()
-        const dom = await decode(await surface.screenshot())
-        expect(rendered.width).toBe(dom.width)
-        expect(rendered.height).toBe(dom.height)
-
-        const canvasInk = inkCoverage(rendered)
-        const domInk = inkCoverage(dom)
-        expect(Math.abs(canvasInk - domInk)).toBeLessThan(0.05)
-
-        await expect.poll(rasterBox).not.toBeNull()
-        const box = (await rasterBox())!
-        expect(
-          maxCentreDelta(rendered, dom, centres, box.scale)
-        ).toBeLessThanOrEqual(8)
-
-        await showCanvas()
-        await expect(canvas).toBeVisible()
+        expect(inkCoverage(rendered)).toBeGreaterThan(0.01)
 
         // Leave enough time for animation frames to expose a reduced-motion failure.
         const still = await decode(await surface.screenshot())
@@ -237,90 +174,16 @@ for (const width of [390, 1440]) {
         await expect
           .poll(async () => {
             const box = await rasterBox()
-            if (!box) return false
             return (
+              !!box &&
               box.width === box.expectedWidth &&
               box.height === box.expectedHeight
             )
           })
           .toBe(true)
-        const resized = (await rasterBox())!
-        expect(resized.width).toBe(resized.expectedWidth)
-        expect(resized.height).toBe(resized.expectedHeight)
-
-        await expect
-          .poll(async () => {
-            await showCanvas()
-            centres = await cellCentres(surface)
-            const rendered = await decode(await surface.screenshot())
-            await hideCanvas()
-            const dom = await decode(await surface.screenshot())
-            return Math.max(
-              Math.abs(inkCoverage(rendered) - inkCoverage(dom)) / 0.05,
-              maxCentreDelta(rendered, dom, centres, resized.scale) / 8
-            )
-          })
-          .toBeLessThanOrEqual(1)
+        const afterResize = await decode(await surface.screenshot())
+        expect(inkCoverage(afterResize)).toBeGreaterThan(0.01)
       })
     })
   }
 }
-
-test("burning texture falls back to DOM when Pixi rendering fails", async ({
-  page,
-}) => {
-  const errors: string[] = []
-  page.on("pageerror", (error) => errors.push(error.message))
-  await page.addInitScript(() => {
-    const original = CanvasRenderingContext2D.prototype.drawImage
-    CanvasRenderingContext2D.prototype.drawImage = function (...args) {
-      if (this.canvas.dataset.burningCanvas !== undefined)
-        throw new Error("forced Pixi presentation failure")
-      return original.apply(this, args as never)
-    }
-    localStorage.setItem(
-      "omt.onboarding",
-      JSON.stringify({ state: { seen: true }, version: 0 })
-    )
-    localStorage.setItem(
-      "omt.home-settings",
-      JSON.stringify({
-        state: {
-          topComponent: "none",
-          effectStyle: "burning",
-          transitionsEnabled: false,
-        },
-        version: 0,
-      })
-    )
-    localStorage.setItem(
-      "omt.tab-grid",
-      JSON.stringify({
-        state: {
-          items: [
-            {
-              id: "flame",
-              kind: "tab",
-              name: "Flame",
-              url: "https://example.com",
-              size: "medium",
-              color: "#3478f6",
-              dynamicEffect: true,
-            },
-          ],
-          layouts: {},
-        },
-        version: 0,
-      })
-    )
-  })
-  await page.goto("/")
-  const surface = page.locator(SURFACE)
-  await expect(surface.locator("[data-burn-cell]").first()).toBeVisible()
-  await expect(surface.locator("canvas[data-burning-canvas]")).toHaveCount(0)
-  for (const width of [900, 1440, 500, 1280]) {
-    await page.setViewportSize({ width, height: 900 })
-    await expect(page.locator('[data-grid-item-id="flame"]')).toBeVisible()
-  }
-  expect(errors).toEqual([])
-})

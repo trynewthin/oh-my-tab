@@ -1,22 +1,6 @@
-version: 1.6.0
+version: 1.6.1
 notes:
   zh-CN:
-    - 启用全新蓝色标签页形象，提供深浅色与透明图标，统一适配扩展图标、浏览器标签页与界面标识。
-    - 新增「像素燃烧 V2」「等高地貌」「水光焦散」三款动态材质，并支持在单个书签、文件夹与待办上自由混搭，文件夹和待办外壳自动联动对应光韵。
-    - 新建书签时自动从网站图标提取和谐主题色，并提供可调低对比度图标护眼柔光与轮廓保护，深浅底图下均清晰耐看。
-    - 「卡片样式」全面升级：五种标签尺寸（1×1、2×2、4×1、4×2、4×4）与文件夹均可独立精调圆角、边框、阴影与排版，提供专属动态预览，并与「全局样式」的窗口控件外观彻底解耦。
-    - 文件夹支持按整列宽度与单行高度自由拖拽调整大小，优化非 4 行文件夹底部滚动留白与大圆角缩放手柄贴合度。
-    - 全新「材质」子菜单与实时预览舞台，集中提供像素燃烧、像素燃烧 V2、等高地貌、水光焦散、折光玻璃与费尔岛针织的预设挑选与参数微调。
-    - 统一桌面端、4K 大屏、超宽屏与移动端的网格缩放尺度，展开大文件夹与待办时延续阅读比例，并支持主页空白处右键直接新建标签。
-    - 设置、组件目录与独立便签改用统一应用窗口并按需加载，新增浏览器工具栏快捷收藏弹窗外观设置。
-    - 强化本地存储、备份恢复与 WebDAV 同步的数据校验与版本保护，并支持通过 GitHub Releases 独立获取 Nightly 预览版。
+    - 将「像素燃烧」材质切换为单 2D Canvas 渲染并接入视口与文件夹折叠行可见性裁剪，消除切换材质时的长时间页面卡顿，并解决卡顿期间刷新导致材质设置未落盘的问题。
   en:
-    - New blue tab mascot with light, dark, and transparent variants across extension icons, browser tabs, and in-app branding.
-    - Added Pixel Burn V2, Topo Contour, and Sun Caustics dynamic materials with per-card mixing and linked ambient shells for folders and to-dos.
-    - Automatic harmonious color extraction from bookmark icons when adding tabs, plus adjustable low-contrast icon glow and outline protection across light and dark backgrounds.
-    - Redesigned Card Styles to customize corner radius, border, shadow, and layout independently for all five tab sizes (1×1, 2×2, 4×1, 4×2, 4×4) and folders with dedicated animated previews, fully decoupled from global UI window and control styles.
-    - Resize folders freely by whole columns and individual rows, with clean bottom scroll alignment and curved corner resize handles.
-    - Reorganized Material Studio in the settings sidebar with dedicated live preview stages, curated presets, and collapsible custom controls for Pixel Burn, Pixel Burn V2, Topo Contour, Sun Caustics, Refractive Glass, and Fair Isle Knit.
-    - Unified responsive grid scaling across 4K, ultrawide, laptop, and mobile screens with readable expanded folder scaling, plus right-click tab creation on empty home space.
-    - Settings, the widget catalog, and standalone Notes share an on-demand app window, and the browser toolbar quick-save popup now supports appearance customization.
-    - Strengthened data validation and version protection across local storage, backups, and WebDAV sync, with Nightly prereleases published separately on GitHub Releases.
+    - Migrated the Pixel Burn material to a single 2D Canvas renderer with viewport and collapsed folder-row visibility culling, eliminating multi-second freezes when switching materials and preventing interrupted setting saves on reload.

@@ -1,10 +1,6 @@
-version: 1.6.0
+version: 1.6.1
 notes:
   zh-CN:
-    - 重构「材质」为侧栏子菜单与独立实时预览舞台，区分常用预设与折叠的「自定义参数」，精简冗余预览控件并移除星轨唱片与费尔岛针织导出功能。
-    - 修复大圆角卡片阴影、边框与裁剪弧度不一致，以及设置页与相册滚动容器边缘阴影被截断的问题。
-    - 修复非 4 行文件夹滚到底部时底部裁切的问题，并为文件夹编辑手柄匹配大圆角贴边曲率。
+    - 将「像素燃烧」材质切换为单 2D Canvas 渲染并接入视口与文件夹折叠行可见性裁剪，消除切换材质时的长时间页面卡顿，并解决卡顿期间刷新导致材质设置未落盘的问题。
   en:
-    - Reorganized Materials into a settings sidebar submenu with dedicated live stages, tiered presets and collapsed custom parameters, streamlined stage controls, and removed Star Trails and Fair Isle export.
-    - Fixed corner-curve alignment across shadows, borders, and surface clipping on large squircle cards, plus edge shadow clipping inside scrollable settings and album panels.
-    - Fixed bottom clipping when scrolling non-4-row folders to the end, and matched the edit resize handle curve to squircle card corners.
+    - Migrated the Pixel Burn material to a single 2D Canvas renderer with viewport and collapsed folder-row visibility culling, eliminating multi-second freezes when switching materials and preventing interrupted setting saves on reload.

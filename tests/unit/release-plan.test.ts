@@ -12,22 +12,49 @@ const context = {
 }
 
 describe("release channels", () => {
-  it("creates a unique nightly prerelease for a nightly push", () => {
+  it("builds a labeled nightly package on nightly push without publishing", () => {
     expect(releasePlan(context)).toEqual({
+      channel: "nightly",
+      release: false,
+      tag: "",
+      version_name: "1.6.0-nightly.20261117.42",
+      package_name: "oh-my-tab-1.6.0-nightly.20261117.42",
+    })
+    expect(releasePlan({ ...context, runNumber: "43" }).version_name).not.toBe(
+      releasePlan(context).version_name
+    )
+  })
+  it("keeps manual nightly builds unpublished unless publish is enabled", () => {
+    expect(
+      releasePlan({ ...context, event: "workflow_dispatch" })
+    ).toMatchObject({ channel: "nightly", release: false, tag: "" })
+    expect(
+      releasePlan({ ...context, event: "workflow_dispatch", publish: true })
+    ).toEqual({
       channel: "nightly",
       release: true,
       tag: "v1.6.0-nightly.20261117.42",
       version_name: "1.6.0-nightly.20261117.42",
       package_name: "oh-my-tab-1.6.0-nightly.20261117.42",
     })
-    expect(releasePlan({ ...context, runNumber: "43" }).tag).not.toBe(
-      releasePlan(context).tag
-    )
   })
-  it("also supports manual nightly builds", () => {
-    expect(
-      releasePlan({ ...context, event: "workflow_dispatch" })
-    ).toMatchObject({ channel: "nightly", release: true })
+  it("rejects manual publishing outside the nightly branch", () => {
+    expect(() =>
+      releasePlan({
+        ...context,
+        event: "workflow_dispatch",
+        ref: "refs/heads/stable",
+        publish: true,
+      })
+    ).toThrow(/nightly/)
+    expect(() =>
+      releasePlan({
+        ...context,
+        event: "workflow_dispatch",
+        ref: "refs/heads/feature/demo",
+        publish: true,
+      })
+    ).toThrow(/nightly/)
   })
   it("keeps stable versions and filenames free of suffixes", () => {
     expect(releasePlan({ ...context, ref: "refs/tags/v1.6.0" })).toEqual({

@@ -4,9 +4,22 @@ on:
   push:
     branches: [nightly, stable]
     tags: ["v*"]
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
+      - ".agents/**"
   pull_request:
     branches: [nightly, stable]
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
+      - ".agents/**"
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish a Nightly GitHub prerelease (nightly branch only)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -33,6 +46,8 @@ jobs:
           node-version: "22"
       - name: Plan release channel
         id: plan
+        env:
+          RELEASE_PUBLISH: ${{ inputs.publish }}
         run: node --experimental-strip-types scripts/release/plan.ts >> "$GITHUB_OUTPUT"
       - name: Require stable tags to belong to stable
         if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/') && steps.plan.outputs.channel == 'stable'

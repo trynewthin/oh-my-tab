@@ -10,10 +10,20 @@ type Context = {
   date: string
   version: string
   manifestVersion: string
+  publish?: boolean
 }
 
 export function releasePlan(context: Context) {
-  const { event, ref, sha, runNumber, date, version, manifestVersion } = context
+  const {
+    event,
+    ref,
+    sha,
+    runNumber,
+    date,
+    version,
+    manifestVersion,
+    publish = false,
+  } = context
   if (
     !/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(version) ||
     version !== manifestVersion
@@ -50,13 +60,21 @@ export function releasePlan(context: Context) {
       throw new Error("Invalid nightly build identifier")
     channel = "nightly"
     versionName = `${version}-nightly.${date}.${runNumber}`
-    tag = `v${versionName}`
-    release = true
+    if (event === "workflow_dispatch" && publish) {
+      tag = `v${versionName}`
+      release = true
+    }
   } else if (
     ref === "refs/heads/stable" &&
     (event === "push" || event === "workflow_dispatch")
-  )
+  ) {
+    if (event === "workflow_dispatch" && publish)
+      throw new Error(
+        "Manual publishing is only supported on the nightly branch"
+      )
     channel = "stable"
+  } else if (event === "workflow_dispatch" && publish)
+    throw new Error("Manual publishing is only supported on the nightly branch")
   return {
     channel,
     release,
@@ -102,6 +120,7 @@ if (
       version: JSON.parse(readFileSync("package.json", "utf8")).version,
       manifestVersion: JSON.parse(readFileSync("public/manifest.json", "utf8"))
         .version,
+      publish: process.env.RELEASE_PUBLISH === "true",
     })
     for (const [key, value] of Object.entries(plan))
       console.log(`${key}=${value}`)

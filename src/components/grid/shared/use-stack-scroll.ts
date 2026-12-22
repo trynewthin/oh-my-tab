@@ -38,6 +38,7 @@ export function useStackScroll(
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)")
     let animationFrame = 0
     let wheelTarget = viewport.scrollTop
+    let bottomBleed = 0
 
     function metrics() {
       if (!viewport) {
@@ -51,7 +52,7 @@ export function useStackScroll(
       }
       const availableHeight = singleRow
         ? rowHeight
-        : Math.max(rowHeight, viewport.clientHeight - topBleed)
+        : Math.max(rowHeight, viewport.clientHeight - topBleed - bottomBleed)
       const height = singleRow
         ? rowHeight
         : Math.max(rowHeight, availableHeight - 2 * topInset)
@@ -131,6 +132,8 @@ export function useStackScroll(
     }
     function resize() {
       if (!viewport) return
+      bottomBleed =
+        Number.parseFloat(getComputedStyle(viewport).paddingBottom) || 0
       const { availableHeight, lines, maxScroll } = metrics()
       const contentHeight = lines > 0 ? (lines - 1) * rowStep + rowHeight : 0
       const bottomPad =

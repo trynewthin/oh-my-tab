@@ -45,8 +45,11 @@ for (const [size, expectedRows] of [
     await expect(region).toBeVisible()
     // Measure live row pitch: gaps can shrink while cells remain pixel-aligned.
     const geometry = await region.evaluate((element) => {
+      const style = getComputedStyle(element)
       const available =
-        element.clientHeight - parseFloat(getComputedStyle(element).paddingTop)
+        element.clientHeight -
+        parseFloat(style.paddingTop) -
+        parseFloat(style.paddingBottom)
       const rows = Array.from(
         element.querySelectorAll<HTMLElement>("[data-stack-row]")
       )
@@ -88,15 +91,16 @@ for (const [size, expectedRows] of [
       }
       const highest = Math.min(...boxes.map((box) => box.top))
       const lowest = Math.max(...boxes.map((box) => box.bottom))
-      const contentTop =
-        bounds.y +
-        (await region.evaluate((element) =>
-          Number.parseFloat(getComputedStyle(element).paddingTop)
-        ))
-      expect(highest - contentTop).toBeCloseTo(
-        bounds.y + bounds.height - lowest,
-        0
-      )
+      const padding = await region.evaluate((element) => {
+        const style = getComputedStyle(element)
+        return {
+          top: Number.parseFloat(style.paddingTop),
+          bottom: Number.parseFloat(style.paddingBottom),
+        }
+      })
+      const contentTop = bounds.y + padding.top
+      const contentBottom = bounds.y + bounds.height - padding.bottom
+      expect(highest - contentTop).toBeCloseTo(contentBottom - lowest, 0)
     }).toPass({ timeout: 5_000 })
     expect(geometry.fitted).toBeGreaterThan(1)
     expect(geometry.fitted).toBeLessThan(geometry.total)
@@ -443,8 +447,11 @@ test("non-4-row folders scroll cleanly to the bottom without clipping or ghost r
     await expect(async () => {
       const report = await region.evaluate((el) => {
         const rect = el.getBoundingClientRect()
-        const paddingTop = Number.parseFloat(getComputedStyle(el).paddingTop)
+        const style = getComputedStyle(el)
+        const paddingTop = Number.parseFloat(style.paddingTop)
+        const paddingBottom = Number.parseFloat(style.paddingBottom)
         const contentTop = rect.top + paddingTop
+        const contentBottom = rect.bottom - paddingBottom
         const rows = Array.from(
           el.querySelectorAll<HTMLElement>("[data-stack-row]")
         )
@@ -457,7 +464,7 @@ test("non-4-row folders scroll cleanly to the bottom without clipping or ghost r
             bottom: row.getBoundingClientRect().bottom,
             opacity: Number.parseFloat(getComputedStyle(row).opacity),
           }))
-        return { contentTop, bottom: rect.bottom, visible }
+        return { contentTop, bottom: contentBottom, visible }
       })
       expect(report.visible).toHaveLength(expectedVisible)
       for (const row of report.visible) {
@@ -489,6 +496,95 @@ test("non-4-row folders scroll cleanly to the bottom without clipping or ghost r
   await expect(handle).toBeVisible()
   await handleFolder.screenshot({
     path: testInfo.outputPath("folder-resize-handle-large.png"),
+    animations: "disabled",
+  })
+})
+
+test("folder inner tab shadows bleed cleanly on all four sides in card and expanded views", async ({
+  page,
+}, testInfo) => {
+  await page.addInitScript(() => {
+    for (const [key, state] of Object.entries({
+      "omt.onboarding": { seen: true },
+      "omt.theme-mode": { theme: "light" },
+      "omt.home-settings": {
+        cardFrame: { radius: "large", border: "soft" },
+        tabAppearance: { shadow: "large" },
+        tabTexture: "topo-contour",
+      },
+      "omt.tab-grid": {
+        items: [
+          {
+            id: "work",
+            kind: "folder",
+            name: "Work",
+            size: "large",
+            color: "#d97757",
+            tabs: [
+              { id: "t1", name: "Alpha", url: "https://example.com/1" },
+              { id: "t2", name: "Beta", url: "https://example.com/2" },
+              { id: "t3", name: "Gamma", url: "https://example.com/3" },
+              { id: "t4", name: "Delta", url: "https://example.com/4" },
+            ],
+          },
+        ],
+        layouts: {},
+      },
+    }))
+      localStorage.setItem(key, JSON.stringify({ state, version: 0 }))
+  })
+  await page.goto("/")
+  const folder = page.locator('[data-grid-item-id="work"]')
+  const region = folder.getByRole("region", { name: "Work内的标签" })
+  await expect(region).toBeVisible()
+
+  const measureBleed = async (container: ReturnType<typeof page.locator>) =>
+    container.evaluate((viewport) => {
+      const box = viewport.getBoundingClientRect()
+      const rows = Array.from(
+        viewport.querySelectorAll<HTMLElement>("[data-stack-row]")
+      ).map((row) => row.getBoundingClientRect())
+      const minLeft = Math.min(...rows.map((r) => r.left))
+      const maxRight = Math.max(...rows.map((r) => r.right))
+      const minTop = Math.min(...rows.map((r) => r.top))
+      const maxBottom = Math.max(...rows.map((r) => r.bottom))
+      return {
+        left: minLeft - box.left,
+        right: box.right - maxRight,
+        top: minTop - box.top,
+        bottom: box.bottom - maxBottom,
+        scrollOverflow: viewport.scrollHeight - viewport.clientHeight,
+      }
+    })
+
+  const cardBleed = await measureBleed(region)
+  expect(cardBleed.left).toBeGreaterThanOrEqual(10)
+  expect(cardBleed.right).toBeGreaterThanOrEqual(10)
+  expect(cardBleed.top).toBeGreaterThanOrEqual(16)
+  expect(cardBleed.bottom).toBeGreaterThanOrEqual(10)
+  expect(cardBleed.scrollOverflow).toBeLessThanOrEqual(1)
+
+  await folder.screenshot({
+    path: testInfo.outputPath("folder-shadow-bleed-card.png"),
+    animations: "disabled",
+  })
+
+  await folder.getByRole("button", { name: "Work", exact: true }).click()
+  const dialog = page.getByRole("dialog", { name: "Work", exact: true })
+  const expandedRegion = dialog.getByRole("region", { name: "Work内的标签" })
+  await expect(expandedRegion).toBeVisible()
+  await expect(
+    dialog.locator("[data-expanded-folder-grid] [data-stack-row]").first()
+  ).not.toHaveCSS("position", "fixed")
+
+  const dialogBleed = await measureBleed(expandedRegion)
+  expect(dialogBleed.left).toBeGreaterThanOrEqual(16)
+  expect(dialogBleed.right).toBeGreaterThanOrEqual(16)
+  expect(dialogBleed.top).toBeGreaterThanOrEqual(14)
+  expect(dialogBleed.bottom).toBeGreaterThanOrEqual(16)
+
+  await dialog.screenshot({
+    path: testInfo.outputPath("folder-shadow-bleed-dialog.png"),
     animations: "disabled",
   })
 })

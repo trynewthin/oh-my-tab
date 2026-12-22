@@ -39,7 +39,7 @@ export default function FolderUI({
         color={item.color}
         animated={!preview && !!item.dynamicEffect}
       />
-      <div className="relative z-10 flex h-full w-full flex-col gap-1 overflow-hidden rounded-[inherit] px-2.5 pt-1.5 pb-2.5 text-left sm:gap-1.5 sm:px-3 sm:pt-2 sm:pb-3">
+      <div className="relative z-10 flex h-full w-full flex-col gap-1 overflow-hidden rounded-[inherit] px-2.5 pt-1.5 pb-2.5 text-left has-[>[role=region]:focus-visible]:ring-2 has-[>[role=region]:focus-visible]:ring-ring has-[>[role=region]:focus-visible]:ring-inset sm:gap-1.5 sm:px-3 sm:pt-2 sm:pb-3">
         <button
           type="button"
           onClick={onOpen}
@@ -58,7 +58,7 @@ export default function FolderUI({
             material={material}
             tabs={tabs}
             topBleed={20}
-            className="flex-1"
+            className="-mx-2.5 -mb-2.5 flex-1 px-2.5 pb-2.5 sm:-mx-3 sm:-mb-3 sm:px-3 sm:pb-3"
           />
         )}
       </div>

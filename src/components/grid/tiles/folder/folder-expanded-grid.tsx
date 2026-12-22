@@ -30,6 +30,7 @@ export default function FolderExpandedGrid({
       data-folder-surface="dialog"
       data-folder-id={folder.id}
       label={t("grid.folder.tabsInside", { name: folder.name })}
+      className="-mx-5 -mt-4 -mb-5 px-5 pt-4 pb-5 focus-visible:ring-inset"
     >
       <CollectionGrid
         {...rowFrame}

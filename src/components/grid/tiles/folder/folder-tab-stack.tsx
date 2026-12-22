@@ -126,12 +126,23 @@ export default function FolderTabStack({
     const viewport = viewportRef.current
     if (!viewport) return
     const update = () => {
+      const style = getComputedStyle(viewport)
+      const horizontalPadding =
+        (Number.parseFloat(style.paddingLeft) || 0) +
+        (Number.parseFloat(style.paddingRight) || 0)
+      const verticalPadding =
+        (Number.parseFloat(style.paddingTop) || 0) +
+        (Number.parseFloat(style.paddingBottom) || 0)
+      const contentWidth = Math.max(0, viewport.clientWidth - horizontalPadding)
       setInnerColumns(
         surface === "preview"
-          ? Math.max(1, Math.round(viewport.clientWidth / COLUMN_STEP))
+          ? Math.max(1, Math.round(contentWidth / COLUMN_STEP))
           : 1
       )
-      const availableHeight = viewport.clientHeight - topBleed
+      const availableHeight = Math.max(
+        0,
+        viewport.clientHeight - verticalPadding
+      )
       if (surface !== "preview") {
         setRowHeight(COMPACT_ROW_HEIGHT)
         setStackGap(ROW_GAP)
@@ -178,7 +189,7 @@ export default function FolderTabStack({
       aria-label={t("grid.folder.tabsInside", { name: folder.name })}
       tabIndex={0}
       style={{ marginTop: -topBleed, paddingTop: topBleed }}
-      className={`relative min-h-0 [scrollbar-width:none] overflow-x-hidden overflow-y-auto overscroll-contain outline-none [overflow-anchor:none] focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-scrollbar]:hidden ${className}`}
+      className={`relative min-h-0 [scrollbar-width:none] overflow-x-hidden overflow-y-auto overscroll-contain outline-none [overflow-anchor:none] [&::-webkit-scrollbar]:hidden ${className}`}
       onMouseDown={(event) => event.stopPropagation()}
       onKeyDown={(event) => {
         if (event.target !== event.currentTarget) return
@@ -192,9 +203,13 @@ export default function FolderTabStack({
         event.preventDefault()
         event.stopPropagation()
         const viewport = event.currentTarget
+        const style = getComputedStyle(viewport)
+        const verticalPadding =
+          (Number.parseFloat(style.paddingTop) || 0) +
+          (Number.parseFloat(style.paddingBottom) || 0)
         const visibleHeight = Math.max(
           rowHeight,
-          viewport.clientHeight - topBleed - 2 * stackInset
+          viewport.clientHeight - verticalPadding - 2 * stackInset
         )
         const lines = Math.ceil(visibleTabs.length / innerColumns)
         const visibleLines = Math.max(

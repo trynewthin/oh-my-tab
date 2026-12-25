@@ -476,7 +476,7 @@ export const componentRegistry = defineComponents({
   workday: utilityDefinition(
     "workday",
     "medium",
-    [gridSize("medium", "4x2", "medium")],
+    [gridSize("small", "2x2", "small"), gridSize("medium", "4x2", "medium")],
     "productivity",
     "#68bda4"
   ),

@@ -163,22 +163,80 @@ describe("widget render contracts", () => {
       }
     }
   )
-  test("clock-out preview shows milliseconds without interactive controls", () => {
+  test.each(["small", "medium"] as const)(
+    "clock-out %s preview renders its dedicated layout and custom surface",
+    (size) => {
+      const item = createCatalogComponent("workday", size)
+      if (item.kind !== "workday") throw new Error("Expected workday")
+      const html = renderToStaticMarkup(
+        createElement(UtilityWidgetTile, {
+          item: { ...item, startTime: "09:00", endTime: "18:00" },
+          preview: true,
+          sample: true,
+          onOpen: () => {},
+        })
+      )
+      expect(html).not.toContain("data-test-background")
+      expect(html).toContain(`data-size="${size}"`)
+      expect(html).toContain("workday-backdrop")
+      expect(html).toContain("04:29:59")
+      expect(html).toContain(".877")
+      expect(html).toContain("50%")
+      if (size === "small") {
+        expect(html).toContain("workday-dial-scene")
+        expect(html).toContain("workday-dial-svg")
+        expect(html).not.toContain("workday-backdrop-wash")
+        expect(html.match(/class="workday-dial-tick"/g)).toHaveLength(36)
+      } else {
+        expect(html).toContain("workday-scene")
+        expect(html).toContain("workday-backdrop-wash")
+        expect(html).toContain("09:00 – 18:00")
+        expect(html.match(/class="workday-tick"/g)).toHaveLength(33)
+        expect(html).not.toContain("<svg")
+      }
+      expect(html).toContain('data-phase="working"')
+      expect(html).not.toContain("data-celebrating")
+      expect(html).not.toContain("<button")
+    }
+  )
+  test("clock-out omits milliseconds before work starts and shows free status when done", async () => {
+    await i18n.changeLanguage("en")
     const item = createCatalogComponent("workday")
     if (item.kind !== "workday") throw new Error("Expected workday")
-    const html = renderToStaticMarkup(
+    const beforeHtml = renderToStaticMarkup(
       createElement(UtilityWidgetTile, {
-        item: { ...item, startTime: "09:00", endTime: "18:00" },
+        item: {
+          ...item,
+          startTime: "23:55",
+          endTime: "23:59",
+        },
         preview: true,
-        sample: true,
+        sample: false,
         onOpen: () => {},
       })
     )
-    expect(html).toContain("04:29:59")
-    expect(html).toContain(".877")
-    expect(html).toContain('data-phase="working"')
-    expect(html).not.toContain("data-celebrating")
-    expect(html).not.toContain("<button")
+    expect(beforeHtml).toContain('data-phase="before"')
+    expect(beforeHtml).toContain("0%")
+    expect(beforeHtml).not.toContain("workday-fraction")
+
+    const doneHtml = renderToStaticMarkup(
+      createElement(UtilityWidgetTile, {
+        item: {
+          ...item,
+          startTime: "00:00",
+          endTime: "00:05",
+        },
+        preview: true,
+        sample: false,
+        onOpen: () => {},
+      })
+    )
+    expect(doneHtml).toContain('data-phase="done"')
+    expect(doneHtml).toContain("100%")
+    expect(doneHtml).toContain(
+      'class="workday-free" role="status">You&#x27;re free</strong>'
+    )
+    expect(doneHtml).not.toContain("workday-fraction")
   })
   for (const language of ["en", "zh-CN"]) {
     test(`all catalog sizes render readable, non-interactive ${language} previews`, async () => {

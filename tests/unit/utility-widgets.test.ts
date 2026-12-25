@@ -100,7 +100,7 @@ describe("utility widgets", () => {
         height: option.height,
       })
       expect(option.width).toBeGreaterThanOrEqual(
-        kind === "countdown" || kind === "clock" ? 2 : 4
+        kind === "countdown" || kind === "clock" || kind === "workday" ? 2 : 4
       )
     }
   })

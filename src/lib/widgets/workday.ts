@@ -1,4 +1,5 @@
 export type WorkdaySchedule = { startTime: string; endTime: string }
+export type WorkdayPhase = "before" | "working" | "done"
 
 export function validWorkdaySchedule(value: WorkdaySchedule) {
   const time = /^(?:[01]\d|2[0-3]):[0-5]\d$/
@@ -27,7 +28,8 @@ export function workdayReading(schedule: WorkdaySchedule, now: number) {
     else if (now >= start) end = at(schedule.endTime, 1)
     else start = at(schedule.startTime, -1)
   }
-  const phase = now < start ? "before" : now < end ? "working" : "done"
+  const phase: WorkdayPhase =
+    now < start ? "before" : now < end ? "working" : "done"
   return {
     phase,
     start,
@@ -46,4 +48,13 @@ export function workdayDigits(remainingMs: number) {
     time: `${pad(Math.floor(seconds / 3600))}:${pad(Math.floor(seconds / 60) % 60)}:${pad(seconds % 60)}`,
     fraction: String(ms % 1000).padStart(3, "0"),
   }
+}
+
+export function workdayPercent(reading: {
+  phase: WorkdayPhase
+  progress: number
+}) {
+  if (reading.phase === "before") return 0
+  if (reading.phase === "done") return 100
+  return Math.min(99, Math.max(0, Math.floor(reading.progress * 100)))
 }

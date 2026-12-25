@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest"
 import {
   workdayDigits,
+  workdayPercent,
   workdayReading,
   validWorkdaySchedule,
 } from "@/lib/widgets/workday"
@@ -17,17 +18,26 @@ const at = (hour: number, minute = 0, second = 0, ms = 0) =>
   new Date(2026, 8, 28, hour, minute, second, ms).getTime()
 
 describe("clock-out countdown", () => {
-  test("offers only the 4x2 size", () => {
+  test("offers 2x2 and 4x2 sizes and defaults to 4x2", () => {
     for (const surface of ["catalog", "editor"] as const) {
       expect(
         getComponentSizeOptions("workday", surface).map(({ width, height }) => [
           width,
           height,
         ])
-      ).toEqual([[4, 2]])
+      ).toEqual([
+        [2, 2],
+        [4, 2],
+      ])
     }
     expect(getItemGridDimensions(createCatalogComponent("workday"))).toEqual({
       width: 4,
+      height: 2,
+    })
+    expect(
+      getItemGridDimensions(createCatalogComponent("workday", "small"))
+    ).toEqual({
+      width: 2,
       height: 2,
     })
   })
@@ -95,6 +105,15 @@ describe("clock-out countdown", () => {
     })
     expect(workdayDigits(1)).toEqual({ time: "00:00:00", fraction: "001" })
     expect(workdayDigits(-1)).toEqual({ time: "00:00:00", fraction: "000" })
+  })
+
+  test("percent stays below 100 while working and reaches 100 only when done", () => {
+    expect(workdayPercent(workdayReading(schedule, at(8)))).toBe(0)
+    expect(workdayPercent(workdayReading(schedule, at(13, 30)))).toBe(50)
+    expect(workdayPercent(workdayReading(schedule, at(17, 59, 59, 999)))).toBe(
+      99
+    )
+    expect(workdayPercent(workdayReading(schedule, at(18)))).toBe(100)
   })
 
   test("accepts daily and overnight schedules and rejects ambiguous or malformed times", () => {

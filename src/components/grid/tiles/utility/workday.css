@@ -1,174 +1,720 @@
-.utility-workday .utility-body {
-  padding: 16px;
+.utility-workday {
+  --workday-accent-text: color-mix(
+    in oklab,
+    var(--utility-accent) 64%,
+    var(--card-foreground)
+  );
+  --workday-ink: color-mix(
+    in oklab,
+    var(--card-foreground) 92%,
+    var(--utility-accent)
+  );
+  --workday-muted: color-mix(in oklab, var(--card-foreground) 58%, var(--card));
+  --workday-surface-top: color-mix(
+    in oklab,
+    var(--card) 98%,
+    var(--utility-accent) 2%
+  );
+  --workday-surface-bottom: color-mix(
+    in oklab,
+    var(--card) 94%,
+    var(--foreground) 3%
+  );
+  --workday-wash-start: color-mix(
+    in oklab,
+    var(--utility-accent) 5%,
+    transparent
+  );
+  --workday-wash-end: color-mix(
+    in oklab,
+    var(--utility-accent) 14%,
+    transparent
+  );
+  --workday-horizon: color-mix(in srgb, var(--utility-accent) 30%, transparent);
+  --workday-ambient: color-mix(
+    in oklab,
+    var(--utility-accent) 13%,
+    transparent
+  );
+  --workday-rim: rgb(255 255 255 / 72%);
+  --workday-tick-idle: color-mix(
+    in srgb,
+    var(--card-foreground) 15%,
+    transparent
+  );
+  --workday-rail-idle: color-mix(
+    in srgb,
+    var(--card-foreground) 9%,
+    transparent
+  );
+  background: linear-gradient(
+    180deg,
+    var(--workday-surface-top),
+    var(--workday-surface-bottom)
+  );
+  box-shadow: inset 0 1px 0 var(--workday-rim);
 }
+
+.dark .utility-workday {
+  --workday-accent-text: color-mix(
+    in oklab,
+    var(--utility-accent) 72%,
+    var(--card-foreground)
+  );
+  --workday-muted: color-mix(in oklab, var(--card-foreground) 56%, var(--card));
+  --workday-surface-top: color-mix(
+    in oklab,
+    var(--card) 94%,
+    var(--utility-accent) 5%
+  );
+  --workday-surface-bottom: color-mix(in oklab, var(--card) 86%, black 14%);
+  --workday-wash-start: color-mix(
+    in oklab,
+    var(--utility-accent) 6%,
+    transparent
+  );
+  --workday-wash-end: color-mix(
+    in oklab,
+    var(--utility-accent) 18%,
+    transparent
+  );
+  --workday-horizon: color-mix(in srgb, var(--utility-accent) 42%, transparent);
+  --workday-ambient: color-mix(
+    in oklab,
+    var(--utility-accent) 18%,
+    transparent
+  );
+  --workday-rim: rgb(255 255 255 / 8%);
+  --workday-tick-idle: color-mix(
+    in srgb,
+    var(--card-foreground) 18%,
+    transparent
+  );
+  --workday-rail-idle: color-mix(
+    in srgb,
+    var(--card-foreground) 11%,
+    transparent
+  );
+}
+
+.utility-workday .utility-body {
+  padding: 14px 18px;
+}
+
+.utility-workday[data-size="small"] .utility-body {
+  padding: 8px;
+  align-items: center;
+  justify-content: center;
+}
+
+.workday-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.workday-backdrop-wash {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--workday-progress);
+  background: linear-gradient(
+    90deg,
+    var(--workday-wash-start),
+    var(--workday-wash-end)
+  );
+  opacity: 0;
+}
+
+.workday-backdrop[data-phase="working"] .workday-backdrop-wash,
+.workday-backdrop[data-phase="done"] .workday-backdrop-wash {
+  opacity: 1;
+}
+
+.workday-backdrop[data-phase="working"] .workday-backdrop-wash::after {
+  content: "";
+  position: absolute;
+  top: 10%;
+  right: 0;
+  bottom: 10%;
+  width: 1px;
+  background: linear-gradient(
+    180deg,
+    transparent,
+    var(--workday-horizon) 50%,
+    transparent
+  );
+}
+
+.workday-backdrop-glow {
+  position: absolute;
+  inset: -20%;
+  background: radial-gradient(
+    68% 82% at 96% 12%,
+    var(--workday-ambient),
+    transparent 68%
+  );
+  opacity: 0.72;
+}
+
+.utility-workday[data-size="small"] .workday-backdrop-glow {
+  inset: -10%;
+  background: radial-gradient(
+    72% 72% at 50% 50%,
+    var(--workday-ambient),
+    transparent 70%
+  );
+}
+
+.workday-backdrop[data-phase="before"] .workday-backdrop-glow {
+  opacity: 0.35;
+}
+
+.workday-backdrop[data-phase="done"] .workday-backdrop-glow {
+  opacity: 1;
+}
+
+.workday-backdrop[data-animated] .workday-backdrop-glow {
+  animation: workday-ambient-drift 7s ease-in-out infinite alternate;
+}
+
+.workday-backdrop[data-celebrating]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 24%,
+    color-mix(in srgb, var(--utility-accent) 20%, rgb(255 255 255 / 26%)) 50%,
+    transparent 76%
+  );
+  transform: translateX(-100%);
+  animation: workday-sweep 1.15s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* 4x2 horizontal chronometer */
 .workday-scene {
   position: relative;
+  z-index: 1;
   display: flex;
   flex: 1;
   min-height: 0;
   flex-direction: column;
-  justify-content: center;
-  gap: 18px;
-}
-.workday-label {
-  flex-shrink: 0;
-  color: var(--utility-secondary);
-  font-size: 12px;
-  line-height: 1;
-  white-space: nowrap;
-}
-.workday-readout {
-  display: flex;
-  width: 100%;
-  align-items: flex-end;
   justify-content: space-between;
   gap: 8px;
-  min-height: 0;
 }
-.workday-time {
-  container-type: inline-size;
+
+.workday-meta {
   display: flex;
-  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
   min-width: 0;
-  align-items: flex-end;
-  justify-content: flex-end;
+}
+
+.workday-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.workday-dot {
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--utility-accent);
+}
+
+.workday-scene[data-phase="before"] .workday-dot {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--workday-muted);
+  opacity: 0.75;
+}
+
+.workday-scene[data-phase="working"] .workday-dot {
+  box-shadow: 0 0 0 3px
+    color-mix(in srgb, var(--utility-accent) 22%, transparent);
+  animation: workday-breathe 2.6s ease-in-out infinite;
+}
+
+.workday-scene[data-finale] .workday-dot {
+  animation: workday-finale-dot 1.1s ease-in-out infinite;
+}
+
+.workday-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--workday-muted);
+}
+
+.workday-schedule {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  color: var(--workday-muted);
+  opacity: 0.85;
+}
+
+.workday-scene[data-phase="done"] .workday-schedule {
+  color: var(--workday-accent-text);
+  opacity: 0.9;
+}
+
+.workday-hero {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+
+.workday-time {
+  display: inline-flex;
+  align-items: baseline;
+  min-width: 0;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
   line-height: 1;
-  letter-spacing: -0.045em;
 }
+
 .workday-time strong {
-  font-size: 18cqw;
+  font-size: clamp(29px, 12.2cqw, 36px);
   font-weight: 650;
+  letter-spacing: -0.045em;
+  color: var(--workday-ink);
 }
+
+.workday-scene[data-phase="before"] .workday-time strong {
+  color: color-mix(in oklab, var(--card-foreground) 72%, var(--card));
+}
+
 .workday-fraction {
   width: 3.5ch;
   flex-shrink: 0;
-  font-size: 9cqw;
-  color: var(--utility-accent);
+  margin-left: 1px;
+  font-size: clamp(13px, 5.1cqw, 15px);
+  font-weight: 550;
   letter-spacing: -0.02em;
+  color: var(--workday-accent-text);
+  opacity: 0.84;
 }
+
+.workday-scene[data-finale] .workday-fraction {
+  opacity: 1;
+}
+
 .workday-free {
-  font-size: clamp(26px, 12cqw, 40px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: clamp(23px, 9.2cqw, 28px);
+  font-weight: 650;
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+  color: var(--workday-ink);
+}
+
+.workday-percent {
+  flex-shrink: 0;
+  font-size: 13px;
   font-weight: 600;
-  letter-spacing: -0.04em;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--workday-accent-text);
 }
-.workday-scene[data-phase="done"] .workday-readout {
-  justify-content: center;
+
+.workday-scene[data-phase="before"] .workday-percent {
+  color: var(--workday-muted);
+  opacity: 0.78;
 }
-.workday-route {
+
+.workday-gauge {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  transform: translateY(8px);
-  color: var(--utility-accent);
+  flex-direction: column;
+  gap: 4px;
 }
-.workday-track {
-  position: relative;
-  flex: 1;
+
+.workday-scale {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  height: 10px;
+}
+
+.workday-tick {
+  width: 1.5px;
   height: 4px;
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--utility-accent) 16%, transparent);
+  border-radius: 1px;
+  background: var(--workday-tick-idle);
 }
-.workday-fill {
-  position: absolute;
-  inset: 0 auto 0 0;
+
+.workday-tick[data-tier="mid"] {
+  height: 6.5px;
+}
+
+.workday-tick[data-tier="major"] {
+  height: 10px;
+}
+
+.workday-tick[data-passed] {
+  background: color-mix(in srgb, var(--utility-accent) 82%, transparent);
+}
+
+.workday-tick[data-tier="major"][data-passed] {
+  background: var(--utility-accent);
+}
+
+.workday-rail {
+  position: relative;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--workday-rail-idle);
+}
+
+.workday-rail-fill {
+  position: relative;
+  height: 100%;
   width: var(--workday-progress);
   border-radius: inherit;
-  background: currentColor;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--utility-accent) 68%, transparent),
+    var(--utility-accent)
+  );
 }
-.workday-traveler {
+
+.workday-scene[data-phase="done"] .workday-rail-fill {
+  background: var(--utility-accent);
+}
+
+.workday-rail-head {
   position: absolute;
   top: 50%;
-  left: var(--workday-progress);
-  width: 8px;
+  left: clamp(1.5px, var(--workday-progress), calc(100% - 1.5px));
+  width: 3px;
   height: 8px;
-  border-radius: 50%;
-  corner-shape: round;
-  background: currentColor;
+  border-radius: 999px;
+  background: var(--utility-accent);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--utility-accent) 62%, transparent);
   transform: translate(-50%, -50%);
 }
-.workday-exit {
-  display: flex;
-  opacity: 0.5;
-  transition:
-    opacity 0.6s,
-    transform 0.6s;
+
+.workday-scene[data-finale] .workday-rail-head {
+  animation: workday-head-pulse 1.1s ease-in-out infinite;
 }
-.workday-scene[data-phase="working"] .workday-traveler {
-  box-shadow: 0 0 12px currentColor;
+
+.workday-scene[data-celebrating] .workday-free {
+  animation: workday-arrive 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
-.workday-scene[data-finale] .workday-traveler {
-  animation: workday-pulse 1.2s ease-in-out infinite;
+
+/* 2x2 radial precision dial */
+.workday-dial-scene {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
 }
-.workday-scene[data-phase="done"] .workday-exit {
-  opacity: 1;
-  transform: translateX(3px);
+
+.workday-dial-svg {
+  width: 100%;
+  height: 100%;
+  max-width: 118px;
+  max-height: 118px;
+  overflow: visible;
 }
-.workday-scene[data-phase="done"] .workday-traveler {
+
+.workday-dial-tick {
+  stroke: var(--workday-tick-idle);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+}
+
+.workday-dial-tick[data-major] {
+  stroke-width: 1.6;
+}
+
+.workday-dial-tick[data-passed] {
+  stroke: color-mix(in srgb, var(--utility-accent) 78%, transparent);
+}
+
+.workday-dial-tick[data-major][data-passed] {
+  stroke: var(--utility-accent);
+}
+
+.workday-dial-track,
+.workday-dial-arc {
+  fill: none;
+  stroke-width: 2.6;
+}
+
+.workday-dial-track {
+  stroke: var(--workday-rail-idle);
+}
+
+.workday-dial-arc {
+  stroke: var(--utility-accent);
+  stroke-linecap: round;
+}
+
+.workday-dial-scene[data-phase="before"] .workday-dial-arc {
   opacity: 0;
 }
-.workday-burst {
+
+.workday-dial-tip-halo {
+  fill: var(--utility-accent);
+  opacity: 0.24;
+}
+
+.workday-dial-tip-dot {
+  fill: var(--utility-accent);
+}
+
+.workday-dial-scene[data-finale] .workday-dial-tip-halo {
+  animation: workday-dial-pulse 1.1s ease-in-out infinite;
+}
+
+.workday-dial-core {
   position: absolute;
   inset: 0;
-  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 20px 18px;
+  text-align: center;
+}
+
+.workday-dial-label {
+  max-width: 74px;
   overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 9.5px;
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: var(--workday-muted);
 }
-.workday-burst i {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 4px;
-  height: 12px;
-  border-radius: 2px;
-  background: var(--utility-accent);
-  opacity: 0;
+
+.workday-dial-time {
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
 }
-.workday-burst i:nth-child(3n) {
-  background: var(--foreground);
+
+.workday-dial-time strong {
+  font-size: clamp(14.5px, 12cqw, 16.5px);
+  font-weight: 650;
+  letter-spacing: -0.045em;
+  color: var(--workday-ink);
 }
-.workday-scene[data-celebrating] .workday-burst i {
-  animation: workday-release 1.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+
+.workday-dial-scene[data-phase="before"] .workday-dial-time strong {
+  color: color-mix(in oklab, var(--card-foreground) 72%, var(--card));
 }
-.workday-scene[data-celebrating] .workday-free {
-  animation: workday-arrive 0.7s ease-out both;
+
+.workday-dial-fraction {
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--workday-accent-text);
+  opacity: 0.88;
 }
-@keyframes workday-pulse {
-  50% {
-    box-shadow: 0 0 18px 4px currentColor;
+
+.workday-dial-scene[data-finale] .workday-dial-fraction {
+  opacity: 1;
+}
+
+.workday-dial-target {
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--workday-muted);
+  opacity: 0.85;
+}
+
+.workday-dial-free {
+  max-width: 78px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: clamp(13.5px, 11cqw, 15.5px);
+  font-weight: 650;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  color: var(--workday-ink);
+}
+
+.workday-dial-percent {
+  margin-top: 2px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--workday-muted);
+}
+
+.workday-dial-scene[data-phase="done"] .workday-dial-percent {
+  color: var(--workday-accent-text);
+}
+
+.workday-dial-scene[data-celebrating] .workday-dial-free {
+  animation: workday-arrive 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.workday-dial-scene[data-celebrating] .workday-dial-arc {
+  animation: workday-dial-finish 0.75s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes workday-ambient-drift {
+  from {
+    opacity: 0.58;
+    transform: translate3d(-4%, -2%, 0) scale(1);
+  }
+  to {
+    opacity: 0.9;
+    transform: translate3d(3%, 3%, 0) scale(1.06);
   }
 }
-@keyframes workday-release {
+
+@keyframes workday-sweep {
   0% {
     opacity: 0;
-    transform: rotate(calc(var(--ray) * 30deg)) translateY(8px) scale(0.3);
+    transform: translateX(-100%);
   }
-  15% {
-    opacity: 0.9;
+  20% {
+    opacity: 1;
   }
   100% {
     opacity: 0;
-    transform: rotate(calc(var(--ray) * 30deg)) translateY(-120px) scale(0.6);
+    transform: translateX(100%);
   }
 }
+
+@keyframes workday-breathe {
+  50% {
+    box-shadow: 0 0 0 4.5px
+      color-mix(in srgb, var(--utility-accent) 10%, transparent);
+  }
+}
+
+@keyframes workday-finale-dot {
+  50% {
+    box-shadow: 0 0 0 5px
+      color-mix(in srgb, var(--utility-accent) 30%, transparent);
+  }
+}
+
+@keyframes workday-head-pulse {
+  50% {
+    box-shadow: 0 0 13px 2px
+      color-mix(in srgb, var(--utility-accent) 78%, transparent);
+  }
+}
+
+@keyframes workday-dial-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@keyframes workday-dial-finish {
+  0% {
+    stroke-width: 4;
+    opacity: 0.7;
+  }
+  100% {
+    stroke-width: 2.6;
+    opacity: 1;
+  }
+}
+
 @keyframes workday-arrive {
   from {
     opacity: 0;
-    transform: translateY(8px) scale(0.94);
+    transform: translateY(5px);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateY(0);
   }
 }
+
 @media (prefers-reduced-motion: reduce) {
-  .workday-scene *,
-  .workday-scene *::before,
-  .workday-scene *::after {
+  .utility-workday *,
+  .utility-workday *::before,
+  .utility-workday *::after {
     animation: none !important;
     transition: none !important;
   }
 }
-.utility-workday[data-preview] .workday-scene * {
+
+.utility-workday[data-preview] *,
+.utility-workday[data-preview] *::before,
+.utility-workday[data-preview] *::after {
   animation: none;
+}
+
+[data-home-effects-paused]
+  .workday-backdrop[data-animated]
+  .workday-backdrop-glow {
+  animation-play-state: paused;
+}
+
+@media (forced-colors: active) {
+  .utility-workday {
+    --workday-accent-text: CanvasText;
+    --workday-ink: CanvasText;
+    --workday-muted: CanvasText;
+    --workday-tick-idle: GrayText;
+    --workday-rail-idle: GrayText;
+    background: Canvas;
+    box-shadow: none;
+  }
+
+  .workday-backdrop {
+    display: none;
+  }
+
+  .workday-rail {
+    border: 1px solid CanvasText;
+  }
+
+  .workday-tick[data-passed],
+  .workday-rail-fill,
+  .workday-rail-head,
+  .workday-dot {
+    background: Highlight;
+  }
+
+  .workday-dial-arc,
+  .workday-dial-tick[data-passed] {
+    stroke: Highlight;
+  }
+
+  .workday-dial-tip-dot {
+    fill: Highlight;
+  }
 }

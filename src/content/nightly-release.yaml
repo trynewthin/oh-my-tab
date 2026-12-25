@@ -1,6 +1,10 @@
-version: 1.6.1
+version: 1.6.2
 notes:
   zh-CN:
-    - 将「像素燃烧」材质切换为单 2D Canvas 渲染并接入视口与文件夹折叠行可见性裁剪，消除切换材质时的长时间页面卡顿，并解决卡顿期间刷新导致材质设置未落盘的问题。
+    - 重新设计下班倒计时组件并新增 2×2 环形表盘尺寸，采用支持深浅色与自定义主题色的自绘背景与刻度进度展示。
+    - 「卡片样式 → 通用」的圆角、边框与阴影现在统一应用到各类带框组件，并同步生效于拖拽、展开面板与目录/创建预览。
+    - 修复文件夹滚动视口裁切内部标签阴影的问题。
   en:
-    - Migrated the Pixel Burn material to a single 2D Canvas renderer with viewport and collapsed folder-row visibility culling, eliminating multi-second freezes when switching materials and preventing interrupted setting saves on reload.
+    - Redesigned the clock-out countdown widget with a custom light/dark surface, calibrated progress gauges, and a new 2×2 radial dial size.
+    - Applied unified Card Style corner radius, border, and shadow settings across framed grid widgets, expanded panels, drag overlays, and catalog/create previews.
+    - Fixed folder scroll viewports clipping inner tab shadows.

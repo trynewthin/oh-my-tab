@@ -313,7 +313,7 @@ export default {
   uiAppearance: {
     globalBasicStyles: "Global UI styles",
     globalScope:
-      "Applies to windows, menus, panels, buttons and other interface elements. Adjust corners, borders and shadows for tabs and folders under Card styles.",
+      "Applies to windows, menus, panels, buttons and other interface elements. Adjust corners, borders and shadows for tabs, folders and widgets under Card styles.",
     radius: "Corner radius",
     border: "Border",
     shadow: "Shadow",
@@ -580,7 +580,7 @@ export default {
       blur: "Blur",
     },
     inheritance:
-      "Tab sizes follow the general settings by default. Folders also inherit corner radius, border and shadow. A dot marks a customized size. Only the options you changed keep their own values.",
+      "Tab sizes follow the general settings by default. Folders and widgets also inherit corner radius, border and shadow. A dot marks a customized size. Only the options you changed keep their own values.",
     restoreInheritance:
       "Open a size and click the arrow next to an option to restore it, or choose “Reset this size” to restore all its options.",
     materialPriority:

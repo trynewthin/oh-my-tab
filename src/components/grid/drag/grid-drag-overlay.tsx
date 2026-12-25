@@ -120,6 +120,10 @@ export default function GridDragOverlay({
   )
   const surface = dragging && getComponentDefinition(dragging.item.kind).surface
   const border = surface?.frameBorder ?? "none"
+  const unclipped =
+    surface?.preview === "unclipped" ||
+    overlayItem?.kind === "button" ||
+    overlayItem?.kind === "button-slot"
   const embeddedInput = surface?.preview === "embedded-input"
   const sourceScale = dragging?.dialogScale ?? gridScale
   const contentScale = dragging?.todoTask
@@ -157,7 +161,7 @@ export default function GridDragOverlay({
           style={{ width: overlayWidth, height: overlayHeight }}
         >
           <div
-            className={`absolute top-0 left-0 isolate rounded-(--ui-radius-tile) ${surface?.preview === "unclipped" ? "" : embeddedInput ? "overflow-hidden [&_[data-search-input-shell]]:border-transparent [&_[data-search-input-shell]]:ring-0" : "overflow-hidden"}`}
+            className={`absolute top-0 left-0 isolate rounded-(--ui-radius-tile) ${unclipped ? "" : embeddedInput ? "overflow-hidden [&_[data-search-input-shell]]:border-transparent [&_[data-search-input-shell]]:ring-0" : "overflow-hidden"}`}
             style={{
               width: contentWidth,
               height: contentHeight,

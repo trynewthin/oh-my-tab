@@ -1,4 +1,5 @@
 import type { ReactNode } from "react"
+import type { CardScope } from "@/lib/appearance/card-frame"
 import type { TabSize } from "@/lib/grid/types"
 import type { TabAppearance } from "@/lib/appearance/tab-appearance"
 import { useCardFrame, cardFrameAttributes } from "./use-card-frame"
@@ -8,14 +9,18 @@ export default function TabSurface({
   children,
   appearance: appearanceOverride,
   size,
+  scope,
+  shadowSize,
   showShadow = false,
 }: {
   children: ReactNode
   appearance?: TabAppearance
   size?: TabSize
+  scope?: CardScope
+  shadowSize?: TabSize
   showShadow?: boolean
 }) {
-  const frame = useCardFrame(size)
+  const frame = useCardFrame(scope ?? size)
   const shadow = showShadow
     ? (appearanceOverride?.shadow ?? frame?.shadow)
     : undefined
@@ -24,7 +29,7 @@ export default function TabSurface({
       data-tab-surface
       {...cardFrameAttributes(frame)}
       data-tab-shadow={shadow}
-      data-tab-shadow-size={showShadow ? size : undefined}
+      data-tab-shadow-size={showShadow ? (shadowSize ?? size) : undefined}
       className="absolute inset-0 isolate rounded-(--ui-radius-tile)"
     >
       <div

@@ -1,7 +1,11 @@
 import { expect, test } from "vitest"
 import { defaultConfig, homePatchSchema, configSchema } from "@/lib/data/config"
 import { validateConfig } from "@/application/config-transfer"
-import { resolveCardFrame, type CardScope } from "@/lib/appearance/card-frame"
+import {
+  cardScope,
+  resolveCardFrame,
+  type CardScope,
+} from "@/lib/appearance/card-frame"
 import { patchTabSizeStyle } from "@/lib/appearance/tab-size-style"
 import { sanitizeHomeSettings } from "@/lib/home"
 
@@ -18,6 +22,7 @@ test("all bookmark sizes and folders inherit each frame property independently",
     "square-medium",
     "square-large",
     "folder",
+    "component",
   ]
   for (const scope of scopes) {
     expect(resolveCardFrame(home, scope)).toEqual({
@@ -46,6 +51,11 @@ test("all bookmark sizes and folders inherit each frame property independently",
     shadow: "none",
   })
   expect(resolveCardFrame(restored, "small")).toEqual({
+    radius: "medium",
+    border: "medium",
+    shadow: "medium",
+  })
+  expect(resolveCardFrame(restored, "component")).toEqual({
     radius: "medium",
     border: "medium",
     shadow: "medium",
@@ -91,4 +101,30 @@ test("invalid frame choices cannot enter backups or patches", () => {
     expect(() => validateConfig({ ...config, home: input })).toThrow()
     expect(sanitizeHomeSettings(input).cardFrame).toEqual(config.home.cardFrame)
   }
+})
+
+test("card-framed components map to the unified component scope while frameless components stay exempt", () => {
+  for (const kind of [
+    "workday",
+    "pomodoro",
+    "countdown",
+    "note",
+    "weather",
+    "photo",
+    "rss",
+    "world-clock",
+    "calendar",
+    "todo",
+    "template",
+    "button-slot",
+    "button",
+    "search-minimal",
+  ]) {
+    expect(cardScope({ kind }), kind).toBe("component")
+  }
+  for (const kind of ["clock", "dot-canvas", "ecosystem"]) {
+    expect(cardScope({ kind }), kind).toBeUndefined()
+  }
+  expect(cardScope({ kind: "folder" })).toBe("folder")
+  expect(cardScope({ kind: "tab", size: "square-large" })).toBe("square-large")
 })

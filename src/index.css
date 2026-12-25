@@ -326,6 +326,29 @@
   --ui-shadow-strength: 72%;
 }
 
+[data-card-shadow="none"] {
+  box-shadow: none;
+}
+
+[data-card-shadow="small"] {
+  box-shadow: 0 2px 8px
+    color-mix(in srgb, var(--ui-shadow-ink) 24%, transparent);
+}
+
+[data-card-shadow="medium"] {
+  box-shadow: 0 6px 18px
+    color-mix(in srgb, var(--ui-shadow-ink) 36%, transparent);
+}
+
+[data-card-shadow="large"] {
+  box-shadow: 0 10px 28px
+    color-mix(in srgb, var(--ui-shadow-ink) 48%, transparent);
+}
+
+[data-grid-item-id][data-grid-editing] [data-card-shadow] {
+  box-shadow: none;
+}
+
 /* 主页与主页搜索区的输入框无边框、按钮无阴影。 */
 [data-surface="home"],
 [data-surface="home-search"] {

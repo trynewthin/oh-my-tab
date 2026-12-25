@@ -146,7 +146,7 @@ export default function ButtonSlot({
     )
   }
   return (
-    <TabSurface>
+    <TabSurface scope="component" showShadow>
       <TabBackground
         perSize={false}
         item={{ id: item.id, color: item.color, size }}

@@ -3,7 +3,7 @@ import { useShallow } from "zustand/react/shallow"
 import {
   resolveCardFrame,
   type CardFrame,
-  type CardScope,
+  type EditableCardScope,
 } from "@/lib/appearance/card-frame"
 import { uiDepthOptions, uiRadiusOptions } from "@/lib/appearance/ui-appearance"
 import { tileAppearanceLevels } from "@/lib/appearance/tile-appearance"
@@ -12,7 +12,11 @@ import { useHomeSettingsStore } from "@/stores/home-settings-store"
 import AppearanceTabs from "./appearance-tabs"
 import ResetOption from "./reset-option"
 
-export default function CardFrameControls({ scope }: { scope?: CardScope }) {
+export default function CardFrameControls({
+  scope,
+}: {
+  scope?: EditableCardScope
+}) {
   const { t } = useTranslation()
   const frame = useHomeSettingsStore(
     useShallow((state) => resolveCardFrame(state, scope))

@@ -4,6 +4,7 @@ import {
   uiDepthOptions,
   uiRadiusOptions,
 } from "@/lib/appearance/ui-appearance"
+import { getComponentDefinition, isGridItemKind } from "@/lib/grid/registry"
 import { isSquareTabSize, type TabSize } from "@/lib/grid/types"
 import type {
   FolderShadow,
@@ -20,19 +21,30 @@ export const defaultCardFrame: Readonly<CardFrame> = {
   radius: defaultUiAppearance,
   border: defaultUiAppearance,
 }
-export type CardScope = TabSize | "folder"
+export type EditableCardScope = TabSize | "folder"
+export type CardScope = EditableCardScope | "component"
 
 export function cardScope(
   item: { kind: string; size?: string } | null | undefined
 ): CardScope | undefined {
-  if (item?.kind === "folder") return "folder"
+  if (!item) return undefined
+  if (item.kind === "folder") return "folder"
   if (
-    item?.kind === "tab" &&
+    item.kind === "tab" &&
     (item.size === "small" ||
       item.size === "medium" ||
       isSquareTabSize(item.size))
   )
     return item.size
+  if (!isGridItemKind(item.kind)) return undefined
+  const { surface } = getComponentDefinition(item.kind)
+  if (
+    surface.mode === "system" ||
+    surface.frameBorder !== "none" ||
+    surface.preview === "embedded-input"
+  )
+    return "component"
+  return undefined
 }
 
 type FrameSettings = {
@@ -48,17 +60,19 @@ type FrameSettings = {
 
 export function resolveCardFrame(home: FrameSettings, scope?: CardScope) {
   const folder = scope === "folder"
+  const tabScope =
+    scope && scope !== "folder" && scope !== "component" ? scope : undefined
   const overrides = folder
     ? home.folderFrame
-    : scope && home.tabSizeStyles[scope]
-  const baseShadow = isSquareTabSize(scope)
+    : tabScope && home.tabSizeStyles[tabScope]
+  const baseShadow = isSquareTabSize(tabScope)
     ? home.squareTabAppearance.shadow
     : home.tabAppearance.shadow
   const shadow = folder
     ? home.folderShadow === "auto"
       ? baseShadow
       : home.folderShadow
-    : ((scope && home.tabSizeStyles[scope]?.shadow) ?? baseShadow)
+    : ((tabScope && home.tabSizeStyles[tabScope]?.shadow) ?? baseShadow)
   return {
     radius: overrides?.radius ?? home.cardFrame.radius,
     border: overrides?.border ?? home.cardFrame.border,

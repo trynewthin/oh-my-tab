@@ -1,4 +1,7 @@
-import { useCardFrameAttributes } from "@/components/grid/shared/use-card-frame"
+import {
+  cardFrameAttributes,
+  useCardFrame,
+} from "@/components/grid/shared/use-card-frame"
 import { cardScope } from "@/lib/appearance/card-frame"
 import {
   useLayoutEffect,
@@ -79,8 +82,13 @@ export default function ComponentCreateFrame({
 }) {
   const { t } = useTranslation()
   const { surface } = getComponentDefinition(kind)
-  const frame = useCardFrameAttributes(cardScope({ kind, size }))
-  const previewClip = surface.preview !== "unclipped" && kind !== "folder"
+  const frame = useCardFrame(cardScope({ kind, size }))
+  const previewClip =
+    surface.preview !== "unclipped" &&
+    surface.preview !== "embedded-input" &&
+    kind !== "folder" &&
+    kind !== "button" &&
+    kind !== "button-slot"
   const geometry = useHomeGridGeometry()
   const [dialog, setDialog] = useState<HTMLDivElement | null>(null)
   const [panel, setPanel] = useState<HTMLFormElement | null>(null)
@@ -198,12 +206,19 @@ export default function ComponentCreateFrame({
             >
               <div
                 data-component-editor-preview
-                {...frame}
+                {...cardFrameAttributes(frame)}
+                data-card-shadow={
+                  surface.frameBorder === "visible" ? frame?.shadow : undefined
+                }
                 inert={previewInteractive ? undefined : true}
-                className={`absolute top-0 left-0 isolate origin-top-left ${previewClip ? "overflow-hidden rounded-(--ui-radius-tile)" : kind === "folder" ? "rounded-(--ui-radius-tile)" : ""} ${surface.frameBorder === "none" ? "" : "border"}`}
+                className={`absolute top-0 left-0 isolate origin-top-left ${previewClip ? "overflow-hidden rounded-(--ui-radius-tile)" : kind === "folder" ? "rounded-(--ui-radius-tile)" : ""} ${surface.frameBorder === "none" ? "" : surface.frameBorder === "inset" ? "border" : "border border-ui-border-tile"}`}
                 style={{
                   borderColor:
                     surface.frameBorder === "inset" ? "transparent" : undefined,
+                  borderWidth:
+                    surface.frameBorder === "visible"
+                      ? "var(--ui-tile-border-width)"
+                      : undefined,
                   width: box.width,
                   height: box.height,
                   transform: `scale(${scale})`,

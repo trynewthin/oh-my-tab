@@ -1,4 +1,7 @@
-import { useCardFrameAttributes } from "@/components/grid/shared/use-card-frame"
+import {
+  cardFrameAttributes,
+  useCardFrame,
+} from "@/components/grid/shared/use-card-frame"
 import { cardScope } from "@/lib/appearance/card-frame"
 import { useDraggable } from "@dnd-kit/core"
 import { useCallback, type ComponentType } from "react"
@@ -59,7 +62,7 @@ export default function DraggableGridItem({
 
   const { surface } = getComponentDefinition(item.kind)
   const border = surface.frameBorder
-  const frame = useCardFrameAttributes(cardScope(item))
+  const frame = useCardFrame(cardScope(item))
 
   const setAnchor = useCallback(
     (element: HTMLElement | null) => {
@@ -85,7 +88,7 @@ export default function DraggableGridItem({
     <article
       ref={motionRef}
       data-grid-item-id={item.id}
-      {...frame}
+      {...cardFrameAttributes(frame)}
       data-grid-editing={resize ? "" : undefined}
       {...attributes}
       role="group"
@@ -120,6 +123,7 @@ export default function DraggableGridItem({
       <div
         ref={visualRef}
         data-grid-resize-surface
+        data-card-shadow={border === "visible" ? frame?.shadow : undefined}
         className={`relative h-full w-full origin-top-left rounded-[inherit] ${border === "inset" ? "border border-transparent" : border === "visible" ? "border border-ui-border-tile" : ""}`}
         style={
           border === "visible"

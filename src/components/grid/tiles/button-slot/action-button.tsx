@@ -23,7 +23,7 @@ export default function ActionButton({
   const { disabled, pressed } = useSystemActionState(item.action, "grid-button")
   const appearance = useTabAppearance("square-small")
   const content = (
-    <TabSurface>
+    <TabSurface scope="component" shadowSize="square-small" showShadow>
       <TabBackground
         perSize={false}
         item={{ id: item.id, color: item.color, size: "square-small" }}
@@ -43,7 +43,7 @@ export default function ActionButton({
     return (
       <div
         aria-label={action}
-        className="relative flex size-full items-center justify-center overflow-hidden rounded-[inherit]"
+        className="relative flex size-full items-center justify-center rounded-[inherit]"
       >
         {content}
       </div>
@@ -56,7 +56,7 @@ export default function ActionButton({
       title={action}
       aria-pressed={pressed}
       disabled={disabled}
-      className="relative flex size-full items-center justify-center overflow-hidden rounded-[inherit] outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+      className="relative flex size-full items-center justify-center rounded-[inherit] outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
       onClick={(event) => {
         event.stopPropagation()
         runSystemAction(item.action)

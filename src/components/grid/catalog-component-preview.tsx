@@ -5,6 +5,11 @@ import {
   type CatalogComponentKind,
   type GridItemSize,
 } from "@/lib/grid/registry"
+import { cardScope } from "@/lib/appearance/card-frame"
+import {
+  cardFrameAttributes,
+  useCardFrame,
+} from "@/components/grid/shared/use-card-frame"
 import { GRID_CELL_SIZE, GRID_GAP } from "@/lib/grid/grid-layout"
 import HomeSurface from "@/components/home/home-surface"
 import { TileRenderer } from "./tile-renderer"
@@ -27,6 +32,11 @@ export default function CatalogComponentPreview({
   const [available, setAvailable] = useState({ width: 0, height: 0 })
   const definition = getComponentDefinition(kind)
   const resolved = size ?? definition.defaultSize
+  const frame = useCardFrame(cardScope({ kind, size: resolved }))
+  const unclipped =
+    kind === "button" ||
+    kind === "button-slot" ||
+    definition.surface.preview === "embedded-input"
   const dimensions = getComponentSize(kind, resolved)!
   const columns = dimensions.width
   const width = columns * (GRID_CELL_SIZE + GRID_GAP) - GRID_GAP
@@ -61,10 +71,20 @@ export default function CatalogComponentPreview({
         >
           <div
             data-catalog-preview-content
+            {...cardFrameAttributes(frame)}
+            data-card-shadow={
+              definition.surface.frameBorder === "visible"
+                ? frame?.shadow
+                : undefined
+            }
             aria-hidden="true"
             inert
-            className={`absolute top-0 left-0 isolate origin-top-left overflow-hidden rounded-(--ui-radius-tile) ${definition.surface.frameBorder === "none" ? "" : "border"}`}
+            className={`absolute top-0 left-0 isolate origin-top-left ${unclipped ? "" : "overflow-hidden"} rounded-(--ui-radius-tile) ${definition.surface.frameBorder === "none" ? "" : "border border-ui-border-tile"}`}
             style={{
+              borderWidth:
+                definition.surface.frameBorder === "visible"
+                  ? "var(--ui-tile-border-width)"
+                  : undefined,
               width,
               height,
               transform: `scale(${scale})`,

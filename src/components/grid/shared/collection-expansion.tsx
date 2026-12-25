@@ -54,9 +54,8 @@ export default function CollectionExpansion({
   dragActive?: boolean
   bounds: ExpansionBounds
 }) {
-  const frame = useCardFrame(
-    collection.kind === "folder" ? "folder" : undefined
-  )
+  const folder = collection.kind === "folder"
+  const frame = useCardFrame(folder ? "folder" : "component")
   const material = useCollectionMaterial(collection)
   const backgroundType = useHomeSettingsStore((state) => state.backgroundType)
   const panelRef = useRef<HTMLElement | null>(null)
@@ -130,9 +129,13 @@ export default function CollectionExpansion({
       tabIndex={-1}
       data-expanded-collection={collection.id}
       {...cardFrameAttributes(frame)}
-      data-folder-shadow={frame?.shadow}
+      data-folder-shadow={folder ? frame?.shadow : undefined}
+      data-card-shadow={folder ? undefined : frame?.shadow}
       data-detail-scale={bounds.detailScale}
-      className={`collection-expansion fixed isolate z-[60] origin-top-left overflow-hidden rounded-(--ui-radius-tile) border outline-none ${frame ? "" : "shadow-xl"} ${border ? "border-transparent" : ""} ${backgroundType === "solid" ? "bg-card" : "bg-transparent"}`}
+      className={`collection-expansion fixed isolate z-[60] origin-top-left overflow-hidden rounded-(--ui-radius-tile) border outline-none ${frame ? "" : "shadow-xl"} ${border ? "border-transparent" : "border-ui-border-tile"} ${backgroundType === "solid" ? "bg-card" : "bg-transparent"}`}
+      style={
+        border ? undefined : { borderWidth: "var(--ui-tile-border-width)" }
+      }
     >
       {border}
       <ComponentBackground

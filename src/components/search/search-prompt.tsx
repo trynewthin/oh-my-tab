@@ -22,6 +22,7 @@ import { useGridStore } from "@/stores/grid-store"
 import { useHomeSettingsStore } from "@/stores/home-settings-store"
 import TabBackground from "@/components/grid/shared/tab-background"
 import TabSurface from "@/components/grid/shared/tab-surface"
+import { useCardFrame } from "@/components/grid/shared/use-card-frame"
 import TabUI from "@/components/grid/tiles/bookmark/tab-ui"
 import type { TabItem } from "@/lib/grid/types"
 import { useSearchSuggestions } from "@/components/search/use-search-suggestions"
@@ -82,6 +83,7 @@ export default function SearchPrompt({
   const Shortcuts = preview ? SearchShortcutsPreview : SearchShortcuts
   const root = useRef<HTMLDivElement>(null)
   const globalAppearance = useGlobalUiAppearance()
+  const embeddedFrame = useCardFrame(embedded ? "component" : undefined)
   const listId = useId()
   const [focused, setFocused] = useState(false)
   const [dismissed, setDismissed] = useState(false)
@@ -236,7 +238,13 @@ export default function SearchPrompt({
           <div
             data-search-input-shell=""
             data-home-search-control={embedded ? undefined : ""}
-            className={`flex h-10 min-w-0 flex-1 items-center overflow-hidden border bg-clip-padding transition-colors focus-within:border-ring ${embedded ? "rounded-(--ui-radius-tile) border-border" : searchControlAppearanceClassName} ${searchSurfaceBackgroundClassName(backgroundType)}`}
+            data-card-shadow={embedded ? embeddedFrame?.shadow : undefined}
+            className={`flex h-10 min-w-0 flex-1 items-center overflow-hidden border bg-clip-padding transition-colors focus-within:border-ring ${embedded ? "rounded-(--ui-radius-tile) border-ui-border-tile" : searchControlAppearanceClassName} ${searchSurfaceBackgroundClassName(backgroundType)}`}
+            style={
+              embedded
+                ? { borderWidth: "var(--ui-tile-border-width)" }
+                : undefined
+            }
           >
             <SearchEngineSelect
               inset={embedded ? "padded" : "flush"}

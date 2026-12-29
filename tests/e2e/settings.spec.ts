@@ -603,7 +603,7 @@ test("UI settings remain independent of card defaults and per-size overrides", a
   await globalRadius.getByRole("tab", { name: "无", exact: true }).click()
   await choose("边框", "无")
   await choose("阴影", "无")
-  await expect.poll(readRadii).toEqual({ ...medium, todo: "0px" })
+  await expect.poll(readRadii).toEqual(medium)
   await expect(tabBorder).toHaveCSS("border-top-width", "1px")
   await expect(folderBorder).toHaveCSS("border-top-width", "1px")
   await openStripTabSettings(dialog)
@@ -613,7 +613,7 @@ test("UI settings remain independent of card defaults and per-size overrides", a
   const large = await readRadii()
   expect(large.tab).toBe(large.folder)
   expect(large.tab).not.toBe(medium.tab)
-  expect(large.todo).toBe("0px")
+  expect(large.todo).toBe(large.tab)
   const inheritedColor = await tabBorder.evaluate(
     (el) => getComputedStyle(el).borderTopColor
   )
@@ -637,6 +637,7 @@ test("UI settings remain independent of card defaults and per-size overrides", a
   await choose("阴影", "大")
   const custom = await readRadii()
   expect(custom.folder).not.toBe(large.folder)
+  expect(custom.todo).toBe(large.todo)
   await expect(folderBorder).not.toHaveCSS("border-top-color", inheritedColor)
   await expect(folder.locator(".folder-glass")).toHaveAttribute(
     "data-folder-shadow",
@@ -646,7 +647,8 @@ test("UI settings remain independent of card defaults and per-size overrides", a
   await choose("圆角", "中")
   await choose("边框", "中")
   await choose("阴影", "小")
-  await expect.poll(readRadii).toEqual(custom)
+  const updated = { ...custom, todo: medium.todo }
+  await expect.poll(readRadii).toEqual(updated)
   await expect(page.locator("html")).toHaveAttribute("data-ui-radius", "none")
   await expect(page.locator("html")).toHaveAttribute("data-ui-border", "none")
   await expect(page.locator("html")).toHaveAttribute("data-ui-shadow", "none")
@@ -672,7 +674,7 @@ test("UI settings remain independent of card defaults and per-size overrides", a
     )
     .toEqual({ radius: "small" })
   await page.reload()
-  await expect.poll(readRadii).toEqual(custom)
+  await expect.poll(readRadii).toEqual(updated)
   await expect(tabBorder).toHaveCSS("border-top-width", "0px")
   await expect(folder.locator(".folder-glass")).toHaveAttribute(
     "data-folder-shadow",
